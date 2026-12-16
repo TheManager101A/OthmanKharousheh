@@ -1,0 +1,21 @@
+import { ModuleTop } from "@/components/nav";
+import { requireModule } from "@/lib/auth";
+
+export default async function FinanceLayout({ children }: { children: React.ReactNode }) {
+  await requireModule("fin");
+  return (
+    <>
+      <ModuleTop title="المالية والمحاسبة" tabs={[
+        { href: "/finance", label: "الملخص", exact: true },
+        { href: "/finance/invoices", label: "الفواتير" },
+        { href: "/finance/payments", label: "المقبوضات" },
+        { href: "/finance/cheques", label: "محفظة الشيكات" },
+        { href: "/finance/expenses", label: "المصروفات" },
+        { href: "/finance/purchases", label: "المشتريات" },
+        { href: "/finance/suppliers", label: "الموردون" },
+        { href: "/finance/report", label: "الجرد المالي" },
+      ]} />
+      <div className="page">{children}</div>
+    </>
+  );
+}

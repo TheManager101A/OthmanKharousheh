@@ -1,0 +1,1 @@
+-- Schema is applied to Supabase as migrations kh_01_core_schema, kh_02_security_functions, kh_03_rls, kh_04_harden
