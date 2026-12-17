@@ -7,8 +7,8 @@ export default async function SettingsLayout({ children }: { children: React.Rea
     <>
       <ModuleTop title="الإعدادات والصلاحيات" tabs={[
         { href: "/settings", label: "حسابات الدخول", exact: true },
-        { href: "/settings/perms", label: "مصفوفة الصلاحيات" },
-        { href: "/settings/lists", label: "الورش والمخازن" },
+        { href: "/settings/perms", label: "الصلاحيات" },
+        { href: "/settings/lists", label: "المخازن" },
         { href: "/settings/company", label: "بيانات الشركة" },
       ]} />
       <div className="page">{children}</div>

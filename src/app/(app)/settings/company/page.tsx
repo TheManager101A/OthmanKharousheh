@@ -10,7 +10,7 @@ export default async function CompanySettings() {
   const ap = canAppr(me, "settings");
   return (
     <>
-      <PageHead title="بيانات الشركة" sub="بتظهر على ترويسة الفواتير وكشوف الحساب." />
+      <PageHead title="بيانات الشركة" sub="بتظهر على ترويسة الفواتير، سندات القبض، كشوف الحساب، قسائم الرواتب وجرد الدوام." />
       <div className="card" style={{ maxWidth: 820 }}>
         <ActionForm action={saveCompany}>
           <div className="frm">
@@ -25,7 +25,7 @@ export default async function CompanySettings() {
       {me.role === "gm" ? (
         <div className="card" style={{ maxWidth: 820, borderColor: "#e8c5c5" }}>
           <h2 style={{ color: "var(--er)" }}>تصفير البيانات قبل التشغيل الفعلي</h2>
-          <p className="sub" style={{ margin: 0 }}>بيحذف كل الطلبيات والزبائن والدفعات والتذاكر والمصروفات والمشتريات والرحلات والدوام (البيانات التجريبية). الحسابات والصلاحيات والورش والمخازن والموردين والمواد والموظفين بيضلّوا. لا يمكن التراجع.</p>
+          <p className="sub" style={{ margin: 0 }}>بيحذف كل الطلبيات والزبائن والدفعات والشيكات وطلبيات الدعم والمصروفات والمشتريات والنقلات والدوام والرواتب (البيانات التجريبية). الحسابات والصلاحيات والمخازن والموردين والمواد والموظفين بيضلّوا. لا يمكن التراجع.</p>
           <ActionForm action={wipeOperational}>
             <div className="fl"><input className="inp" name="confirm" placeholder="اكتب: تصفير" style={{ flex: 1 }} /><Submit className="btn dng">حذف البيانات التشغيلية</Submit></div>
           </ActionForm>

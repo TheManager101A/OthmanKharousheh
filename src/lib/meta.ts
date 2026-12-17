@@ -157,3 +157,31 @@ export const WARRANTY: Record<string, { label: string; tone: string }> = {
 export const SUPPORT_VIEWS: [string, string][] = [
   ["open", "المفتوحة"], ["done", "تمت معالجتها"], ["inw", "ضمن الكفالة"], ["outw", "خارج الكفالة"], ["mine", "المسندة لي"], ["all", "الكل"],
 ];
+
+/** What each section covers after the restructure — shown on the permissions matrix. */
+export const MODULE_HINTS: Record<Module, string> = {
+  dash: "الطلبيات النشطة والمتأخرة والذمم ومبيعات الشهر",
+  orders: "سجل الطلبيات، المراحل، القماش، طلبيات النجار والقصيص",
+  prod: "نقاط العمل والمهام اليومية بالمنجرة",
+  inv: "البضاعة الجاهزة والمواد الخام بالمنجرة",
+  customers: "الزبائن وحساباتهم وكشوف الحساب",
+  support: "طلبيات الدعم الفني والكفالة",
+  inv2: "الوارد من المنجرة والتخزين ومواعيد التسليم",
+  deliv: "النقل لمخزن الداخل والتوصيل للزبائن",
+  pos: "سجل المبيعات والجرد الشهري وجرد الزبائن",
+  fin: "الفواتير، المقبوضات، الشيكات، المصروفات، المشتريات، الموردون، الجرد المالي",
+  hr: "الموظفون، الدوام والبصمة، الإجازات، مسير الرواتب",
+  settings: "حسابات الدخول والصلاحيات والمخازن وبيانات الشركة",
+};
+
+/** Suggested levels per role (gm is always full). */
+export const DEFAULT_PERMS: Record<Exclude<Role, "gm">, Partial<Record<Module, Level>>> = {
+  factory: { dash: "v", orders: "m", prod: "m", inv: "m", customers: "v", support: "e", inv2: "v", deliv: "e", pos: "v", fin: "v" },
+  accountant: { dash: "v", orders: "v", inv: "v", customers: "e", support: "v", inv2: "v", deliv: "v", pos: "e", fin: "m", hr: "v" },
+  sales: { dash: "v", orders: "e", inv: "v", customers: "e", support: "e", inv2: "v", deliv: "v", pos: "v" },
+  warehouse: { orders: "v", prod: "v", inv: "m", deliv: "e" },
+  warehouse_in: { orders: "v", customers: "v", inv2: "m", deliv: "e" },
+  support: { orders: "v", prod: "v", customers: "e", support: "m", inv2: "v", deliv: "v" },
+  driver: { orders: "v", inv2: "v", deliv: "e" },
+  hr: { hr: "m" },
+};
