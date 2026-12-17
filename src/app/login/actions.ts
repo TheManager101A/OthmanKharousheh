@@ -1,6 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { LAST_COOKIE, REMEMBER_COOKIE, REMEMBER_DAYS, writeLast } from "@/lib/session";
 import { db } from "@/lib/supabase/server";
 import { getMe, landing } from "@/lib/auth";
 import type { FS } from "@/components/forms";
@@ -8,16 +10,32 @@ import type { FS } from "@/components/forms";
 export async function signIn(_p: FS, fd: FormData): Promise<FS> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const password = String(fd.get("password") ?? "");
-  if (!email || !password) return { error: "أدخل البريد وكلمة المرور" };
-  const sb = await db();
+  if (!email || !password) return { error: "دخّل الإيميل وكلمة السر" };
+  const remember = fd.get("remember") === "on";
+  const store = await cookies();
+  const secure = process.env.NODE_ENV === "production";
+  store.set(REMEMBER_COOKIE, remember ? "1" : "0", { httpOnly: true, sameSite: "lax", secure, path: "/", ...(remember ? { maxAge: REMEMBER_DAYS * 86400 } : {}) });
+  const sb = await db({ remember });
   const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) return { error: "البريد أو كلمة المرور غير صحيحة" };
+  if (error) {
+    const m = error.message.toLowerCase();
+    if (m.includes("rate") || m.includes("too many")) return { error: "محاولات كثير ورا بعض — استنى دقيقة وجرّب مرة ثانية" };
+    return { error: "الإيميل أو كلمة السر غلط" };
+  }
   const me = await getMe();
   if (!me) {
     await sb.auth.signOut();
-    return { error: "هذا الحساب غير مسجّل كموظف في نظام خروشة أو موقوف" };
+    return { error: "هالحساب مش مسجّل كموظف بالنظام أو موقوف — احكي مع المدير العام" };
   }
+  store.set(LAST_COOKIE, writeLast(email, me.name), { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 180 * 86400 });
   redirect(me.mustChangePassword ? "/change-password" : landing(me));
+}
+
+/** «مش أنت؟» — forget the remembered account on this device. */
+export async function forgetLast() {
+  const store = await cookies();
+  store.delete(LAST_COOKIE);
+  redirect("/login");
 }
 
 export async function signOut() {

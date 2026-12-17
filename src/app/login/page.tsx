@@ -1,35 +1,39 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ActionForm, Submit } from "@/components/forms";
+import { LoginForm } from "@/components/login-form";
 import { getMe, landing } from "@/lib/auth";
-import { ROLES } from "@/lib/meta";
-import { signIn } from "./actions";
+import { LAST_COOKIE, readLast } from "@/lib/session";
+import { forgetLast, signIn } from "./actions";
 
 export default async function LoginPage() {
   const me = await getMe();
   if (me) redirect(me.mustChangePassword ? "/change-password" : landing(me));
+  const last = readLast((await cookies()).get(LAST_COOKIE)?.value);
+  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem", hour: "numeric", hour12: false }).format(new Date()));
+  const greet = h < 12 ? "صباح الخير" : h < 18 ? "مساء الخير" : "مساء النور";
   return (
-    <div className="login">
-      <div className="l">
-        <div className="brand"><div className="logo">خ</div><div><b>مفروشات عثمان خروشة</b><small>نظام إدارة الشركة والمنجرة</small></div></div>
-        <div>
-          <h1 style={{ fontSize: 32 }}>تسجيل الدخول</h1>
-          <p style={{ color: "var(--mu)", lineHeight: 1.8, margin: "8px 0 0" }}>ادخل ببريدك وكلمة المرور. كل موظف بيشوف الأقسام المسموحة لدوره فقط.</p>
+    <main className="lg">
+      <section className="lg-side">
+        <div className="lg-brand"><div className="lg-logo">خ</div><div><b>عثمان خروشة</b><small>للمفروشات والأثاث الفاخر</small></div></div>
+        <div className="lg-hero">
+          <h2>كل شغل الشركة<br />بمكان واحد</h2>
+          <p>من أول ما تنكتب الطلبية، للمنجرة، للمخزن، لباب الزبون.</p>
+          <ul>
+            <li><i>🪚</i>الطلبيات والإنتاج بالمنجرة خطوة بخطوة</li>
+            <li><i>🚚</i>النقل والتوصيل وكفالة الزبائن</li>
+            <li><i>📊</i>المالية والرواتب والدوام بالبصمة</li>
+          </ul>
         </div>
-        <ActionForm action={signIn} style={{ maxWidth: 440 }}>
-          <label className="fld">البريد الإلكتروني<input className="inp" style={{ height: 48, direction: "ltr", textAlign: "start" }} name="email" type="email" autoComplete="username" required /></label>
-          <label className="fld">كلمة المرور<input className="inp" style={{ height: 48, direction: "ltr", textAlign: "start" }} name="password" type="password" autoComplete="current-password" required /></label>
-          <Submit className="btn pri">دخول</Submit>
-        </ActionForm>
-      </div>
-      <div className="r">
-        <h2 style={{ fontSize: 19 }}>الأدوار في النظام</h2>
-        <p className="sub" style={{ margin: 0 }}>المدير العام يحدد صلاحيات كل دور من «الإعدادات والصلاحيات».</p>
-        {ROLES.map((r) => (
-          <div key={r.key} className="rowb" style={{ background: "#fff", border: "1px solid var(--bd)", borderRadius: 12, padding: "10px 14px" }}>
-            <b>{r.label}</b>
-          </div>
-        ))}
-      </div>
-    </div>
+        <small className="lg-foot">© {new Date().getFullYear()} مفروشات عثمان خروشة</small>
+      </section>
+      <section className="lg-main">
+        <div className="lg-card">
+          <div className="lg-mbrand"><div className="lg-logo sm">خ</div><b>مفروشات عثمان خروشة</b></div>
+          <h1>{greet}</h1>
+          <p className="lg-sub">{last ? "دخّل كلمة السر وكمّل شغلك." : "سجّل دخولك بإيميل الشغل وكلمة السر."}</p>
+          <LoginForm action={signIn} last={last} forget={forgetLast} />
+        </div>
+      </section>
+    </main>
   );
 }
