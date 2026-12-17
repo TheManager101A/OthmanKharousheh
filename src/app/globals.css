@@ -245,9 +245,10 @@ table.perm td { vertical-align: middle; }
 .lg-fld { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 13.5px; }
 .lg-fld input { height: 52px; border: 1.5px solid var(--bd); border-radius: 12px; padding: 0 14px; font-size: 16px; background: #fff; transition: border-color .15s, box-shadow .15s; width: 100%; }
 .lg-fld input:focus { outline: none; border-color: var(--br); box-shadow: 0 0 0 4px rgba(184, 137, 63, 0.15); }
-.lg-pw { position: relative; }
-.lg-pw input { padding-inline-end: 76px; }
-.lg-eye { position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%); border: 0; background: var(--brs); color: var(--wal); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.lg-pw { display: flex; gap: 8px; }
+.lg-pw input { flex: 1; min-width: 0; }
+.lg-eye { flex: none; width: 76px; height: 52px; border: 1.5px solid var(--bd); background: var(--cd); color: var(--sidetx); border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.lg-eye:hover { background: var(--brs); border-color: var(--br2); }
 .lg-caps { font-style: normal; color: var(--wn); background: var(--wnb); border-radius: 8px; padding: 5px 10px; font-size: 12.5px; }
 .lg-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 13.5px; }
 .lg-chk { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--tx); }
