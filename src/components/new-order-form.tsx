@@ -104,10 +104,11 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextN
             </select>
           </label>
           {avail === "no" ? (<>
-            <label className="fld">تاريخ طلب القماش<input className="inp" type="date" name="fabric_order_date" defaultValue={init?.fabric_order_date ?? todayStr} /></label>
+            <label className="fld">تاريخ طلبه من المورد (فارغ = لسا ما انطلب)<input className="inp" type="date" name="fabric_order_date" defaultValue={init?.fabric_order_date ?? ""} /></label>
             <label className="fld">متى رح يوصل؟<input className="inp" type="date" name="fabric_expected_date" defaultValue={init?.fabric_expected_date ?? ""} /></label>
-            <Flag name="fabric_received" label="استلام القماش" kind="fab" value={init?.fabric_received} />
+            <Flag name="fabric_received" label="استلام القماش" kind="fab" value={init?.fabric_received ?? "no"} />
           </>) : null}
+          {avail === "no" ? <span className="full sub" style={{ color: "var(--wn)", fontWeight: 600 }}>⚠ الطلبية رح تتحول لطلبية قماش في «طلبيات القماش» لحد ما يوصل القماش.</span> : null}
           <label className="fld">تكلفة القماش ₪<input className="inp" type="number" min="0" step="any" name="fabric_cost" value={fabCost} onChange={(e) => setFabCost(e.target.value)} /></label>
         </div>
       </div>

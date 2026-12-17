@@ -6,7 +6,7 @@ export default async function OrdersLayout({ children }: { children: React.React
   const tabs = [
     { href: "/orders", label: "سجل الطلبيات", exact: true },
     { href: "/orders/board", label: "لوحة المراحل" },
-    { href: "/orders/fabric", label: "متابعة القماش" },
+    { href: "/orders/fabric", label: "🧵 طلبيات القماش" },
     { href: "/orders/carpenter", label: "🪚 طلبيات النجار" },
     { href: "/orders/cutter", label: "✂️ طلبيات القصيص" },
     ...(canEdit(me, "orders") ? [{ href: "/orders/new", label: "＋ طلبية جديدة" }] : []),

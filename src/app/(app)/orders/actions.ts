@@ -99,7 +99,7 @@ function orderFields(fd: FormData) {
     fabric_available: fabricAvailable,
     // keep the Excel «مطلوب قماش» column in step with availability
     fabric_needed: fabricAvailable === "no" ? "yes" : fabricAvailable === "yes" ? "exist" : "none",
-    fabric_order_date: fabricAvailable === "no" ? (orNull(str(fd, "fabric_order_date")) ?? str(fd, "order_date") ?? null) : null,
+    fabric_order_date: fabricAvailable === "no" ? orNull(str(fd, "fabric_order_date")) : null,
     fabric_expected_date: fabricAvailable === "no" ? orNull(str(fd, "fabric_expected_date")) : null,
     fabric_cost: num(fd, "fabric_cost"),
     wood_cost: num(fd, "wood_cost"),
@@ -109,6 +109,7 @@ function orderFields(fd: FormData) {
     sale_date: orNull(str(fd, "sale_date")),
     notes: orNull(str(fd, "notes")),
     ...flagValues(fd),
+    ...(fabricAvailable === "no" && !str(fd, "fabric_received") ? { fabric_received: "no" } : {}),
   };
 }
 
@@ -355,4 +356,17 @@ export async function decide(id: string, ok: boolean): Promise<FS> {
   if (error) return fail();
   revalidatePath("/", "layout");
   return { ok: ok ? "تم الاعتماد" : "تم الرفض" };
+}
+
+/** Fabric orders: mark ordered from the supplier, set the expected arrival, or mark arrived. */
+export async function fabricStep(fd: FormData) {
+  await guard("orders", "e");
+  const id = str(fd, "id"), step = str(fd, "step");
+  const sb = await db();
+  const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+  if (step === "ordered") await sb.from("kh_orders").update({ fabric_order_date: t, fabric_expected_date: orNull(str(fd, "expected")) ?? undefined }).eq("id", id);
+  if (step === "expected") await sb.from("kh_orders").update({ fabric_expected_date: orNull(str(fd, "expected")) }).eq("id", id);
+  if (step === "received") await sb.from("kh_orders").update({ fabric_received: "yes" }).eq("id", id);
+  if (step === "undo") await sb.from("kh_orders").update({ fabric_received: "no" }).eq("id", id);
+  refresh(id);
 }
