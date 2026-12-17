@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { createOrder, updateOrder } from "@/app/(app)/orders/actions";
 import { Submit, type FS } from "@/components/forms";
+import { DrawingPad } from "@/components/drawing-pad";
+import { RichEditor } from "@/components/rich-editor";
 import { VAL_LABEL, YN_VALUES, FAB_VALUES } from "@/lib/meta";
 
 type Opt = { id: string; name: string };
@@ -11,6 +13,7 @@ export type OrderInit = {
   id: string; code: string | null; order_date: string; statement: string | null; urgent: boolean;
   wood_ready: string; fabric_ready: string; mfg_ready: string; fabric_received: string; loaded: string; sold: string;
   load_date: string | null; sale_date: string | null; carpenter_details: string | null; cutter_details: string | null;
+  carpenter_drawing?: string | null; cutter_drawing?: string | null;
   fabric_name: string | null; fabric_supplier_id: string | null; fabric_available: string | null; fabric_order_date: string | null;
   fabric_expected_date: string | null; fabric_cost: number; wood_cost: number; sale_price: number; due_date: string | null; notes: string | null;
   cust_name: string | null; cust_phone: string | null; cust_city: string | null; cust_address: string | null;
@@ -83,12 +86,14 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextN
           <label className="fld">تاريخ البيع<input className="inp" type="date" name="sale_date" defaultValue={init?.sale_date ?? (sold === "yes" ? todayStr : "")} key={"s" + sold} /></label>
         </div>
         <div className="grid g2">
-          <label className="fld">🪚 طلبية النجار — كل اللي بهمّ النجار بهالطلبية
-            <textarea name="carpenter_details" defaultValue={init?.carpenter_details ?? ""} style={{ minHeight: 120 }} placeholder="القطع، الأبعاد، نوع الخشب، اللون، الملاحظات…" />
-          </label>
-          <label className="fld">✂️ طلبية القصيص — كل اللي بهمّ القصيص بهالطلبية
-            <textarea name="cutter_details" defaultValue={init?.cutter_details ?? ""} style={{ minHeight: 120 }} placeholder="القماش، القياسات، عدد القطع، الملاحظات…" />
-          </label>
+          <div className="fld">🪚 طلبية النجار — كل اللي بهمّ النجار بهالطلبية
+            <RichEditor name="carpenter_details" initial={init?.carpenter_details} placeholder="القطع، الأبعاد، نوع الخشب، اللون، الملاحظات…" />
+            <DrawingPad name="carpenter_drawing" initial={init?.carpenter_drawing} />
+          </div>
+          <div className="fld">✂️ طلبية القصيص — كل اللي بهمّ القصيص بهالطلبية
+            <RichEditor name="cutter_details" initial={init?.cutter_details} placeholder="القماش، القياسات، عدد القطع، الملاحظات…" />
+            <DrawingPad name="cutter_drawing" initial={init?.cutter_drawing} />
+          </div>
         </div>
         <span className="sub">بعد الحفظ، كل وحدة فيهم بتنتقل لسلة الطباعة الخاصة فيها (طلبيات النجار / طلبيات القصيص).</span>
       </div>

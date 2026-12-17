@@ -1,0 +1,65 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+const W = 900, H = 360;
+const COLORS = ["#1e1611", "#a33a3a", "#2f5f8a", "#2f7d5b", "#b8893f"];
+
+/** Free drawing pad (sketches, measurements). Saves a PNG into a hidden field; empty when nothing is drawn. */
+export function DrawingPad({ name, initial }: { name: string; initial?: string | null }) {
+  const cv = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef(false);
+  const last = useRef<{ x: number; y: number } | null>(null);
+  const history = useRef<ImageData[]>([]);
+  const [color, setColor] = useState(COLORS[0]);
+  const [size, setSize] = useState(3);
+  const [eraser, setEraser] = useState(false);
+  const [data, setData] = useState(initial ?? "");
+  const [open, setOpen] = useState(!!initial);
+
+  useEffect(() => {
+    if (!open) return;
+    const c = cv.current!, ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    if (initial) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, W, H); img.src = initial; }
+  }, [open, initial]);
+
+  const pos = (e: React.PointerEvent) => {
+    const r = cv.current!.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+  };
+  const save = () => setData(cv.current!.toDataURL("image/png"));
+  const down = (e: React.PointerEvent) => {
+    const ctx = cv.current!.getContext("2d")!;
+    history.current.push(ctx.getImageData(0, 0, W, H));
+    if (history.current.length > 30) history.current.shift();
+    drawing.current = true; last.current = pos(e);
+    cv.current!.setPointerCapture(e.pointerId);
+  };
+  const move = (e: React.PointerEvent) => {
+    if (!drawing.current || !last.current) return;
+    const ctx = cv.current!.getContext("2d")!, p = pos(e);
+    ctx.strokeStyle = eraser ? "#fff" : color; ctx.lineWidth = eraser ? size * 6 : size; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(last.current.x, last.current.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    last.current = p;
+  };
+  const up = () => { if (drawing.current) { drawing.current = false; save(); } };
+  const undo = () => { const h = history.current.pop(); if (h) { cv.current!.getContext("2d")!.putImageData(h, 0, 0); save(); } };
+  const clear = () => { const ctx = cv.current!.getContext("2d")!; history.current.push(ctx.getImageData(0, 0, W, H)); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); setData(""); };
+
+  if (!open) return <button type="button" className="btn sm" onClick={() => setOpen(true)}>✏️ رسم حر</button>;
+  return (
+    <div className="pad">
+      <div className="rt-bar">
+        <b style={{ fontSize: 12.5 }}>✏️ رسم حر</b><span className="rt-sep" />
+        {COLORS.map((c) => <button key={c} type="button" className="rt-c" style={{ background: c, outline: !eraser && color === c ? "2px solid var(--br)" : undefined }} onClick={() => { setColor(c); setEraser(false); }} />)}
+        <select className="rt-s" value={size} onChange={(e) => setSize(Number(e.target.value))}><option value={2}>رفيع</option><option value={3}>عادي</option><option value={6}>عريض</option></select>
+        <button type="button" className="rt-b" style={eraser ? { background: "var(--brs)" } : undefined} onClick={() => setEraser(!eraser)}>ممحاة</button>
+        <button type="button" className="rt-b" onClick={undo}>↶ تراجع</button>
+        <button type="button" className="rt-b" onClick={clear}>مسح الكل</button>
+      </div>
+      <canvas ref={cv} width={W} height={H} className="pad-cv" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
+      <input type="hidden" name={name} value={data} />
+    </div>
+  );
+}

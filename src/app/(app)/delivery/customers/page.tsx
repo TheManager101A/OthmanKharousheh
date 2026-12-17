@@ -1,0 +1,30 @@
+import { ShipmentForm } from "@/components/shipment-form";
+import { SHIP_SELECT, ShipmentsList, type Ship } from "@/components/shipments-list";
+import { PageHead } from "@/components/ui";
+import { canEdit, requireModule } from "@/lib/auth";
+import type { OrderRow } from "@/lib/data";
+import { db } from "@/lib/supabase/server";
+
+export default async function Deliveries() {
+  const me = await requireModule("deliv");
+  const can = canEdit(me, "deliv") || canEdit(me, "inv2");
+  const sb = await db();
+  const [{ data: ships }, { data: stock }] = await Promise.all([
+    sb.from("kh_shipments").select(SHIP_SELECT).eq("kind", "delivery").order("created_at", { ascending: false }).limit(60),
+    sb.from("kh_orders_v").select("*").eq("location", "inside_wh").eq("cancelled", false).order("delivery_appt", { ascending: true, nullsFirst: false }),
+  ]);
+  const list = (ships ?? []) as unknown as Ship[];
+  const busy = new Set(list.filter((s) => s.status === "plan").flatMap((s) => s.kh_shipment_orders.map((x) => x.order_id)));
+  const avail = ((stock ?? []) as OrderRow[]).filter((o) => !busy.has(o.id));
+  return (
+    <>
+      <PageHead title="التوصيل من مخزن الداخل للزبائن" sub="نفس المبدأ: اختر طلبيات مخزن الداخل، اكتب صاحب السيارة وموعد الطلوع، واطبع التيكت. لما توصل اكبس «تم التسليم للزبون» — بيتسجّل تاريخ التسليم وبتبلش الكفالة (سنة)." />
+      {can ? (
+        <details className="card" open={avail.length > 0}><summary style={{ cursor: "pointer", fontWeight: 700 }}>＋ توصيل جديد للزبائن ({avail.length} طلبية بمخزن الداخل)</summary>
+          <ShipmentForm kind="delivery" orders={avail.map((o) => ({ id: o.id, code: o.code, statement: o.statement, cust_name: o.cust_name, city: o.cust_city, due: o.due_date, appt: o.delivery_appt, where: "" }))} />
+        </details>
+      ) : null}
+      <ShipmentsList ships={list} canMove={can} canReceive={can} />
+    </>
+  );
+}

@@ -17,7 +17,7 @@ export default async function WorkTickets({ params, searchParams }: { params: Pr
   if (!data) notFound();
   const o = data as OrderRow;
   const { data: items } = await sb.from("kh_order_items").select("*").eq("order_id", id).order("sort");
-  const depts = DEPTS.filter((d) => d.key in (o.depts ?? {}) && (!dept || d.key === dept));
+  const depts = DEPTS.filter((d) => !dept || d.key === dept);
   const lines = (items ?? []).length ? items! : [{ id: "x", name: o.statement ?? "", spec: o.details, qty: 1 }];
   const box = { background: "#F6F1E9", borderRadius: 10, padding: 10 };
   return (
@@ -47,7 +47,7 @@ export default async function WorkTickets({ params, searchParams }: { params: Pr
             </div>
           ))}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14 }}>
-            <div><div className="sub">التقدم الحالي</div><b>{Number(o.depts[d.key])}%</b></div>
+            <div><div className="sub">التقدم الحالي</div><b>{Number(o.depts?.[d.key] ?? 0)}%</b></div>
             <div><div className="sub">وزن القسم من الطلبية</div><b>{d.weight}%</b></div>
           </div>
           <div style={{ marginTop: 14 }}><div className="sub">ملاحظات</div><div style={{ border: "1px solid #E4D9C7", borderRadius: 8, minHeight: 70, padding: 8 }}>{o.notes}</div></div>

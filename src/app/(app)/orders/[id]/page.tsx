@@ -8,7 +8,8 @@ import { ChequeTag, Money, StageTag, Tag, TicketTag } from "@/components/ui";
 import { canAppr, canEdit, canView, requireModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
 import { dshow, dtshow, today } from "@/lib/format";
-import { FLAG_COLS, MAIN_FLAGS, PAY_METHODS, STAGES } from "@/lib/meta";
+import { FLAG_COLS, LOCATIONS, MAIN_FLAGS, PAY_METHODS, STAGES } from "@/lib/meta";
+import { cleanRich } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
 import { addNote, deleteOrder, setField } from "../actions";
 
@@ -43,10 +44,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <p>{o.statement} · {o.cust_name ?? "بدون عميل"}{o.cust_phone ? ` · ${o.cust_phone}` : ""}</p>
         </div>
         <div className="acts">
-          <StageTag stage={o.stage} />{o.urgent ? <Tag tone="er">مستعجلة</Tag> : null}{o.late ? <Tag tone="er">متأخرة ⚠</Tag> : null}
+          <StageTag stage={o.stage} /><Tag tone={LOCATIONS[o.location]?.tone ?? "mu"}>{LOCATIONS[o.location]?.label}</Tag>{o.urgent ? <Tag tone="er">مستعجلة</Tag> : null}{o.late ? <Tag tone="er">متأخرة ⚠</Tag> : null}
+          {o.warranty_until ? <Tag tone={o.warranty_until >= t ? "ok" : "er"}>{o.warranty_until >= t ? `كفالة حتى ${dshow(o.warranty_until)}` : "انتهت الكفالة"}</Tag> : null}
           {ed ? <Link href={`/orders/${id}/edit`} className="btn gold">✎ تعديل الطلبية</Link> : null}
           <Link href={`/orders/${id}/print`} className="btn pri">🧾 الفاتورة</Link>
-          {canView(me, "support") ? <Link href={`/support/new?order=${id}`} className="btn">🎧 تذكرة دعم</Link> : null}
+          {canView(me, "support") ? <Link href={`/support/new?order=${id}`} className="btn">🎧 طلبية دعم فني</Link> : null}
         </div>
       </div>
 
@@ -83,15 +85,21 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <Field l="موعد التسليم" v={dshow(o.due_date)} cls={`num${o.late ? " late" : ""}`} />
               <Field l="تاريخ التحميل" v={dshow(o.load_date)} cls="num" />
               <Field l="تاريخ البيع" v={dshow(o.sale_date)} cls="num" />
+              <Field l="مكان الطلبية" v={LOCATIONS[o.location]?.label} />
+              <Field l="موعد التسليم المتفق" v={dshow(o.delivery_appt)} cls="num" />
+              <Field l="تاريخ التسليم للزبون" v={dshow(o.delivered_at)} cls="num" />
+              <Field l="الكفالة حتى" v={dshow(o.warranty_until)} cls="num" />
             </div>
             <div className="grid g2">
               <div style={{ border: "1px solid var(--bd)", borderRadius: 12, padding: 12, background: "#fff" }}>
-                <div className="rowb"><b>🪚 طلبية النجار</b>{o.carpenter_details ? (o.carp_printed_at ? <Tag tone="ok">طُبعت {dshow(o.carp_printed_at.slice(0, 10))}</Tag> : <Tag tone="wn">بسلة الطباعة</Tag>) : null}</div>
-                <div style={{ whiteSpace: "pre-wrap", marginTop: 8 }}>{o.carpenter_details ?? <span className="sub">—</span>}</div>
+                <div className="rowb"><b>🪚 طلبية النجار</b>{o.carpenter_details || o.carpenter_drawing ? (o.carp_printed_at ? <Tag tone="ok">طُبعت {dshow(o.carp_printed_at.slice(0, 10))}</Tag> : <Tag tone="wn">بسلة الطباعة</Tag>) : null}</div>
+                {o.carpenter_details ? <div className="rich" style={{ marginTop: 8 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.carpenter_details) }} /> : <div className="sub">—</div>}
+                {o.carpenter_drawing ? <img src={o.carpenter_drawing} alt="رسم النجار" className="drawing" style={{ marginTop: 8 }} /> : null}
               </div>
               <div style={{ border: "1px solid var(--bd)", borderRadius: 12, padding: 12, background: "#fff" }}>
-                <div className="rowb"><b>✂️ طلبية القصيص</b>{o.cutter_details ? (o.cut_printed_at ? <Tag tone="ok">طُبعت {dshow(o.cut_printed_at.slice(0, 10))}</Tag> : <Tag tone="wn">بسلة الطباعة</Tag>) : null}</div>
-                <div style={{ whiteSpace: "pre-wrap", marginTop: 8 }}>{o.cutter_details ?? <span className="sub">—</span>}</div>
+                <div className="rowb"><b>✂️ طلبية القصيص</b>{o.cutter_details || o.cutter_drawing ? (o.cut_printed_at ? <Tag tone="ok">طُبعت {dshow(o.cut_printed_at.slice(0, 10))}</Tag> : <Tag tone="wn">بسلة الطباعة</Tag>) : null}</div>
+                {o.cutter_details ? <div className="rich" style={{ marginTop: 8 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.cutter_details) }} /> : <div className="sub">—</div>}
+                {o.cutter_drawing ? <img src={o.cutter_drawing} alt="رسم القصيص" className="drawing" style={{ marginTop: 8 }} /> : null}
               </div>
             </div>
             {o.notes ? <div className="sub">ملاحظات: {o.notes}</div> : null}
@@ -127,6 +135,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <div className="rowb"><span className="sub">تكلفة القماش</span><Money v={o.fabric_cost} /></div>
             <div className="rowb"><span>الربح المتوقع</span><b style={{ color: o.expected_profit < 0 ? "var(--er)" : "var(--ok)" }}><Money v={o.expected_profit} /></b></div>
             <hr className="sep" />
+            {Number(o.transport_total) ? <div className="rowb"><span className="sub">سعر النقل (مقاصة)</span><Money v={o.transport_total} /></div> : null}
             <div className="rowb"><span>المدفوع</span><Money v={o.paid} /></div>
             <div className="rowb" style={{ background: "#fff", borderRadius: 10, padding: "8px 12px" }}><b>المتبقي</b><b style={{ color: o.remaining > 0 ? "var(--er)" : "var(--ok)" }}><Money v={o.remaining} /></b></div>
           </div>
@@ -142,8 +151,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </div>
           {canView(me, "support") ? (
             <div className="card">
-              <div className="hd"><h2>تذاكر الدعم</h2><Link href={`/support/new?order=${id}`} className="btn sm">＋</Link></div>
-              {(tickets.data ?? []).length === 0 ? <span className="sub">لا تذاكر</span> : (tickets.data ?? []).map((k) => (
+              <div className="hd"><h2>طلبيات الدعم الفني</h2><Link href={`/support/new?order=${id}`} className="btn sm">＋</Link></div>
+              {(tickets.data ?? []).length === 0 ? <span className="sub">لا يوجد</span> : (tickets.data ?? []).map((k) => (
                 <Link key={k.id} href={`/support/${k.id}`} className="rowb"><span>#{k.no} {k.title}</span><TicketTag s={k.status} /></Link>
               ))}
             </div>

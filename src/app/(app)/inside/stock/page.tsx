@@ -1,0 +1,35 @@
+import Link from "next/link";
+import { Empty, Money, PageHead } from "@/components/ui";
+import { requireModule } from "@/lib/auth";
+import type { OrderRow } from "@/lib/data";
+import { dshow, dtshow } from "@/lib/format";
+import { richText } from "@/lib/rich";
+import { db } from "@/lib/supabase/server";
+
+export default async function InsideStock() {
+  await requireModule("inv2");
+  const sb = await db();
+  const { data } = await sb.from("kh_orders_v").select("*").eq("location", "inside_wh").eq("cancelled", false).order("inside_received_at", { ascending: false });
+  const rows = (data ?? []) as OrderRow[];
+  return (
+    <>
+      <PageHead title="البضاعة بمخزن الداخل" sub={`${rows.length} طلبية مخزّنة. كل طلبية بتفاصيلها، ومن «مواعيد التسليم» بتحدد متى بتطلع للزبون.`} />
+      {rows.length === 0 ? <Empty>المخزن فاضي</Empty> : (
+        <div className="grid g2">{rows.map((o) => (
+          <div key={o.id} className="card">
+            <div className="hd"><Link href={`/orders/${o.id}`}><b className="num" style={{ color: "var(--br)", fontSize: 16 }}>{o.code}</b></Link><span className="sub">استُلمت {dtshow(o.inside_received_at)}</span></div>
+            <b>{o.statement}</b>
+            <div className="frm">
+              <div className="fld">العميل<b style={{ color: "var(--tx)" }}>{o.cust_name}</b></div>
+              <div className="fld">الهاتف<b className="num" style={{ color: "var(--tx)" }}>{o.cust_phone ?? "—"}</b></div>
+              <div className="fld">العنوان<b style={{ color: "var(--tx)" }}>{[o.cust_city, o.cust_address].filter(Boolean).join(" · ") || "—"}</b></div>
+              <div className="fld">موعد التسليم<b className="num" style={{ color: "var(--tx)" }}>{dshow(o.delivery_appt ?? o.due_date)}</b></div>
+              <div className="fld">الباقي على الزبون<b style={{ color: o.remaining > 0 ? "var(--er)" : "var(--ok)" }}><Money v={o.remaining} /></b></div>
+            </div>
+            {o.carpenter_details || o.cutter_details ? <div className="sub">{richText(o.carpenter_details).slice(0, 80)} {richText(o.cutter_details).slice(0, 80)}</div> : null}
+          </div>
+        ))}</div>
+      )}
+    </>
+  );
+}

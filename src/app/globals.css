@@ -166,3 +166,22 @@ details.box summary { cursor: pointer; font-weight: 700; }
   .print-only { display: block !important; }
   .screen-only { display: none !important; }
 }
+
+/* ---------- rich text editor & drawing pad ---------- */
+.rt, .pad { border: 1px solid var(--bd); border-radius: 12px; background: #fff; overflow: hidden; }
+.rt:focus-within { border-color: var(--br); box-shadow: 0 0 0 3px rgba(184, 137, 63, 0.15); }
+.rt-bar { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; padding: 6px; background: var(--side); border-bottom: 1px solid var(--bd); }
+.rt-b { min-width: 28px; height: 28px; padding: 0 7px; border: 1px solid transparent; border-radius: 6px; background: transparent; cursor: pointer; font-size: 13px; color: var(--tx); }
+.rt-b:hover { background: #fff; border-color: var(--bd); }
+.rt-s { height: 28px; border: 1px solid var(--bd); border-radius: 6px; background: #fff; font-size: 12.5px; padding: 0 4px; }
+.rt-c { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #fff; box-shadow: 0 0 0 1px var(--bd); cursor: pointer; padding: 0; }
+.rt-sep { width: 1px; height: 20px; background: var(--bd); margin: 0 3px; }
+.rt-area { padding: 10px 12px; outline: none; color: var(--tx); font-size: 14px; line-height: 1.7; font-weight: 400; overflow-wrap: anywhere; }
+.rt-area:empty::before { content: attr(data-ph); color: #b3a48f; }
+.rich { line-height: 1.7; overflow-wrap: anywhere; }
+.rich h2, .rt-area h2 { font-size: 17px; margin: 4px 0; } .rich h3, .rt-area h3 { font-size: 15px; margin: 4px 0; }
+.rich p, .rt-area p { margin: 2px 0; } .rich ul, .rich ol, .rt-area ul, .rt-area ol { margin: 2px 0; padding-inline-start: 22px; }
+.rich table, .rt-area table { border-collapse: collapse; } .rich td, .rich th { border: 1px solid #b8a68c; padding: 3px 5px; }
+.pad-cv { display: block; width: 100%; height: auto; aspect-ratio: 900 / 360; touch-action: none; cursor: crosshair; background: #fff; }
+.drawing { max-width: 100%; border: 1px solid var(--bd); border-radius: 8px; background: #fff; }
+.sq-d .rich { font-size: 10.5px; } .sq img { max-width: 100%; max-height: 28mm; object-fit: contain; }

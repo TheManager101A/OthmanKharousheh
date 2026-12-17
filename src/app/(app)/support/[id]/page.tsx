@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/forms";
-import { Opts, PrioTag, TicketTag } from "@/components/ui";
+import { Opts, PrioTag, Tag, TicketTag } from "@/components/ui";
 import { canEdit, canView, requireModule } from "@/lib/auth";
 import { staffDirectory } from "@/lib/data";
 import { dtshow } from "@/lib/format";
-import { PRIORITY, roleLabel, TICKET_CATS, TICKET_STATUS } from "@/lib/meta";
+import { PRIORITY, roleLabel, TICKET_CATS, TICKET_STATUS, WARRANTY } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 import { updateTicket } from "../actions";
 
@@ -13,7 +13,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   const me = await requireModule("support");
   const { id } = await params;
   const sb = await db();
-  const { data: t } = await sb.from("kh_tickets").select("*, kh_customers(id, name, phone, city), kh_orders(id, code, statement)").eq("id", id).maybeSingle();
+  const { data: t } = await sb.from("kh_tickets").select("*, kh_customers(id, name, phone, city), kh_orders(id, code, statement, delivered_at)").eq("id", id).maybeSingle();
   if (!t) notFound();
   const [{ data: ups }, staff] = await Promise.all([
     sb.from("kh_ticket_updates").select("*").eq("ticket_id", id).order("created_at", { ascending: false }),
@@ -21,12 +21,12 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   ]);
   const name = (sid: string | null) => staff.find((s) => s.id === sid)?.full_name ?? "—";
   const cust = t.kh_customers as { id: string; name: string; phone: string | null; city: string | null } | null;
-  const ord = t.kh_orders as { id: string; code: string; statement: string | null } | null;
+  const ord = t.kh_orders as { id: string; code: string; statement: string | null; delivered_at: string | null } | null;
   return (
     <>
       <div className="ph">
-        <div><h1>#{t.no} · {t.title}</h1><p>{TICKET_CATS[t.category]} · فُتحت {dtshow(t.created_at)} · المسؤول: {name(t.assigned_to)}</p></div>
-        <div className="acts"><PrioTag p={t.priority} /><TicketTag s={t.status} /></div>
+        <div><h1>#{t.no} · {t.title}</h1><p>طلبية دعم فني · {t.item ? `${t.item} · ` : ""}{TICKET_CATS[t.category]} · قُدّمت {dtshow(t.created_at)} · المسؤول: {name(t.assigned_to)}</p></div>
+        <div className="acts">{t.in_warranty ? <Tag tone={WARRANTY[t.in_warranty].tone}>{WARRANTY[t.in_warranty].label}</Tag> : null}<PrioTag p={t.priority} /><TicketTag s={t.status} /><a href="/support" className="btn sm">رجوع</a></div>
       </div>
       <div className="grid g21">
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
@@ -64,7 +64,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           </div>
           <div className="card">
             <h2>الطلبية</h2>
-            {ord ? <Link href={`/orders/${ord.id}`}><b className="num">{ord.code}</b> · {ord.statement}</Link> : <span className="sub">غير مرتبطة بطلبية</span>}
+            {ord ? <><Link href={`/orders/${ord.id}`}><b className="num">{ord.code}</b> · {ord.statement}</Link><span className="sub">تاريخ التسليم: {ord.delivered_at ?? "لم تُسلّم"}</span></> : <span className="sub">غير مرتبطة بطلبية</span>}
           </div>
           {t.resolved_at ? <div className="card"><span className="sub">تم الحل في</span><b className="num">{dtshow(t.resolved_at)}</b></div> : null}
         </div>

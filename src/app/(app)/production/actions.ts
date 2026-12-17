@@ -33,3 +33,27 @@ export async function removeTask(fd: FormData) {
   await sb.from("kh_tasks").delete().eq("id", str(fd, "id"));
   revalidatePath("/production", "layout");
 }
+
+/** Daily tasks table: one free-text row per employee for the chosen day, plus the end-of-day result. */
+export async function saveDayTasks(_p: FS, fd: FormData): Promise<FS> {
+  await guard("prod", "e");
+  const day = str(fd, "day");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "اختر اليوم" };
+  const emps = fd.getAll("emp").map(String), texts = fd.getAll("text").map(String), results = fd.getAll("result").map(String), notes = fd.getAll("note").map(String);
+  const sb = await db();
+  const up: { employee_id: string; day: string; title: string; result: string | null; note: string | null; done: boolean }[] = [];
+  const clear: string[] = [];
+  emps.forEach((e, i) => {
+    const t = (texts[i] ?? "").trim();
+    if (!t) { clear.push(e); return; }
+    const r = ["done", "partial", "not"].includes(results[i]) ? results[i] : null;
+    up.push({ employee_id: e, day, title: t, result: r, note: (notes[i] ?? "").trim() || null, done: r === "done" });
+  });
+  if (up.length) {
+    const { error } = await sb.from("kh_tasks").upsert(up, { onConflict: "employee_id,day" });
+    if (error) return { error: "ما قدرت أحفظ المهام" };
+  }
+  if (clear.length) await sb.from("kh_tasks").delete().eq("day", day).in("employee_id", clear);
+  revalidatePath("/production", "layout");
+  return { ok: "تم حفظ مهام اليوم" };
+}

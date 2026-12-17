@@ -3,6 +3,7 @@ import { PrintButton } from "@/components/forms";
 import { requireModule } from "@/lib/auth";
 import { company, type OrderRow } from "@/lib/data";
 import { dshow, today } from "@/lib/format";
+import { richText } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
 
 /** Printable fabric order for one supplier. */
@@ -30,7 +31,7 @@ export default async function FabricOrderSheet({ searchParams }: { searchParams:
         <table>
           <thead><tr><th>#</th><th>نوع القماش</th><th>للطلبية</th><th>القياسات / الملاحظات</th><th>مطلوب قبل</th></tr></thead>
           <tbody>{rows.map((r, i) => (
-            <tr key={r.id}><td>{i + 1}</td><td><b>{r.fabric_name ?? "—"}</b></td><td className="num">{r.code}</td><td style={{ whiteSpace: "pre-wrap" }}>{r.cutter_details ?? ""}</td><td className="num">{dshow(r.fabric_expected_date ?? r.due_date)}</td></tr>
+            <tr key={r.id}><td>{i + 1}</td><td><b>{r.fabric_name ?? "—"}</b></td><td className="num">{r.code}</td><td style={{ whiteSpace: "pre-wrap" }}>{richText(r.cutter_details)}</td><td className="num">{dshow(r.fabric_expected_date ?? r.due_date)}</td></tr>
           ))}</tbody>
         </table>
         <div className="rowb" style={{ marginTop: 40 }}><span>توقيع الطالب: ____________</span><span>استلام المورد: ____________</span></div>

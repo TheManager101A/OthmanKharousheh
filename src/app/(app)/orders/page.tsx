@@ -5,6 +5,7 @@ import { canEdit, requireModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
 import { dshow } from "@/lib/format";
 import { FLAG_COLS, STAGES } from "@/lib/meta";
+import { richText } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
 
 type SP = Promise<Record<string, string | undefined>>;
@@ -33,7 +34,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
     return <FlagCell id={r.id} field={key} kind={c.kind} value={String(r[key as keyof OrderRow])} editable={ed || (key === "loaded" && canLoad)} />;
   };
   const sum = (k: keyof OrderRow) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
-  const clip = (s: string | null) => (s ? (s.length > 70 ? s.slice(0, 70) + "…" : s) : "—");
+  const clip = (h: string | null) => { const s = richText(h); return s ? (s.length > 70 ? s.slice(0, 70) + "…" : s) : "—"; };
 
   return (
     <>
@@ -79,8 +80,8 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                     <td className="num"><b>{r.code ?? "—"}</b></td>
                     <td><UrgentCell id={r.id} value={r.urgent} editable={ed} /></td>
                     <td>{flag(r, "wood_ready")}</td><td>{flag(r, "fabric_ready")}</td><td>{flag(r, "mfg_ready")}</td>
-                    <td className="wrap sub" title={r.carpenter_details ?? ""}>{clip(r.carpenter_details)}{r.carpenter_details ? <div>{r.carp_printed_at ? <Tag tone="ok">طُبعت</Tag> : <Tag tone="wn">بانتظار الطباعة</Tag>}</div> : null}</td>
-                    <td className="wrap sub" title={r.cutter_details ?? ""}>{clip(r.cutter_details)}{r.cutter_details ? <div>{r.cut_printed_at ? <Tag tone="ok">طُبعت</Tag> : <Tag tone="wn">بانتظار الطباعة</Tag>}</div> : null}</td>
+                    <td className="wrap sub" title={richText(r.carpenter_details)}>{clip(r.carpenter_details)}{r.carpenter_details ? <div>{r.carp_printed_at ? <Tag tone="ok">طُبعت</Tag> : <Tag tone="wn">بانتظار الطباعة</Tag>}</div> : null}</td>
+                    <td className="wrap sub" title={richText(r.cutter_details)}>{clip(r.cutter_details)}{r.cutter_details ? <div>{r.cut_printed_at ? <Tag tone="ok">طُبعت</Tag> : <Tag tone="wn">بانتظار الطباعة</Tag>}</div> : null}</td>
                     <td>{r.fabric_name ?? "—"}</td>
                     <td>{r.supplier_name ?? "—"}</td>
                     <td>{r.fabric_available === "yes" ? <Tag tone="ok">متوفر</Tag> : r.fabric_available === "no" ? <Tag tone="er">غير متوفر</Tag> : "—"}</td>

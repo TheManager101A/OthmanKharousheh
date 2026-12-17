@@ -7,7 +7,7 @@ import { markPrinted } from "@/app/(app)/orders/actions";
 
 export type BasketRow = {
   id: string; code: string | null; no: number; cust_name: string | null; cust_phone: string | null; statement: string | null;
-  details: string; fabric_name: string | null; order_date: string; due_date: string | null; urgent: boolean; printed_at: string | null;
+  details: string; drawing: string | null; fabric_name: string | null; order_date: string; due_date: string | null; urgent: boolean; printed_at: string | null;
 };
 
 const dsh = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}` : "—");
@@ -55,7 +55,8 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
                   </div>
                   <b>{r.statement}</b>
                   <span className="sub">{r.cust_name} · التسليم {dsh(r.due_date)}{r.printed_at ? ` · طُبعت ${dsh(r.printed_at.slice(0, 10))}` : ""}</span>
-                  <div style={{ whiteSpace: "pre-wrap", fontSize: 13, background: "var(--bg)", borderRadius: 8, padding: 8, maxHeight: 120, overflow: "auto" }}>{r.details}</div>
+                  <div className="rich" style={{ fontSize: 13, background: "var(--bg)", borderRadius: 8, padding: 8, maxHeight: 140, overflow: "auto" }} dangerouslySetInnerHTML={{ __html: r.details }} />
+                  {r.drawing ? <img src={r.drawing} alt="" className="drawing" /> : null}
                   <Link href={`/orders/${r.id}`} className="sub" style={{ color: "var(--br)" }} onClick={(e) => e.stopPropagation()}>فتح الطلبية ←</Link>
                 </label>
               );
@@ -73,7 +74,7 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
                 <div className="sq-m"><span>{r.cust_name}</span><span className="num">التسليم {dsh(r.due_date)}</span></div>
                 <div className="sq-t">{r.statement}{r.urgent ? " — ⚠ مستعجلة" : ""}</div>
                 {kind === "cut" && r.fabric_name ? <div className="sq-m">القماش: <b>{r.fabric_name}</b></div> : null}
-                <div className="sq-d">{r.details}</div>
+                <div className="sq-d"><div className="rich" dangerouslySetInnerHTML={{ __html: r.details }} />{r.drawing ? <img src={r.drawing} alt="" /> : null}</div>
               </div>
             ))}
           </div>

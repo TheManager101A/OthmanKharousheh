@@ -1,65 +1,61 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { guard } from "@/lib/auth";
+import { canEdit, getMe } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
 import type { FS } from "@/components/forms";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
-const orNull = (v: string) => (v === "" ? null : v);
-const refresh = () => { revalidatePath("/delivery", "layout"); revalidatePath("/warehouse", "layout"); revalidatePath("/orders", "layout"); };
+/** "YYYY-MM-DDTHH:mm" typed in Palestine time → ISO timestamp. */
+function jerusalemToIso(v: string): string {
+  const asUtc = new Date(v + ":00Z");
+  const off = new Date(asUtc.toLocaleString("en-US", { timeZone: "Asia/Jerusalem" })).getTime() - new Date(asUtc.toLocaleString("en-US", { timeZone: "UTC" })).getTime();
+  return new Date(asUtc.getTime() - off).toISOString();
+}
+const refresh = () => ["/delivery", "/warehouse", "/inside", "/orders", "/customers", "/dash"].forEach((p) => revalidatePath(p, "layout"));
 
-export async function createTrip(_p: FS, fd: FormData): Promise<FS> {
-  await guard("deliv", "e");
+/** New shipment: transfer (company → inside warehouse) or delivery (inside warehouse → customers), with a transport price per order. */
+export async function createShipment(_p: FS, fd: FormData): Promise<FS> {
+  const me = await getMe();
+  const kind = str(fd, "kind") === "delivery" ? "delivery" : "transfer";
+  const ok = me && (kind === "transfer" ? canEdit(me, "deliv") || canEdit(me, "inv") : canEdit(me, "deliv") || canEdit(me, "inv2"));
+  if (!me || !ok) return { error: "لا تملك صلاحية" };
   const orders = fd.getAll("order").map(String).filter(Boolean);
   if (!orders.length) return { error: "اختر طلبية واحدة على الأقل" };
+  if (!str(fd, "driver_name")) return { error: "اكتب اسم صاحب سيارة النقل" };
   const sb = await db();
-  const { data, error } = await sb.from("kh_trips").insert({ vehicle_id: orNull(str(fd, "vehicle_id")), trip_date: str(fd, "trip_date") || undefined, note: orNull(str(fd, "note")) }).select("id").single();
-  if (error || !data) return { error: "ما قدرت أنشئ الرحلة" };
-  await sb.from("kh_trip_orders").insert(orders.map((o) => ({ trip_id: data.id, order_id: o })));
+  const depart = str(fd, "depart_at");
+  const { data, error } = await sb.from("kh_shipments").insert({
+    kind, driver_name: str(fd, "driver_name"), driver_phone: str(fd, "driver_phone") || null, vehicle: str(fd, "vehicle") || null,
+    depart_at: depart ? jerusalemToIso(depart) : null, note: str(fd, "note") || null, created_by: me.id,
+  }).select("id").single();
+  if (error || !data) return { error: "ما قدرت أنشئ النقلة" };
+  const { error: e2 } = await sb.from("kh_shipment_orders").insert(orders.map((o) => ({ shipment_id: data.id, order_id: o, transport_price: Number(fd.get(`price_${o}`) || 0) || 0 })));
+  if (e2) return { error: "انعملت النقلة بس ما قدرت أضيف الطلبيات" };
   refresh();
-  return { ok: "أُنشئت الرحلة" };
+  return { ok: "انعملت النقلة — اطبع التيكت من القائمة" };
 }
 
-/** Departure marks every order on the trip as loaded (تحميل الطلبية = نعم). */
-export async function setTripStatus(fd: FormData) {
-  const me = await guard("deliv", "e");
-  const id = str(fd, "id"), status = str(fd, "status");
-  if (!["plan", "road", "done"].includes(status)) return;
+export async function shipStatus(fd: FormData) {
+  const me = await getMe();
+  if (!me) return;
   const sb = await db();
-  await sb.from("kh_trips").update({ status }).eq("id", id);
-  if (status === "road") {
-    const { data } = await sb.from("kh_trip_orders").select("order_id").eq("trip_id", id);
-    const ids = (data ?? []).map((x) => x.order_id);
-    if (ids.length) await sb.from("kh_orders").update({ loaded: "yes" }).in("id", ids).neq("loaded", "yes");
-  }
-  if (status === "done") {
-    const { data } = await sb.from("kh_trip_orders").select("order_id").eq("trip_id", id);
-    for (const x of data ?? []) await sb.from("kh_order_log").insert({ order_id: x.order_id, staff_name: me.name, text: "تم التسليم للزبون (رحلة توصيل)" });
-  }
+  await sb.rpc("kh_ship_status", { p_ship: str(fd, "id"), p_status: str(fd, "status") });
   refresh();
 }
 
-export async function deleteTrip(fd: FormData) {
-  await guard("deliv", "e");
+export async function deleteShipment(fd: FormData) {
+  const me = await getMe();
+  if (!me || !(canEdit(me, "deliv") || canEdit(me, "inv") || canEdit(me, "inv2"))) return;
   const sb = await db();
-  await sb.from("kh_trips").delete().eq("id", str(fd, "id")).eq("status", "plan");
+  await sb.from("kh_shipments").delete().eq("id", str(fd, "id")).eq("status", "plan");
   refresh();
 }
 
-export async function addVehicle(_p: FS, fd: FormData): Promise<FS> {
-  await guard("deliv", "e");
-  if (!str(fd, "name")) return { error: "اكتب اسم المركبة" };
+export async function setAppointment(fd: FormData) {
+  const me = await getMe();
+  if (!me || !(canEdit(me, "inv2") || canEdit(me, "deliv"))) return;
   const sb = await db();
-  const { error } = await sb.from("kh_vehicles").insert({ name: str(fd, "name"), plate: orNull(str(fd, "plate")), driver: orNull(str(fd, "driver")) });
-  if (error) return { error: "ما قدرت أضيف المركبة" };
-  refresh();
-  return { ok: "أُضيفت المركبة" };
-}
-
-export async function toggleVehicle(fd: FormData) {
-  await guard("deliv", "e");
-  const sb = await db();
-  await sb.from("kh_vehicles").update({ active: str(fd, "active") === "true" }).eq("id", str(fd, "id"));
+  await sb.from("kh_orders").update({ delivery_appt: str(fd, "appt") || null }).eq("id", str(fd, "id"));
   refresh();
 }

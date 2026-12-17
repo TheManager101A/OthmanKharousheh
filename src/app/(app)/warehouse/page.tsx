@@ -11,8 +11,8 @@ export default async function Incoming() {
   const ed = canEdit(me, "inv");
   const sb = await db();
   const [ready, inProd, lk] = await Promise.all([
-    sb.from("kh_orders_v").select("*").eq("mfg_ready", "yes").is("wh_received_at", null).eq("cancelled", false).neq("loaded", "yes").order("due_date", { nullsFirst: false }),
-    sb.from("kh_orders_v").select("*").in("stage", ["production", "fabric_wait", "new"]).order("due_date", { nullsFirst: false }).limit(200),
+    sb.from("kh_orders_v").select("*").eq("mfg_ready", "yes").eq("location", "factory").eq("cancelled", false).order("due_date", { nullsFirst: false }),
+    sb.from("kh_orders_v").select("*").in("stage", ["production", "fabric_wait", "new"]).eq("location", "factory").order("due_date", { nullsFirst: false }).limit(200),
     lookups(),
   ]);
   const rows = (ready.data ?? []) as OrderRow[];
@@ -20,7 +20,7 @@ export default async function Incoming() {
   const whs = lk.warehouses.filter((w) => w.active);
   return (
     <>
-      <PageHead title="الوارد من المنجرة" sub="الطلبيات اللي صارت «جاهزة التصنيع» وما استلمها المخزن لسا. أمين المخزن بيأكد الاستلام وبيحدد المخزن." />
+      <PageHead title="الوارد من المنجرة" sub="الطلبيات اللي صارت «جاهزة التصنيع» (أو تعلّمت «تم تجهيزها للنقل» بالإنتاج) وما استلمها مخزن الشركة لسا. أمين مخزن الشركة بيأكد الاستلام." />
       <div className="kpis">
         <Kpi label="جاهزة بانتظار الاستلام" value={rows.length} alert={rows.length > 0} />
         <Kpi label="قيد التصنيع (قادمة)" value={coming.length} />

@@ -5,7 +5,7 @@ export default async function CustomersLayout({ children }: { children: React.Re
   await requireModule("customers");
   return (
     <>
-      <ModuleTop title="الزبائن" tabs={[{ href: "/customers", label: "قائمة الزبائن", exact: true }, { href: "/customers/balances", label: "الأرصدة والذمم" }]} />
+      <ModuleTop title="الزبائن" tabs={[{ href: "/customers", label: "الزبائن والأرصدة", exact: true }]} />
       <div className="page">{children}</div>
     </>
   );

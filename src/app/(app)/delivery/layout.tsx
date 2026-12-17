@@ -5,7 +5,10 @@ export default async function DeliveryLayout({ children }: { children: React.Rea
   await requireModule("deliv");
   return (
     <>
-      <ModuleTop title="التوصيل والأسطول" tabs={[{ href: "/delivery", label: "رحلات التوصيل", exact: true }, { href: "/delivery/vehicles", label: "المركبات" }]} />
+      <ModuleTop title="التوصيل" tabs={[
+        { href: "/delivery", label: "🏭 → 🏬 النقل من الشركة لمخزن الداخل", exact: true },
+        { href: "/delivery/customers", label: "🏬 → 🏠 التوصيل من مخزن الداخل للزبائن" },
+      ]} />
       <div className="page">{children}</div>
     </>
   );

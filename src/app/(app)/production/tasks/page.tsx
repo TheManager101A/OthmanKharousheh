@@ -1,57 +1,61 @@
-import { ActionForm, ConfirmButton, Submit } from "@/components/forms";
-import { Empty, Opts, PageHead, PrioTag } from "@/components/ui";
+import Link from "next/link";
+import { ActionForm, PrintButton, Submit } from "@/components/forms";
+import { Empty, PageHead, Tag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
-import { today } from "@/lib/format";
-import { PRIORITY } from "@/lib/meta";
+import { addDays, today } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
-import { addTask, removeTask, toggleTask } from "../actions";
+import { saveDayTasks } from "../actions";
 
-export default async function Tasks({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
+const RES: Record<string, [string, string]> = { done: ["تمت", "ok"], partial: ["جزئياً", "wn"], not: ["لم تتم", "er"] };
+const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+export default async function DayTasks({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   const me = await requireModule("prod");
   const sp = await searchParams;
-  const day = sp.day || today();
+  const t = today(), tomorrow = addDays(t, 1);
+  const day = sp.day && /^\d{4}-\d{2}-\d{2}$/.test(sp.day) ? sp.day : tomorrow;
   const ed = canEdit(me, "prod");
   const sb = await db();
-  const [{ data: tasks }, { data: emps }] = await Promise.all([
-    sb.from("kh_tasks").select("*").or(`day.eq.${day},and(day.lt.${day},done.eq.false)`).order("done").order("due_time", { nullsFirst: false }),
-    sb.from("kh_employees").select("id, name").eq("active", true).order("name"),
+  const [{ data: emps }, { data: tasks }] = await Promise.all([
+    sb.from("kh_employees").select("id, name, job").eq("active", true).order("name"),
+    sb.from("kh_tasks").select("*").eq("day", day),
   ]);
-  const name = (id: string | null) => (emps ?? []).find((e) => e.id === id)?.name ?? "—";
+  const byEmp = new Map((tasks ?? []).map((k) => [k.employee_id, k]));
+  const wd = DAYS[new Date(day + "T12:00:00Z").getUTCDay()];
+  const done = (tasks ?? []).filter((k) => k.result === "done").length;
   return (
     <>
-      <PageHead title="المهام اليومية" sub="مهام الورشة والمخزن لليوم، والمهام المتأخرة من الأيام السابقة اللي ما انعملت.">
-        <form method="get" className="fl"><input className="inp" type="date" name="day" defaultValue={day} style={{ height: 32 }} /><button className="btn sm">عرض</button></form>
-      </PageHead>
-      <div className="grid g21">
-        <div className="card">
-          {(tasks ?? []).length === 0 ? <Empty>لا مهام لهذا اليوم</Empty> : (tasks ?? []).map((k) => (
-            <div key={k.id} className="rowb" style={{ padding: "9px 0", borderBottom: "1px solid var(--line)" }}>
-              <form action={toggleTask} className="chk" style={{ flex: "1 1 240px" }}>
-                <input type="hidden" name="id" value={k.id} /><input type="hidden" name="done" value={String(!k.done)} />
-                <button className="cell" disabled={!ed} style={{ width: 28, minWidth: 28, background: k.done ? "#e3f1ea" : "#efe6d6", color: k.done ? "#2f7d5b" : "#6b5a48" }}>{k.done ? "✓" : ""}</button>
-                <span style={k.done ? { textDecoration: "line-through", color: "var(--mu)" } : undefined}>{k.title}</span>
-              </form>
-              <span className="sub">{name(k.employee_id)} · {k.due_time ?? ""}{k.day < day ? ` · من ${k.day.slice(5)}` : ""}</span>
-              <PrioTag p={k.priority} />
-              {ed ? <form action={removeTask}><input type="hidden" name="id" value={k.id} /><ConfirmButton message="حذف المهمة؟">✕</ConfirmButton></form> : null}
-            </div>
-          ))}
+      <PageHead title={`مهام يوم ${wd} ${day}`} sub="اكتب مهمة كل موظف لليوم الجاي بكتابة حرة. وآخر اليوم ارجع لنفس اليوم وعلّم لكل موظف: تمت، جزئياً، أو لم تتم، مع ملاحظة.">
+        <div className="fl noprint">
+          <Link href={`/production/tasks?day=${t}`} className={`pill${day === t ? " on" : ""}`}>اليوم (متابعة الإنجاز)</Link>
+          <Link href={`/production/tasks?day=${tomorrow}`} className={`pill${day === tomorrow ? " on" : ""}`}>بكرة (تخطيط)</Link>
+          <form method="get" className="fl"><input className="inp" type="date" name="day" defaultValue={day} style={{ height: 32 }} /><button className="btn sm">عرض</button></form>
+          <PrintButton label="🖨 طباعة" />
         </div>
-        {ed ? (
-          <div className="card"><h2>مهمة جديدة</h2>
-            <ActionForm action={addTask} resetOnOk>
-              <label className="fld">المهمة<input className="inp" name="title" required /></label>
-              <div className="frm">
-                <label className="fld">الموظف<select className="sel" name="employee_id"><Opts empty="—" list={(emps ?? []).map((e) => [e.id, e.name])} /></select></label>
-                <label className="fld">حتى الساعة<input className="inp" type="time" name="due_time" defaultValue="16:00" /></label>
-                <label className="fld">الأولوية<select className="sel" name="priority"><Opts list={Object.entries(PRIORITY).map(([k, v]) => [k, v.label])} /></select></label>
-                <label className="fld">اليوم<input className="inp" type="date" name="day" defaultValue={day} /></label>
-              </div>
-              <Submit>إضافة</Submit>
-            </ActionForm>
+      </PageHead>
+      {(tasks ?? []).length ? <div className="fl noprint"><Tag tone="mu">{(tasks ?? []).length} موظف عليهم مهام</Tag><Tag tone="ok">{done} أنجزوا</Tag></div> : null}
+      {(emps ?? []).length === 0 ? <Empty>أضف الموظفين أولاً من «الموظفون والرواتب»</Empty> : (
+        <ActionForm action={saveDayTasks}>
+          <input type="hidden" name="day" value={day} />
+          <div className="card" style={{ padding: 10 }}>
+            <div className="tw"><table className="xl">
+              <thead><tr><th style={{ width: 160 }}>الموظف</th><th>المهام (كتابة حرة)</th><th style={{ width: 130 }}>الإنجاز آخر اليوم</th><th style={{ width: 200 }}>ملاحظة</th></tr></thead>
+              <tbody>{(emps ?? []).map((e) => {
+                const k = byEmp.get(e.id);
+                return (
+                  <tr key={e.id}>
+                    <td><input type="hidden" name="emp" value={e.id} /><b>{e.name}</b><div className="sub">{e.job ?? ""}</div></td>
+                    <td className="wrap"><textarea name="text" defaultValue={k?.title ?? ""} disabled={!ed} style={{ minHeight: 60, border: "1px solid var(--line)" }} placeholder="شو مهمته؟" /></td>
+                    <td><select className="sel" name="result" defaultValue={k?.result ?? ""} disabled={!ed} style={{ width: "100%" }}><option value="">—</option>{Object.entries(RES).map(([v, [l]]) => <option key={v} value={v}>{l}</option>)}</select>{k?.result ? <div style={{ marginTop: 4 }}><Tag tone={RES[k.result][1]}>{RES[k.result][0]}</Tag></div> : null}</td>
+                    <td><input className="inp" name="note" defaultValue={k?.note ?? ""} disabled={!ed} style={{ width: "100%" }} /></td>
+                  </tr>
+                );
+              })}</tbody>
+            </table></div>
           </div>
-        ) : null}
-      </div>
+          {ed ? <div className="noprint"><Submit>حفظ مهام اليوم</Submit></div> : null}
+        </ActionForm>
+      )}
     </>
   );
 }

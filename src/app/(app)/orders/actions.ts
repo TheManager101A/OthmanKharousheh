@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { canEdit, getMe, guard } from "@/lib/auth";
 import { DEPTS, FAB_VALUES, FLAG_COLS, YN_VALUES } from "@/lib/meta";
+import { cleanDrawing, cleanRich, richText } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
 import type { FS } from "@/components/forms";
 
@@ -92,8 +93,10 @@ function orderFields(fd: FormData) {
     order_date: str(fd, "order_date") || undefined,
     statement: orNull(str(fd, "statement")),
     urgent: fd.get("urgent") === "on",
-    carpenter_details: orNull(str(fd, "carpenter_details")),
-    cutter_details: orNull(str(fd, "cutter_details")),
+    carpenter_details: richText(str(fd, "carpenter_details")) || cleanDrawing(str(fd, "carpenter_drawing")) ? cleanRich(str(fd, "carpenter_details")) : null,
+    cutter_details: richText(str(fd, "cutter_details")) || cleanDrawing(str(fd, "cutter_drawing")) ? cleanRich(str(fd, "cutter_details")) : null,
+    carpenter_drawing: cleanDrawing(str(fd, "carpenter_drawing")),
+    cutter_drawing: cleanDrawing(str(fd, "cutter_drawing")),
     fabric_name: orNull(str(fd, "fabric_name")),
     fabric_supplier_id: orNull(str(fd, "fabric_supplier_id")),
     fabric_available: fabricAvailable,
@@ -247,7 +250,7 @@ export async function deleteOrder(fd: FormData) {
 export async function receiveInWarehouse(fd: FormData) {
   await guard("inv", "e");
   const sb = await db();
-  await sb.from("kh_orders").update({ wh_received_at: new Date().toISOString(), warehouse_id: orNull(str(fd, "warehouse_id")) }).eq("id", str(fd, "id"));
+  await sb.from("kh_orders").update({ wh_received_at: new Date().toISOString(), warehouse_id: orNull(str(fd, "warehouse_id")), location: "company_wh" }).eq("id", str(fd, "id"));
   refresh(str(fd, "id"));
 }
 

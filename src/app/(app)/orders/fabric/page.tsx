@@ -4,6 +4,7 @@ import { Empty, Kpi, Money, PageHead, Tag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
 import { addDays, dshow, today } from "@/lib/format";
+import { richText } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
 import { fabricStep } from "../actions";
 
@@ -58,7 +59,7 @@ export default async function FabricOrders({ searchParams }: { searchParams: Pro
                 <tr key={r.id}>
                   <td><Link href={`/orders/${r.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{r.code}</Link><div className="sub">{r.statement}</div></td>
                   <td><b>{r.fabric_name ?? "—"}</b></td>
-                  <td className="sub" style={{ maxWidth: 220, whiteSpace: "pre-wrap" }}>{r.cutter_details ? (r.cutter_details.length > 90 ? r.cutter_details.slice(0, 90) + "…" : r.cutter_details) : "—"}</td>
+                  <td className="sub" style={{ maxWidth: 220, whiteSpace: "pre-wrap" }}>{(() => { const s = richText(r.cutter_details); return s ? (s.length > 90 ? s.slice(0, 90) + "…" : s) : "—"; })()}</td>
                   <td>{r.cust_name}</td>
                   <td className={`num${r.late ? " late" : ""}`}>{dshow(r.due_date)}</td>
                   <td className="num">{dshow(r.fabric_order_date)}</td>

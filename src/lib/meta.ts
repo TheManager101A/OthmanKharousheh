@@ -1,15 +1,16 @@
 /* Labels and enumerations shared by the whole system (Arabic UI). */
 
-export type Role = "gm" | "factory" | "accountant" | "sales" | "warehouse" | "support" | "driver" | "hr";
+export type Role = "gm" | "factory" | "accountant" | "sales" | "warehouse" | "warehouse_in" | "support" | "driver" | "hr";
 export type Level = "n" | "v" | "e" | "m";
-export type Module = "dash" | "orders" | "prod" | "customers" | "support" | "inv" | "deliv" | "pos" | "fin" | "hr" | "settings";
+export type Module = "dash" | "orders" | "prod" | "customers" | "support" | "inv" | "inv2" | "deliv" | "pos" | "fin" | "hr" | "settings";
 
 export const ROLES: { key: Role; label: string }[] = [
   { key: "gm", label: "المدير العام" },
   { key: "factory", label: "مدير المنجرة" },
   { key: "accountant", label: "المحاسب" },
   { key: "sales", label: "المبيعات" },
-  { key: "warehouse", label: "أمين المخازن" },
+  { key: "warehouse", label: "أمين مخزن الشركة" },
+  { key: "warehouse_in", label: "أمين مخزن الداخل" },
   { key: "support", label: "الدعم الفني" },
   { key: "driver", label: "سائق" },
   { key: "hr", label: "الموارد البشرية" },
@@ -21,8 +22,9 @@ export const MODULES: { key: Module; label: string; href: string; icon: string }
   { key: "orders", label: "الطلبيات", href: "/orders", icon: "M9 4h6l1 2h3v14H5V6h3zM9 12h6M9 16h4" },
   { key: "prod", label: "الإنتاج ونقاط العمل", href: "/production", icon: "M3 21V9l6 4V9l6 4V5h6v16zM7 17h2M13 17h2" },
   { key: "customers", label: "الزبائن", href: "/customers", icon: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 8a3 3 0 010 6M21 20c0-2-1-4-3-4.5" },
-  { key: "support", label: "الدعم الفني", href: "/support", icon: "M4 13a8 8 0 0116 0v4a2 2 0 01-2 2h-2v-6h4M4 13v4a2 2 0 002 2h2v-6H4" },
-  { key: "inv", label: "المخازن", href: "/warehouse", icon: "M3 10l9-6 9 6v10H3zM9 20v-6h6v6" },
+  { key: "support", label: "الدعم الفني والكفالة", href: "/support", icon: "M4 13a8 8 0 0116 0v4a2 2 0 01-2 2h-2v-6h4M4 13v4a2 2 0 002 2h2v-6H4" },
+  { key: "inv", label: "مخزن الشركة", href: "/warehouse", icon: "M3 10l9-6 9 6v10H3zM9 20v-6h6v6" },
+  { key: "inv2", label: "مخزن الداخل", href: "/inside", icon: "M3 10l9-6 9 6v10H3zM8 20v-5h8v5M8 12h8" },
   { key: "deliv", label: "التوصيل", href: "/delivery", icon: "M2 6h12v10H2zM14 10h4l4 3v3h-8zM6 19a2 2 0 100-4 2 2 0 000 4zM18 19a2 2 0 100-4 2 2 0 000 4z" },
   { key: "pos", label: "المبيعات ونقطة البيع", href: "/pos", icon: "M3 4h2l2 12h11l2-8H6M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z" },
   { key: "fin", label: "المالية والمحاسبة", href: "/finance", icon: "M4 20V10M10 20V4M16 20v-8M22 20H2" },
@@ -121,17 +123,28 @@ export const TYPES: { key: string; label: string }[] = [
 export const typeLabel = (k: string) => TYPES.find((t) => t.key === k)?.label ?? k;
 
 /** Factory departments and their weight in an order's overall progress (from the design file). */
+/** Production stations (stored keys kept for compatibility: uph = القصيص, qc = تم تجهيزها للنقل). */
 export const DEPTS: { key: string; label: string; weight: number }[] = [
-  { key: "carp", label: "النجارة", weight: 30 }, { key: "uph", label: "التنجيد", weight: 25 }, { key: "fin", label: "الدهان والتشطيب", weight: 15 },
-  { key: "sew", label: "الخياطة", weight: 10 }, { key: "met", label: "الحدادة", weight: 5 }, { key: "qc", label: "الفحص والتغليف", weight: 15 },
+  { key: "carp", label: "النجارة", weight: 25 }, { key: "uph", label: "القصيص", weight: 25 },
+  { key: "sew", label: "الخياطة", weight: 25 }, { key: "qc", label: "تم تجهيزها للنقل", weight: 25 },
 ];
 export const deptLabel = (k: string) => DEPTS.find((d) => d.key === k)?.label ?? k;
 export const DEPT_STEPS: Record<string, string[]> = {
-  carp: ["قص الأخشاب وتجهيز القطع", "التجميع والتثبيت", "الصنفرة والتجهيز للدهان"],
-  uph: ["تركيب الإسفنج", "شد القماش والتنجيد", "التشطيب والحواف"],
-  fin: ["تحضير السطح", "طبقات الدهان", "التلميع والتجفيف"],
-  sew: ["القص حسب القياس", "الخياطة", "الكي والتعليق"],
-  met: ["قص وتشكيل الحديد", "لحام", "دهان فرن"],
-  qc: ["فحص الجودة", "تغليف وحماية", "وسم الطلبية وتجهيزها للتوصيل"],
+  carp: ["قص الأخشاب وتجهيز القطع", "التجميع والتثبيت", "الصنفرة والدهان"],
+  uph: ["قص القماش حسب القياس", "تجهيز الإسفنج", "التنجيد"],
+  sew: ["الخياطة", "التشطيب والحواف", "الكي"],
+  qc: ["فحص الجودة", "تغليف وحماية", "وسم الطلبية وتجهيزها للنقل"],
 };
 export const LEAVE_TYPES = ["سنوية", "مرضية", "طارئة", "بدون راتب"];
+
+export const LOCATIONS: Record<string, { label: string; tone: string }> = {
+  factory: { label: "بالمنجرة", tone: "mu" },
+  company_wh: { label: "بمخزن الشركة", tone: "in" },
+  to_inside: { label: "بالطريق لمخزن الداخل", tone: "wn" },
+  inside_wh: { label: "بمخزن الداخل", tone: "pu" },
+  to_customer: { label: "بالطريق للزبون", tone: "wn" },
+  delivered: { label: "تم التسليم للزبون", tone: "ok" },
+};
+export const WARRANTY: Record<string, { label: string; tone: string }> = {
+  yes: { label: "ضمن الكفالة", tone: "ok" }, no: { label: "انتهت الكفالة", tone: "er" }, not_delivered: { label: "لم تُسلّم بعد", tone: "mu" },
+};

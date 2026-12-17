@@ -12,7 +12,7 @@ const orNull = (v: string) => (v === "" ? null : v);
 
 export async function createTicket(_p: FS, fd: FormData): Promise<FS> {
   const me = await guard("support", "e");
-  if (!str(fd, "title")) return { error: "اكتب عنوان المشكلة" };
+  if (!str(fd, "title")) return { error: "اكتب المشكلة" };
   const sb = await db();
   let customer = orNull(str(fd, "customer_id"));
   const order = orNull(str(fd, "order_id"));
@@ -20,14 +20,25 @@ export async function createTicket(_p: FS, fd: FormData): Promise<FS> {
     const { data } = await sb.from("kh_orders").select("customer_id").eq("id", order).maybeSingle();
     customer = data?.customer_id ?? null;
   }
+  let inWarranty: string | null = null;
+  if (order) {
+    const { data: od } = await sb.from("kh_orders").select("delivered_at").eq("id", order).maybeSingle();
+    const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+    if (!od?.delivered_at) inWarranty = "not_delivered";
+    else {
+      const end = new Date(od.delivered_at + "T12:00:00Z"); end.setUTCFullYear(end.getUTCFullYear() + 1);
+      inWarranty = end.toISOString().slice(0, 10) >= t ? "yes" : "no";
+    }
+  }
   const { data, error } = await sb.from("kh_tickets").insert({
+    item: orNull(str(fd, "item")), in_warranty: inWarranty,
     title: str(fd, "title"), description: orNull(str(fd, "description")), category: str(fd, "category") || "other",
     priority: str(fd, "priority") || "n", customer_id: customer, order_id: order,
     assigned_to: orNull(str(fd, "assigned_to")) ?? me.id, created_by: me.id,
   }).select("id").single();
-  if (error || !data) return { error: "ما قدرت أفتح التذكرة" };
-  await sb.from("kh_ticket_updates").insert({ ticket_id: data.id, staff_name: me.name, text: "فُتحت التذكرة", new_status: "new" });
-  if (order) await sb.from("kh_order_log").insert({ order_id: order, staff_name: me.name, text: `فُتحت تذكرة دعم: ${str(fd, "title")}` });
+  if (error || !data) return { error: "ما قدرت أسجّل طلبية الدعم" };
+  await sb.from("kh_ticket_updates").insert({ ticket_id: data.id, staff_name: me.name, text: "قُدّمت طلبية الدعم الفني" + (inWarranty === "yes" ? " — ضمن الكفالة" : inWarranty === "no" ? " — خارج الكفالة" : ""), new_status: "new" });
+  if (order) await sb.from("kh_order_log").insert({ order_id: order, staff_name: me.name, text: `طلبية دعم فني: ${str(fd, "title")}` });
   revalidatePath("/support", "layout");
   redirect(`/support/${data.id}`);
 }
@@ -40,7 +51,7 @@ export async function updateTicket(_p: FS, fd: FormData): Promise<FS> {
   const assign = str(fd, "assigned_to");
   const sb = await db();
   const { data: cur } = await sb.from("kh_tickets").select("status, assigned_to, priority").eq("id", id).maybeSingle();
-  if (!cur) return { error: "التذكرة غير موجودة" };
+  if (!cur) return { error: "الطلبية غير موجودة" };
   const changes: Record<string, string | null> = {};
   if (status && status !== cur.status && status in TICKET_STATUS) changes.status = status;
   if (assign !== (cur.assigned_to ?? "")) changes.assigned_to = orNull(assign);
@@ -48,7 +59,7 @@ export async function updateTicket(_p: FS, fd: FormData): Promise<FS> {
   if (!text && !Object.keys(changes).length) return { error: "اكتب شو صار أو غيّر الحالة" };
   if (Object.keys(changes).length) {
     const { error } = await sb.from("kh_tickets").update(changes).eq("id", id);
-    if (error) return { error: "ما قدرت أحدّث التذكرة" };
+    if (error) return { error: "ما قدرت أحدّث الطلبية" };
   }
   const parts = [text, changes.status ? `الحالة ← ${TICKET_STATUS[changes.status].label}` : "", "assigned_to" in changes ? "تغيير المسؤول" : ""].filter(Boolean);
   await sb.from("kh_ticket_updates").insert({ ticket_id: id, staff_name: me.name, text: parts.join(" · "), new_status: changes.status ?? null });

@@ -5,6 +5,7 @@ import { requireModule } from "@/lib/auth";
 import { company, vatRates, type OrderRow } from "@/lib/data";
 import { fmt, splitVat } from "@/lib/format";
 import { VAL_LABEL } from "@/lib/meta";
+import { cleanRich } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
 
 type SP = { lang?: string; stamp?: string; qr?: string; copies?: string; costs?: string };
@@ -70,10 +71,10 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
         </div>
       </div>
 
-      {o.carpenter_details || o.cutter_details ? (
+      {o.carpenter_details || o.cutter_details || o.carpenter_drawing || o.cutter_drawing ? (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-          <div style={{ border: "1px solid #E4D9C7", borderRadius: 10, padding: 10 }}><b>{L("أعمال النجارة", "Carpentry", "נגרות")}</b><div style={{ whiteSpace: "pre-wrap", marginTop: 6, fontSize: 13 }}>{o.carpenter_details ?? "—"}</div></div>
-          <div style={{ border: "1px solid #E4D9C7", borderRadius: 10, padding: 10 }}><b>{L("أعمال القص والتنجيد", "Cutting & upholstery", "גזירה וריפוד")}</b><div style={{ whiteSpace: "pre-wrap", marginTop: 6, fontSize: 13 }}>{o.cutter_details ?? "—"}</div></div>
+          <div style={{ border: "1px solid #E4D9C7", borderRadius: 10, padding: 10 }}><b>{L("أعمال النجارة", "Carpentry", "נגרות")}</b><div className="rich" style={{ marginTop: 6, fontSize: 13 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.carpenter_details) || "—" }} />{o.carpenter_drawing ? <img src={o.carpenter_drawing} alt="" className="drawing" style={{ marginTop: 6 }} /> : null}</div>
+          <div style={{ border: "1px solid #E4D9C7", borderRadius: 10, padding: 10 }}><b>{L("أعمال القص والتنجيد", "Cutting & upholstery", "גזירה וריפוד")}</b><div className="rich" style={{ marginTop: 6, fontSize: 13 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.cutter_details) || "—" }} />{o.cutter_drawing ? <img src={o.cutter_drawing} alt="" className="drawing" style={{ marginTop: 6 }} /> : null}</div>
         </div>
       ) : null}
 
