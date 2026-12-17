@@ -1,11 +1,14 @@
-import { ModuleTop } from "@/components/nav";
-import { requireModule } from "@/lib/auth";
+import { Suspense } from "react";
+import { QueryTop } from "@/components/nav";
+import { canEdit, requireModule } from "@/lib/auth";
+import { SUPPORT_VIEWS } from "@/lib/meta";
 
 export default async function SupportLayout({ children }: { children: React.ReactNode }) {
-  await requireModule("support");
+  const me = await requireModule("support");
+  const top = <QueryTop title="الدعم الفني والكفالة" base="/support" param="v" def="open" tabs={SUPPORT_VIEWS} canNew={canEdit(me, "support") ? "＋ طلبية دعم فني جديدة" : undefined} />;
   return (
     <>
-      <ModuleTop title="الدعم الفني والكفالة" tabs={[{ href: "/support", label: "طلبيات الدعم الفني" }]} />
+      <Suspense fallback={<div className="topbar noprint"><div className="ttl">الدعم الفني والكفالة</div><div className="tabs" /></div>}>{top}</Suspense>
       <div className="page">{children}</div>
     </>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 const Ico = ({ d }: { d: string }) => (
   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
@@ -36,6 +36,24 @@ export function ModuleTop({ title, tabs }: { title: string; tabs: { href: string
       <div className="tabs" role="tablist">
         {tabs.map((t) => (
           <Link key={t.href} href={t.href} role="tab" aria-selected={active?.href === t.href} className={active?.href === t.href ? "on" : ""}>{t.label}</Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Top tabs driven by a query parameter (e.g. /support?v=open). */
+export function QueryTop({ title, base, param, def, tabs, canNew }: { title: string; base: string; param: string; def: string; tabs: [string, string][]; canNew?: string }) {
+  const path = usePathname();
+  const sp = useSearchParams();
+  const cur = path === base ? (sp.get(param) ?? (sp.get("order") || sp.get("customer") ? "new" : def)) : "";
+  const all: [string, string][] = canNew ? [...tabs, ["new", canNew]] : tabs;
+  return (
+    <div className="topbar noprint">
+      <div className="ttl">{title}</div>
+      <div className="tabs" role="tablist">
+        {all.map(([k, l]) => (
+          <Link key={k} href={`${base}?${param}=${k}`} role="tab" aria-selected={cur === k} className={cur === k ? "on" : ""}>{l}</Link>
         ))}
       </div>
     </div>

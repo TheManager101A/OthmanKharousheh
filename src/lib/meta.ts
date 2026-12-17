@@ -148,3 +148,7 @@ export const LOCATIONS: Record<string, { label: string; tone: string }> = {
 export const WARRANTY: Record<string, { label: string; tone: string }> = {
   yes: { label: "ضمن الكفالة", tone: "ok" }, no: { label: "انتهت الكفالة", tone: "er" }, not_delivered: { label: "لم تُسلّم بعد", tone: "mu" },
 };
+
+export const SUPPORT_VIEWS: [string, string][] = [
+  ["open", "المفتوحة"], ["done", "تمت معالجتها"], ["inw", "ضمن الكفالة"], ["outw", "خارج الكفالة"], ["mine", "المسندة لي"], ["all", "الكل"],
+];
