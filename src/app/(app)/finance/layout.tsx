@@ -6,7 +6,6 @@ export default async function FinanceLayout({ children }: { children: React.Reac
   return (
     <>
       <ModuleTop title="المالية والمحاسبة" tabs={[
-        { href: "/finance", label: "الملخص", exact: true },
         { href: "/finance/invoices", label: "الفواتير" },
         { href: "/finance/payments", label: "المقبوضات" },
         { href: "/finance/cheques", label: "محفظة الشيكات" },

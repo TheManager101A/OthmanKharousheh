@@ -57,10 +57,19 @@ export async function addSupplier(_p: FS, fd: FormData): Promise<FS> {
   await guard("fin", "e");
   if (!str(fd, "name")) return { error: "اكتب اسم المورد" };
   const sb = await db();
-  const { error } = await sb.from("kh_suppliers").insert({ name: str(fd, "name"), phone: orNull(str(fd, "phone")), kind: str(fd, "kind") || "fabric", notes: orNull(str(fd, "notes")) });
+  const { error } = await sb.from("kh_suppliers").insert({ name: str(fd, "name"), phone: orNull(str(fd, "phone")), kind: str(fd, "kind") || "other", address: orNull(str(fd, "address")), notes: orNull(str(fd, "notes")) });
   if (error) return { error: "ما قدرت أضيف المورد" };
   refresh();
   return { ok: "أُضيف المورد" };
+}
+export async function updateSupplier(_p: FS, fd: FormData): Promise<FS> {
+  await guard("fin", "e");
+  if (!str(fd, "name")) return { error: "اكتب اسم المورد" };
+  const sb = await db();
+  const { error } = await sb.from("kh_suppliers").update({ name: str(fd, "name"), phone: orNull(str(fd, "phone")), kind: str(fd, "kind") || "other", address: orNull(str(fd, "address")), notes: orNull(str(fd, "notes")) }).eq("id", str(fd, "id"));
+  if (error) return { error: "ما قدرت أحفظ التعديل" };
+  refresh();
+  return { ok: "انحفظت بيانات المورد" };
 }
 export async function toggleSupplier(fd: FormData) {
   await guard("fin", "e");

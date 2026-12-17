@@ -84,8 +84,13 @@ export const EXPENSE_CATS: Record<string, string> = {
   rent: "إيجار", utilities: "كهرباء وماء", fuel: "وقود", wages: "رواتب وأجور", maintenance: "صيانة",
   transport: "نقل", marketing: "تسويق", other: "أخرى",
 };
-export const PURCHASE_KINDS: Record<string, string> = { fabric: "قماش", wood: "خشب", materials: "مواد وإكسسوارات", other: "أخرى" };
-export const SUPPLIER_KINDS = PURCHASE_KINDS;
+export const SUPPLIER_KINDS: Record<string, string> = {
+  wood: "موردو خشب", fabric: "موردو أقمشة", tools: "موردو عدة وأدوات", foam: "موردو إسفنج", accessories: "موردو إكسسوارات", paint: "موردو دهانات", other: "موردون آخرون",
+};
+export const PURCHASE_KINDS: Record<string, string> = {
+  wood: "خشب", fabric: "قماش", tools: "عدة وأدوات", foam: "إسفنج", accessories: "إكسسوارات", paint: "دهانات", materials: "مواد", other: "أخرى",
+};
+export const supplierKind = (k: string) => SUPPLIER_KINDS[k] ?? (k === "materials" ? "موردو مواد" : k);
 
 export const TICKET_CATS: Record<string, string> = {
   defect: "عيب تصنيع", delay: "تأخير", delivery: "مشكلة توصيل", fabric: "قماش / لون", assembly: "تركيب", payment: "حساب ودفعات", other: "أخرى",

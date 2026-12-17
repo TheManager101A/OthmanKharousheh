@@ -185,3 +185,19 @@ details.box summary { cursor: pointer; font-weight: 700; }
 .pad-cv { display: block; width: 100%; height: auto; aspect-ratio: 900 / 360; touch-action: none; cursor: crosshair; background: #fff; }
 .drawing { max-width: 100%; border: 1px solid var(--bd); border-radius: 8px; background: #fff; }
 .sq-d .rich { font-size: 10.5px; } .sq img { max-width: 100%; max-height: 28mm; object-fit: contain; }
+
+/* ---------- inner page navigation ---------- */
+.subnav { display: flex; flex-wrap: wrap; gap: 4px; background: var(--cd); border: 1px solid var(--bd); border-radius: 14px; padding: 5px; margin-bottom: 16px; }
+.subnav a { padding: 8px 15px; border-radius: 10px; color: var(--mu); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.subnav a:hover { background: var(--brs); color: var(--tx); }
+.subnav a.on { background: var(--wal); color: #f6ebd8; }
+.subnav a.add { margin-inline-start: auto; color: var(--br); border: 1px dashed var(--br); }
+.subnav a.add.on { background: var(--br); color: #fff; border-style: solid; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.filters .grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.filters .lbl { font-size: 12.5px; color: var(--mu); font-weight: 600; margin-inline-end: 4px; }
+.info { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 18px; margin: 0; }
+.info div { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.info dt { font-size: 12.5px; color: var(--mu); margin-bottom: 3px; }
+.info dd { margin: 0; font-weight: 600; }
+tr.clk:hover td { background: var(--brs); }

@@ -29,3 +29,19 @@ export function Kpi({ label, value, hint, href, alert }: { label: string; value:
 export function Opts({ list, empty }: { list: [string, string][]; empty?: string }) {
   return (<>{empty != null ? <option value="">{empty}</option> : null}{list.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</>);
 }
+
+/** Inner horizontal navigation for a page's options (lists, filters, «＋ جديد»). */
+export function SubNav({ items }: { items: { href: string; label: React.ReactNode; on?: boolean; add?: boolean }[] }) {
+  return (
+    <nav className="subnav noprint">
+      {items.map((it) => (
+        <Link key={it.href} href={it.href} className={`${it.on ? "on" : ""}${it.add ? " add" : ""}`} aria-current={it.on ? "page" : undefined}>{it.label}</Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Label/value rows for a record's details page. */
+export function InfoList({ rows }: { rows: [string, React.ReactNode][] }) {
+  return <dl className="info">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v ?? "—"}</dd></div>)}</dl>;
+}
