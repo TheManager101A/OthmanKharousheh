@@ -41,6 +41,10 @@ export async function forgetLast() {
 export async function signOut() {
   const sb = await db();
   await sb.auth.signOut();
+  // بعد الخروج الصفحة بترجع فاضية وجاهزة لأي حساب
+  const store = await cookies();
+  store.delete(LAST_COOKIE);
+  store.delete(REMEMBER_COOKIE);
   redirect("/login");
 }
 
