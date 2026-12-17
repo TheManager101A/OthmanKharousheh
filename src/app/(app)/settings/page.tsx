@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ActionForm, AutoSelect, Submit } from "@/components/forms";
+import { ModalButton } from "@/components/modal";
 import { Empty, Opts, PageHead, SubNav, Tag } from "@/components/ui";
 import { canAppr, requireModule } from "@/lib/auth";
 import { ROLES, roleLabel } from "@/lib/meta";
@@ -70,35 +71,35 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
                   <td>{emp ? <Link href={`/hr/employees/${emp.id}`}>{emp.name}</Link> : <span className="sub">غير مربوط</span>}</td>
                   <td>{s.active ? <Tag tone="ok">فعّال</Tag> : <Tag tone="er">موقوف</Tag>}{s.must_change_password ? <> <Tag tone="wn">ينتظر تغيير كلمة المرور</Tag></> : null}</td>
                   {ap ? <td>
-                    <details><summary className="btn sm">إدارة</summary>
-                      <div className="card" style={{ position: "absolute", zIndex: 5, width: "min(520px, 90vw)", insetInlineEnd: 30, boxShadow: "0 10px 30px rgba(0,0,0,.15)" }}>
-                        <ActionForm action={updateStaff}>
-                          <input type="hidden" name="id" value={s.id} />
-                          <div className="frm">
-                            <label className="fld">الاسم<input className="inp" name="name" defaultValue={s.full_name} required /></label>
-                            <label className="fld">الهاتف<input className="inp" name="phone" defaultValue={s.phone ?? ""} dir="ltr" /></label>
-                            <label className="fld">الدور<select className="sel" name="role" defaultValue={s.role}><Opts list={ROLES.map((r) => [r.key, r.label])} /></select></label>
-                            <label className="fld">الحالة<select className="sel" name="active" defaultValue={String(s.active)}><option value="true">فعّال</option><option value="false">موقوف</option></select></label>
-                          </div>
-                          <Submit>حفظ</Submit>
-                        </ActionForm>
-                        <hr className="sep" />
-                        <form action={linkEmployee} className="fl">
-                          <input type="hidden" name="staff_id" value={s.id} />
-                          <select className="sel" name="employee_id" defaultValue={emp?.id ?? ""} style={{ flex: 1 }}>
-                            <option value="">— بدون ربط بموظف —</option>
-                            {emp ? <option value={emp.id}>{emp.name}</option> : null}
-                            {free.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-                          </select>
-                          <button className="btn">ربط بالموظف</button>
-                        </form>
-                        <hr className="sep" />
-                        <ActionForm action={resetPassword} resetOnOk>
-                          <input type="hidden" name="id" value={s.id} />
-                          <div className="fl"><input className="inp" name="password" placeholder="كلمة مرور مؤقتة (8+)" dir="ltr" required style={{ flex: 1 }} autoComplete="new-password" /><Submit className="btn">تعيين</Submit></div>
-                        </ActionForm>
-                      </div>
-                    </details>
+                    <ModalButton label="إدارة" title={`إدارة حساب ${s.full_name}`}>
+                      <h3>بيانات الحساب</h3>
+                      <ActionForm action={updateStaff}>
+                        <input type="hidden" name="id" value={s.id} />
+                        <div className="frm">
+                          <label className="fld">الاسم<input className="inp" name="name" defaultValue={s.full_name} required /></label>
+                          <label className="fld">الهاتف<input className="inp" name="phone" defaultValue={s.phone ?? ""} dir="ltr" /></label>
+                          <label className="fld">الدور<select className="sel" name="role" defaultValue={s.role}><Opts list={ROLES.map((r) => [r.key, r.label])} /></select></label>
+                          <label className="fld">الحالة<select className="sel" name="active" defaultValue={String(s.active)}><option value="true">فعّال</option><option value="false">موقوف</option></select></label>
+                        </div>
+                        <Submit>حفظ</Submit>
+                      </ActionForm>
+                      <h3>الربط بملف الموظف</h3>
+                      <form action={linkEmployee} className="fl">
+                        <input type="hidden" name="staff_id" value={s.id} />
+                        <select className="sel" name="employee_id" defaultValue={emp?.id ?? ""} style={{ flex: 1 }}>
+                          <option value="">— بدون ربط بموظف —</option>
+                          {emp ? <option value={emp.id}>{emp.name}</option> : null}
+                          {free.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+                        </select>
+                        <button className="btn">ربط</button>
+                      </form>
+                      <h3>كلمة المرور</h3>
+                      <ActionForm action={resetPassword} resetOnOk>
+                        <input type="hidden" name="id" value={s.id} />
+                        <div className="fl"><input className="inp" name="password" placeholder="كلمة مرور مؤقتة (8+)" dir="ltr" required minLength={8} style={{ flex: 1 }} autoComplete="new-password" /><Submit className="btn">تعيين</Submit></div>
+                        <span className="sub" style={{ textAlign: "start" }}>الموظف بيغيّرها أول ما يدخل.</span>
+                      </ActionForm>
+                    </ModalButton>
                   </td> : null}
                 </tr>
               );
