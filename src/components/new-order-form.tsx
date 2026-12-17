@@ -1,19 +1,27 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
-import { createOrder } from "@/app/(app)/orders/actions";
+import { useActionState, useState } from "react";
+import { createOrder, updateOrder } from "@/app/(app)/orders/actions";
 import { Submit, type FS } from "@/components/forms";
-import { DEPTS, FAB_VALUES, PRIORITY, TYPES, VAL_LABEL, YN_VALUES } from "@/lib/meta";
+import { VAL_LABEL, YN_VALUES, FAB_VALUES } from "@/lib/meta";
 
 type Opt = { id: string; name: string };
-type Cust = { id: string; name: string; phone: string | null; city: string | null; region: string };
+type Cust = { id: string; name: string; phone: string | null; city: string | null; address?: string | null };
+export type OrderInit = {
+  id: string; code: string | null; order_date: string; statement: string | null; urgent: boolean;
+  wood_ready: string; fabric_ready: string; mfg_ready: string; fabric_received: string; loaded: string; sold: string;
+  load_date: string | null; sale_date: string | null; carpenter_details: string | null; cutter_details: string | null;
+  fabric_name: string | null; fabric_supplier_id: string | null; fabric_available: string | null; fabric_order_date: string | null;
+  fabric_expected_date: string | null; fabric_cost: number; wood_cost: number; sale_price: number; due_date: string | null; notes: string | null;
+  cust_name: string | null; cust_phone: string | null; cust_city: string | null; cust_address: string | null;
+};
 
 const BG: Record<string, [string, string]> = {
   none: ["#efe6d6", "#6b5a48"], yes: ["#e3f1ea", "#2f7d5b"], no: ["#f6e3e3", "#a33a3a"], less: ["#f8ebd0", "#9a6a15"], exist: ["#e2ecf5", "#2f5f8a"],
 };
 function Flag({ name, label, kind, value, onChange }: { name: string; label: string; kind: "yn" | "fab"; value?: string; onChange?: (v: string) => void }) {
   const [v, setV] = useState(value ?? "none");
-  const [bg, fg] = BG[v];
+  const [bg, fg] = BG[v] ?? BG.none;
   return (
     <label className="fld">{label}
       <select name={name} className="sel" value={v} style={{ background: bg, color: fg, fontWeight: 700 }} onChange={(e) => { setV(e.target.value); onChange?.(e.target.value); }}>
@@ -22,115 +30,116 @@ function Flag({ name, label, kind, value, onChange }: { name: string; label: str
     </label>
   );
 }
+const n = (v: string | number) => Math.round(Number(v) || 0).toLocaleString("en-US");
 
-export function NewOrderForm({ customers, suppliers, workshops, warehouses, vat, todayStr, dueDefault, nextNo }: {
-  customers: Cust[]; suppliers: Opt[]; workshops: Opt[]; warehouses: Opt[]; vat: { w: number; i: number }; todayStr: string; dueDefault: string; nextNo: number;
+/** Order entry: customer → order data (with carpenter & cutter boxes) → fabric → delivery → price. Used for new orders and for edits. */
+export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextNo, init }: {
+  customers: Cust[]; suppliers: Opt[]; todayStr: string; dueDefault: string; nextNo: number; init?: OrderInit;
 }) {
-  const [state, run] = useActionState(createOrder, {} as FS);
-  const [cust, setCust] = useState("");
-  const [region, setRegion] = useState("w");
-  const [lines, setLines] = useState<{ k: number; qty: number; price: number }[]>([]);
-  const [manual, setManual] = useState("");
-  const [fab, setFab] = useState("none");
-  const [loaded, setLoaded] = useState("none");
-  const [sold, setSold] = useState("none");
-  const [depts, setDepts] = useState<string[]>(["carp", "uph", "fin", "qc"]);
-  const total = useMemo(() => lines.reduce((a, l) => a + (l.qty || 0) * (l.price || 0), 0), [lines]);
-  const price = manual !== "" ? Number(manual) : total;
-  const rate = region === "i" ? vat.i : vat.w;
-  const net = price / (1 + rate / 100);
-  const known = customers.find((c) => c.name === cust.trim());
+  const edit = !!init;
+  const [state, run] = useActionState(edit ? updateOrder : createOrder, {} as FS);
+  const [cust, setCust] = useState({ name: init?.cust_name ?? "", phone: init?.cust_phone ?? "", city: init?.cust_city ?? "", address: init?.cust_address ?? "" });
+  const [avail, setAvail] = useState(init?.fabric_available ?? "");
+  const [loaded, setLoaded] = useState(init?.loaded ?? "none");
+  const [sold, setSold] = useState(init?.sold ?? "none");
+  const [price, setPrice] = useState(String(init?.sale_price ?? ""));
+  const [wood, setWood] = useState(String(init?.wood_cost ?? ""));
+  const [fabCost, setFabCost] = useState(String(init?.fabric_cost ?? ""));
+  const known = customers.find((c) => c.name === cust.name.trim());
+  const profit = (Number(price) || 0) - (Number(wood) || 0) - (Number(fabCost) || 0);
 
   return (
     <form action={run} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {edit ? <input type="hidden" name="id" value={init!.id} /> : null}
+
       <div className="card">
-        <div className="hd"><h2>1 · بيانات الطلبية — نفس أعمدة ملف الإكسل بالترتيب</h2><span className="sub">رقم الطلبية التالي: <b className="num">{nextNo}</b></span></div>
+        <h2>1 · بيانات صاحب الطلبية</h2>
         <div className="frm">
-          <label className="fld">تاريخ الطلبية<input className="inp" type="date" name="order_date" defaultValue={todayStr} required /></label>
-          <label className="fld" style={{ gridColumn: "span 2" }}>البيان<input className="inp" name="statement" placeholder="مثال: ركنة U مخمل رمادي" required /></label>
-          <Flag name="wood_ready" label="جاهزة الخشب" kind="yn" />
-          <Flag name="fabric_ready" label="جاهزة القماش" kind="yn" />
-          <Flag name="mfg_ready" label="جاهزة التصنيع" kind="yn" />
-          <label className="chk" style={{ alignSelf: "end", paddingBottom: 9 }}><input type="checkbox" name="urgent" /> مستعجلة</label>
-          <label className="fld full">الطلبية<textarea name="details" placeholder="تفاصيل الطلبية: القطع، الأبعاد، الخشب، اللون…" /></label>
-          <label className="fld">رمز الطلبية<input className="inp" name="code" dir="ltr" placeholder={`KH-${String(nextNo).padStart(4, "0")} (تلقائي إن تُرك فارغاً)`} /></label>
-          <Flag name="fabric_needed" label="مطلوب قماش" kind="fab" onChange={setFab} />
-          <label className="fld">اسم القماش<input className="inp" name="fabric_name" /></label>
-          <label className="fld">اسم المورد<select className="sel" name="fabric_supplier_id"><option value="">—</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-          <label className="fld">تاريخ طلب القماش<input className="inp" type="date" name="fabric_order_date" defaultValue={fab === "yes" || fab === "less" ? todayStr : ""} key={fab} /></label>
-          <Flag name="fabric_received" label="استلام القماش" kind="fab" />
-          <Flag name="for_mahdi" label="طلبية لمهدي" kind="fab" />
-          <Flag name="for_abu_nasser" label="طلبية لأبو ناصر" kind="fab" />
-          <Flag name="fabric_got" label="استلم قماشها؟" kind="fab" />
-          <Flag name="fabric_returned" label="قماش مرتجع" kind="fab" />
-          <Flag name="loaded" label="تحميل الطلبية" kind="yn" onChange={setLoaded} />
-          <Flag name="sold" label="بيع الطلبية" kind="yn" onChange={setSold} />
-          <label className="fld">سعر البيع ₪<input className="inp" type="number" min="0" step="any" name="sale_price" value={manual !== "" ? manual : total || ""} onChange={(e) => setManual(e.target.value)} placeholder="0" /></label>
-          <label className="fld">تاريخ التحميل<input className="inp" type="date" name="load_date" defaultValue={loaded === "yes" ? todayStr : ""} key={"l" + loaded} /></label>
-          <label className="fld">تاريخ البيع<input className="inp" type="date" name="sale_date" defaultValue={sold === "yes" ? todayStr : ""} key={"s" + sold} /></label>
           <label className="fld">اسم العميل
-            <input className="inp" name="customer_name" list="kh-custs" value={cust} onChange={(e) => { setCust(e.target.value); const c = customers.find((x) => x.name === e.target.value); if (c) setRegion(c.region); }} placeholder="اكتب أو اختر" required />
+            <input className="inp" name="customer_name" list="kh-custs" value={cust.name} required placeholder="اكتب أو اختر من الزبائن"
+              onChange={(e) => { const c = customers.find((x) => x.name === e.target.value); setCust(c ? { name: c.name, phone: c.phone ?? "", city: c.city ?? "", address: c.address ?? "" } : { ...cust, name: e.target.value }); }} />
             <datalist id="kh-custs">{customers.map((c) => <option key={c.id} value={c.name}>{c.phone ?? ""}</option>)}</datalist>
           </label>
+          <label className="fld">الهاتف<input className="inp" name="phone" dir="ltr" value={cust.phone} onChange={(e) => setCust({ ...cust, phone: e.target.value })} /></label>
+          <label className="fld">المدينة<input className="inp" name="city" value={cust.city} onChange={(e) => setCust({ ...cust, city: e.target.value })} /></label>
+          <label className="fld">العنوان<input className="inp" name="address" value={cust.address} onChange={(e) => setCust({ ...cust, address: e.target.value })} /></label>
         </div>
-        {cust.trim() && !known ? (
-          <div className="frm" style={{ background: "var(--side)", borderRadius: 12, padding: 12 }}>
-            <span className="sub full">زبون جديد — بيتضاف لقائمة الزبائن:</span>
-            <label className="fld">الهاتف<input className="inp" name="new_phone" dir="ltr" /></label>
-            <label className="fld">المدينة<input className="inp" name="new_city" /></label>
-          </div>
-        ) : null}
+        {!edit && cust.name.trim() ? <span className="sub">{known ? "✓ زبون موجود — الطلبية بتنضاف لحسابه" : "زبون جديد — بيتضاف لقائمة الزبائن"}</span> : null}
       </div>
 
-      <div className="grid g21">
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-          <div className="card">
-            <h2>2 · التصنيف والتسليم</h2>
-            <div className="frm">
-              <label className="fld">نوع الطلبية<select className="sel" name="type" defaultValue="cust">{TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</select></label>
-              <label className="fld">الأولوية<select className="sel" name="priority" defaultValue="n">{Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
-              <label className="fld">المنطقة والضريبة<select className="sel" name="region" value={region} onChange={(e) => setRegion(e.target.value)}><option value="w">الضفة الغربية — {vat.w}%</option><option value="i">الداخل — {vat.i}%</option></select></label>
-              <label className="fld">موعد التسليم<input className="inp" type="date" name="due_date" defaultValue={dueDefault} /></label>
-              <label className="fld">الورشة<select className="sel" name="workshop_id"><option value="">—</option>{workshops.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-              <label className="fld">المخزن المستلم<select className="sel" name="warehouse_id"><option value="">—</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-            </div>
-          </div>
-          <div className="card">
-            <h2>3 · الأقسام المشاركة في التصنيع</h2>
-            <div className="frm">{DEPTS.map((d) => (
-              <label key={d.key} className="chk"><input type="checkbox" name="dept" value={d.key} checked={depts.includes(d.key)} onChange={() => setDepts(depts.includes(d.key) ? depts.filter((x) => x !== d.key) : [...depts, d.key])} /> {d.label} <span className="sub">({d.weight}%)</span></label>
-            ))}</div>
-          </div>
-          <div className="card">
-            <div className="rowb"><h2>4 · بنود الطلبية (اختياري — مواصفات وسعر لكل قطعة)</h2><button type="button" className="btn sm" onClick={() => setLines((l) => [...l, { k: Date.now(), qty: 1, price: 0 }])}>＋ بند</button></div>
-            {lines.length === 0 ? <span className="sub">بدون بنود: السعر بيتسجّل كإجمالي من «سعر البيع».</span> : null}
-            {lines.map((l, i) => (
-              <div key={l.k} style={{ border: "1px solid var(--bd)", borderRadius: 12, padding: 12, display: "flex", flexDirection: "column", gap: 10, background: "#fff" }}>
-                <div className="rowb"><b>بند {i + 1}</b><span className="acts"><b className="num">{((l.qty || 0) * (l.price || 0)).toLocaleString("en-US")} ₪</b><button type="button" className="btn sm dng" onClick={() => setLines((x) => x.filter((y) => y.k !== l.k))}>✕</button></span></div>
-                <div className="frm">
-                  <label className="fld full">الاسم والوصف<input className="inp" name="item_name" placeholder="مثال: كنبة 3 مقاعد" /></label>
-                  <label className="fld full">الأبعاد والخامة والتشطيب<input className="inp" name="item_spec" /></label>
-                  <label className="fld">الكمية<input className="inp" type="number" min="1" step="any" name="item_qty" defaultValue={1} onChange={(e) => setLines((x) => x.map((y) => (y.k === l.k ? { ...y, qty: Number(e.target.value) } : y)))} /></label>
-                  <label className="fld">السعر الإفرادي ₪<input className="inp" type="number" min="0" step="any" name="item_price" defaultValue={0} onChange={(e) => setLines((x) => x.map((y) => (y.k === l.k ? { ...y, price: Number(e.target.value) } : y)))} /></label>
-                </div>
-              </div>
-            ))}
-            <label className="fld">ملاحظات<textarea name="notes" /></label>
-          </div>
+      <div className="card">
+        <div className="hd"><h2>2 · بيانات الطلبية</h2>{!edit ? <span className="sub">رقم الطلبية: <b className="num">{nextNo}</b></span> : null}</div>
+        <div className="frm">
+          <label className="fld">تاريخ الطلبية<input className="inp" type="date" name="order_date" defaultValue={init?.order_date ?? todayStr} required /></label>
+          <label className="fld" style={{ gridColumn: "span 2" }}>البيان<input className="inp" name="statement" defaultValue={init?.statement ?? ""} placeholder="مثال: ركنة U مخمل رمادي" required /></label>
+          <label className="fld">رمز الطلبية<input className="inp" name="code" dir="ltr" defaultValue={init?.code ?? ""} placeholder={edit ? "" : `KH-${String(nextNo).padStart(4, "0")} (تلقائي)`} /></label>
+          <label className="chk" style={{ alignSelf: "end", paddingBottom: 9 }}><input type="checkbox" name="urgent" defaultChecked={init?.urgent} /> مستعجلة</label>
+          <Flag name="wood_ready" label="جاهزة الخشب" kind="yn" value={init?.wood_ready} />
+          <Flag name="fabric_ready" label="جاهزة القماش" kind="yn" value={init?.fabric_ready} />
+          <Flag name="mfg_ready" label="جاهزة التصنيع" kind="yn" value={init?.mfg_ready} />
+          <Flag name="loaded" label="تحميل الطلبية" kind="yn" value={init?.loaded} onChange={setLoaded} />
+          <Flag name="sold" label="بيع الطلبية" kind="yn" value={init?.sold} onChange={setSold} />
+          <label className="fld">تاريخ التحميل<input className="inp" type="date" name="load_date" defaultValue={init?.load_date ?? (loaded === "yes" ? todayStr : "")} key={"l" + loaded} /></label>
+          <label className="fld">تاريخ البيع<input className="inp" type="date" name="sale_date" defaultValue={init?.sale_date ?? (sold === "yes" ? todayStr : "")} key={"s" + sold} /></label>
         </div>
-        <div className="card" style={{ position: "sticky", top: 120, background: "var(--side)" }}>
-          <h2>الملخص</h2>
-          {lines.length ? <div className="rowb"><span className="sub">مجموع البنود</span><b className="num">{total.toLocaleString("en-US")} ₪</b></div> : null}
-          <div className="rowb"><span className="sub">الصافي قبل الضريبة</span><span className="num">{Math.round(net).toLocaleString("en-US")} ₪</span></div>
-          <div className="rowb"><span className="sub">الضريبة {rate}%</span><span className="num">{Math.round(price - net).toLocaleString("en-US")} ₪</span></div>
-          <div className="rowb"><b>الإجمالي</b><b className="num" style={{ fontSize: 22 }}>{Math.round(price).toLocaleString("en-US")} ₪</b></div>
-          <hr className="sep" />
-          <label className="fld">العربون ₪<input className="inp" type="number" min="0" step="any" name="deposit" defaultValue={0} /></label>
-          <label className="fld">طريقة الدفع<select className="sel" name="deposit_method"><option value="cash">نقد</option><option value="cheque">شيك</option><option value="transfer">تحويل</option><option value="card">بطاقة</option></select></label>
-          {state.error ? <div className="msg-er">{state.error}</div> : null}
-          <Submit className="btn gold">✓ حفظ وإنشاء الطلبية</Submit>
+        <div className="grid g2">
+          <label className="fld">🪚 طلبية النجار — كل اللي بهمّ النجار بهالطلبية
+            <textarea name="carpenter_details" defaultValue={init?.carpenter_details ?? ""} style={{ minHeight: 120 }} placeholder="القطع، الأبعاد، نوع الخشب، اللون، الملاحظات…" />
+          </label>
+          <label className="fld">✂️ طلبية القصيص — كل اللي بهمّ القصيص بهالطلبية
+            <textarea name="cutter_details" defaultValue={init?.cutter_details ?? ""} style={{ minHeight: 120 }} placeholder="القماش، القياسات، عدد القطع، الملاحظات…" />
+          </label>
+        </div>
+        <span className="sub">بعد الحفظ، كل وحدة فيهم بتنتقل لسلة الطباعة الخاصة فيها (طلبيات النجار / طلبيات القصيص).</span>
+      </div>
+
+      <div className="card">
+        <h2>3 · القماش</h2>
+        <div className="frm">
+          <label className="fld">نوع القماش<input className="inp" name="fabric_name" defaultValue={init?.fabric_name ?? ""} placeholder="مثال: مخمل رمادي 502" /></label>
+          <label className="fld">مورد القماش<select className="sel" name="fabric_supplier_id" defaultValue={init?.fabric_supplier_id ?? ""}><option value="">—</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          <label className="fld">هل القماش متوفر؟
+            <select className="sel" name="fabric_available" value={avail} onChange={(e) => setAvail(e.target.value)} style={avail ? { background: BG[avail][0], color: BG[avail][1], fontWeight: 700 } : undefined}>
+              <option value="">—</option><option value="yes">نعم، متوفر</option><option value="no">لا، بدنا نطلبه</option>
+            </select>
+          </label>
+          {avail === "no" ? (<>
+            <label className="fld">تاريخ طلب القماش<input className="inp" type="date" name="fabric_order_date" defaultValue={init?.fabric_order_date ?? todayStr} /></label>
+            <label className="fld">متى رح يوصل؟<input className="inp" type="date" name="fabric_expected_date" defaultValue={init?.fabric_expected_date ?? ""} /></label>
+            <Flag name="fabric_received" label="استلام القماش" kind="fab" value={init?.fabric_received} />
+          </>) : null}
+          <label className="fld">تكلفة القماش ₪<input className="inp" type="number" min="0" step="any" name="fabric_cost" value={fabCost} onChange={(e) => setFabCost(e.target.value)} /></label>
         </div>
       </div>
+
+      <div className="grid g2">
+        <div className="card">
+          <h2>4 · التسليم</h2>
+          <div className="frm">
+            <label className="fld">موعد التسليم<input className="inp" type="date" name="due_date" defaultValue={init?.due_date ?? dueDefault} /></label>
+            <label className="fld full">ملاحظات<textarea name="notes" defaultValue={init?.notes ?? ""} /></label>
+          </div>
+        </div>
+        <div className="card">
+          <h2>5 · تفاصيل السعر</h2>
+          <div className="frm">
+            <label className="fld">سعر بيع الطلبية ₪<input className="inp" type="number" min="0" step="any" name="sale_price" value={price} onChange={(e) => setPrice(e.target.value)} required /></label>
+            <label className="fld">تكلفة الخشب المتوقعة ₪<input className="inp" type="number" min="0" step="any" name="wood_cost" value={wood} onChange={(e) => setWood(e.target.value)} /></label>
+          </div>
+          <div className="rowb"><span className="sub">تكلفة القماش (من خانة القماش)</span><span className="num">{n(fabCost)} ₪</span></div>
+          <div className="rowb" style={{ background: "var(--side)", borderRadius: 10, padding: "8px 12px" }}><b>الربح المتوقع</b><b className="num" style={{ color: profit < 0 ? "var(--er)" : "var(--ok)" }}>{n(profit)} ₪</b></div>
+          {!edit ? (
+            <div className="frm">
+              <label className="fld">العربون ₪<input className="inp" type="number" min="0" step="any" name="deposit" defaultValue={0} /></label>
+              <label className="fld">طريقة الدفع<select className="sel" name="deposit_method"><option value="cash">نقد</option><option value="cheque">شيك</option><option value="transfer">تحويل</option><option value="card">بطاقة</option></select></label>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {edit ? <div className="card"><label className="fld">سبب التعديل (بيتسجّل بسجل الطلبية)<input className="inp" name="reason" placeholder="مثال: الزبون غيّر لون القماش" /></label></div> : null}
+      {state.error ? <div className="msg-er">{state.error}</div> : null}
+      <div className="acts"><Submit className="btn gold">{edit ? "✓ حفظ التعديلات" : "✓ حفظ وإنشاء الطلبية"}</Submit></div>
     </form>
   );
 }

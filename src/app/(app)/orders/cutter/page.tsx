@@ -1,0 +1,21 @@
+import { PrintBasket, type BasketRow } from "@/components/print-basket";
+import { PageHead } from "@/components/ui";
+import { canEdit, requireModule } from "@/lib/auth";
+import type { OrderRow } from "@/lib/data";
+import { db } from "@/lib/supabase/server";
+
+export default async function Basket() {
+  const me = await requireModule("orders");
+  const sb = await db();
+  const { data } = await sb.from("kh_orders_v").select("*").not("cutter_details", "is", null).eq("cancelled", false).order("due_date", { ascending: true, nullsFirst: false });
+  const rows: BasketRow[] = ((data ?? []) as OrderRow[]).filter((o) => (o.cutter_details ?? "").trim()).map((o) => ({
+    id: o.id, code: o.code, no: o.no, cust_name: o.cust_name, cust_phone: o.cust_phone, statement: o.statement, details: o.cutter_details ?? "",
+    fabric_name: o.fabric_name, order_date: o.order_date, due_date: o.due_date, urgent: o.urgent, printed_at: o.cut_printed_at,
+  }));
+  return (
+    <>
+      <div className="screen-only"><PageHead title="✂️ طلبيات القصيص" sub="كل طلبية بتنحفظ فيها تفاصيل بتنزل هون تلقائياً. اختر الطلبيات (8 بكل ورقة) واطبعها مربعات على A4، وبعدها علّمها «تم طباعتها». إذا عدّل الزبون التفاصيل بترجع الطلبية للسلة." /></div>
+      <PrintBasket rows={rows} kind="cut" canEdit={canEdit(me, "orders")} />
+    </>
+  );
+}

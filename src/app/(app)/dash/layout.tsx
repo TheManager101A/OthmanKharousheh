@@ -1,14 +1,22 @@
 import { ModuleTop } from "@/components/nav";
 import { requireModule } from "@/lib/auth";
+import { dashOrders } from "@/lib/dash";
+import { fmt } from "@/lib/format";
 
 export default async function DashLayout({ children }: { children: React.ReactNode }) {
   await requireModule("dash");
+  const d = await dashOrders();
+  const rec = d.receivables.reduce((a, o) => a + Number(o.remaining), 0);
+  const sales = d.soldMonth.reduce((a, o) => a + Number(o.sale_price), 0);
   return (
     <>
       <ModuleTop title="لوحة القيادة" tabs={[
-        { href: "/dash", label: "نظرة عامة", exact: true },
-        { href: "/dash/alerts", label: "المتأخرة والمستعجلة" },
-        { href: "/dash/activity", label: "آخر النشاطات" },
+        { href: "/dash", label: `الطلبيات النشطة · ${d.active.length}`, exact: true },
+        { href: "/dash/late", label: `المتأخرة · ${d.late.length}` },
+        { href: "/dash/production", label: `قيد التصنيع · ${d.production.length}` },
+        { href: "/dash/ready", label: `جاهزة للتسليم · ${d.ready.length}` },
+        { href: "/dash/receivables", label: `ذمم بانتظار التحصيل · ${fmt(rec)} ₪` },
+        { href: "/dash/sales", label: `مبيعات الشهر · ${fmt(sales)} ₪` },
       ]} />
       <div className="page">{children}</div>
     </>

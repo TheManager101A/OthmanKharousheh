@@ -12,10 +12,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (me.mustChangePassword) redirect("/change-password");
   const sb = await db();
   const counts: Record<string, number> = {};
-  if (canView(me, "dash")) {
-    const { count } = await sb.from("kh_decisions").select("id", { count: "exact", head: true }).eq("status", "pend");
-    counts.dash = count ?? 0;
-  }
   if (canView(me, "support")) {
     const { count } = await sb.from("kh_tickets").select("id", { count: "exact", head: true }).in("status", ["new", "in_progress", "waiting"]);
     counts.support = count ?? 0;

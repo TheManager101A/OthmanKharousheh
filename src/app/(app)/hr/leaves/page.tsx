@@ -19,7 +19,7 @@ export default async function Leaves() {
   const rows = leaves ?? [];
   return (
     <>
-      <PageHead title="الإجازات" sub="طلب الإجازة بيوصل للمدير في «قرارات بانتظارك». عند الاعتماد بتتسجّل الأيام «إجازة» في الدوام تلقائياً." />
+      <PageHead title="الإجازات" sub="سجّل طلب الإجازة واعتمده من هون. عند الاعتماد بتتسجّل الأيام «إجازة» في الدوام تلقائياً." />
       <div className="kpis">
         <Kpi label="بانتظار الاعتماد" value={rows.filter((l) => l.status === "pend").length} alert={rows.some((l) => l.status === "pend")} />
         <Kpi label="معتمدة" value={rows.filter((l) => l.status === "ok").length} />

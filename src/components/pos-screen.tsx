@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { posCheckout, requestDiscount, type CartLine } from "@/app/(app)/pos/actions";
+import { posCheckout, type CartLine } from "@/app/(app)/pos/actions";
 
 type P = { id: string; name: string; price: number; stock: number; barcode: string | null };
 const fmt = (n: number) => Math.round(n || 0).toLocaleString("en-US");
@@ -84,7 +84,7 @@ export function PosScreen({ products, customers, vat, canEdit, canApprove }: { p
           <select className="sel" value={pay} onChange={(e) => setPay(e.target.value)}><option value="cash">نقد</option><option value="card">بطاقة</option><option value="cheque">شيك</option><option value="transfer">تحويل</option><option value="credit">آجل</option></select>
         </div>
         <label className="fld" style={{ color: "#c9b79a" }}>خصم % (حتى {maxDisc}% بدون موافقة)<input className="inp" type="number" min="0" max="100" value={disc} onChange={(e) => setDisc(Math.max(0, Math.min(100, Number(e.target.value))))} /></label>
-        {disc > maxDisc ? <button type="button" className="btn sm gold" disabled={pending} onClick={() => start(async () => { const r = await requestDiscount(cust, disc, tot); setMsg({ t: r.error ? "er" : "ok", m: r.error ?? r.ok ?? "" }); })}>إرسال طلب موافقة على الخصم للمدير</button> : null}
+        {disc > maxDisc ? <div className="msg-er">الخصم فوق {maxDisc}% بيحتاج المدير يتمّم البيع من حسابه</div> : null}
         <div className="rowb"><span style={{ color: "#c9b79a", fontSize: 13 }}>منها ضريبة {rate}%</span><b className="num">{fmt(vatAmt)} ₪</b></div>
         <div className="rowb"><span>الإجمالي</span><b className="num" style={{ fontSize: 24, color: "var(--br2)" }}>{fmt(tot)} ₪</b></div>
         {msg ? <div className={msg.t === "ok" ? "msg-ok" : "msg-er"}>{msg.m}</div> : null}

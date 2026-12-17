@@ -46,14 +46,14 @@ export const FLAG_COLS: { key: string; label: string; kind: "yn" | "fab" }[] = [
   { key: "mfg_ready", label: "جاهزة التصنيع", kind: "yn" },
   { key: "fabric_needed", label: "مطلوب قماش", kind: "fab" },
   { key: "fabric_received", label: "استلام القماش", kind: "fab" },
-  { key: "for_mahdi", label: "طلبية لمهدي", kind: "fab" },
-  { key: "for_abu_nasser", label: "طلبية لأبو ناصر", kind: "fab" },
   { key: "fabric_got", label: "استلم قماشها؟", kind: "fab" },
   { key: "fabric_returned", label: "قماش مرتجع", kind: "fab" },
   { key: "loaded", label: "تحميل الطلبية", kind: "yn" },
   { key: "sold", label: "بيع الطلبية", kind: "yn" },
 ];
 export const FLAG_KEYS = FLAG_COLS.map((c) => c.key);
+/** Status columns shown on the order sheet and the order page. */
+export const MAIN_FLAGS = ["wood_ready", "fabric_ready", "mfg_ready", "fabric_received", "loaded", "sold"];
 
 export const STAGES: { key: string; label: string; tone: string }[] = [
   { key: "new", label: "جديدة", tone: "in" },
