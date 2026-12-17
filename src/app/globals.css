@@ -227,9 +227,10 @@ table.perm td { vertical-align: middle; }
 .lg-card { width: min(420px, 100%); display: flex; flex-direction: column; gap: 6px; }
 .lg-card h1 { font-size: 32px; letter-spacing: -0.3px; }
 .lg-sub { color: var(--mu); margin: 0 0 18px; line-height: 1.7; }
-.lg-side { position: relative; overflow: hidden; color: var(--sidetx); padding: 44px 5vw; display: flex; flex-direction: column; justify-content: space-between; gap: 30px; border-inline-start: 1px solid var(--bd);
-  background: radial-gradient(900px 420px at 110% -10%, rgba(232, 201, 138, 0.35), transparent 60%), linear-gradient(160deg, var(--side) 0%, var(--side2) 100%); }
-.lg-side::after { content: ""; position: absolute; inset-inline-end: -120px; bottom: -120px; width: 380px; height: 380px; border-radius: 50%; border: 1px solid rgba(184, 137, 63, 0.25); box-shadow: 0 0 0 40px rgba(184, 137, 63, 0.05), 0 0 0 90px rgba(184, 137, 63, 0.04); }
+.lg-side { position: relative; overflow: hidden; color: var(--sidetx); padding: 44px 5vw; display: flex; flex-direction: column; justify-content: space-between; gap: 30px;
+  /* بيتلاشى تدريجياً نحو نموذج الدخول بدون خط فاصل */
+  background: radial-gradient(900px 420px at 110% -10%, rgba(232, 201, 138, 0.3), transparent 60%), linear-gradient(to left, var(--side2) 0%, var(--side) 45%, var(--bg) 100%); }
+.lg-side::after { content: ""; position: absolute; inset-inline-start: -120px; bottom: -120px; width: 380px; height: 380px; border-radius: 50%; border: 1px solid rgba(184, 137, 63, 0.25); box-shadow: 0 0 0 40px rgba(184, 137, 63, 0.05), 0 0 0 90px rgba(184, 137, 63, 0.04); }
 .lg-brand { display: flex; align-items: center; gap: 12px; }
 .lg-brand b { display: block; font-size: 17px; color: var(--tx); } .lg-brand small { color: var(--mu); }
 .lg-logo { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-weight: 700; font-size: 22px; color: #fff; background: linear-gradient(145deg, var(--br2), var(--br)); box-shadow: 0 6px 18px rgba(184, 137, 63, 0.25); }
