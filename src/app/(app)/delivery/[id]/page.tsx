@@ -22,7 +22,7 @@ export default async function ShipTicket({ params }: { params: Promise<{ id: str
       <div className="acts noprint" style={{ marginBottom: 12 }}><PrintButton /><Link href={tr ? "/delivery" : "/delivery/customers"} className="btn">رجوع</Link></div>
       <div className="sheet">
         <div className="rowb" style={{ borderBottom: "3px solid #2a1f17", paddingBottom: 12, alignItems: "flex-start" }}>
-          <div><b style={{ fontSize: 18 }}>{co.name}</b><div className="sub">{tr ? "نقل من الشركة إلى مخزن الداخل" : "توصيل من مخزن الداخل إلى الزبائن"}</div></div>
+          <div><b style={{ fontSize: 18 }}>{co.name}</b><div className="sub">{tr ? "نقل من المنجرة إلى مخزن الداخل" : "توصيل من مخزن الداخل إلى الزبائن"}</div></div>
           <div style={{ textAlign: "end" }}><b style={{ color: "#8A6528", fontSize: 19 }}>تيكت نقل</b><div className="num"><b>#{s.no}</b></div></div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, margin: "12px 0" }}>

@@ -16,11 +16,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const { count } = await sb.from("kh_tickets").select("id", { count: "exact", head: true }).in("status", ["new", "in_progress", "waiting"]);
     counts.support = count ?? 0;
   }
-  if (canView(me, "inv")) {
-    const { count } = await sb.from("kh_orders").select("id", { count: "exact", head: true }).eq("mfg_ready", "yes").is("wh_received_at", null).eq("cancelled", false).neq("loaded", "yes");
-    counts.inv = count ?? 0;
-  }
-  const items = MODULES.filter((m) => canView(me, m.key)).map((m) => ({ href: m.href, label: m.label, icon: m.icon, count: counts[m.key] }));
+  // مخزن المنجرة جزء من قسم المنجرة: أمين المخزن بيشوف القسم حتى لو ما عنده صلاحية الإنتاج.
+  const items = MODULES.filter((m) => m.inSide !== false && (canView(me, m.key) || (m.key === "prod" && canView(me, "inv"))))
+    .map((m) => ({ href: m.key === "prod" && !canView(me, "prod") ? "/production/stock" : m.href, label: m.label, icon: m.icon, count: counts[m.key] }));
   return (
     <>
       <input type="checkbox" id="menu-tg" className="menu-tg" aria-label="فتح القائمة" />

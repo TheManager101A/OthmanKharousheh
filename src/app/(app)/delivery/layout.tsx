@@ -6,7 +6,7 @@ export default async function DeliveryLayout({ children }: { children: React.Rea
   return (
     <>
       <ModuleTop title="التوصيل" tabs={[
-        { href: "/delivery", label: "🏭 → 🏬 النقل من الشركة لمخزن الداخل", exact: true },
+        { href: "/delivery", label: "🏭 → 🏬 النقل من المنجرة لمخزن الداخل", exact: true },
         { href: "/delivery/customers", label: "🏬 → 🏠 التوصيل من مخزن الداخل للزبائن" },
       ]} />
       <div className="page">{children}</div>

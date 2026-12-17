@@ -6,7 +6,7 @@ export default async function InsideLayout({ children }: { children: React.React
   return (
     <>
       <ModuleTop title="مخزن الداخل" tabs={[
-        { href: "/inside", label: "الوارد من الشركة", exact: true },
+        { href: "/inside", label: "الوارد من المنجرة", exact: true },
         { href: "/inside/stock", label: "البضاعة بمخزن الداخل" },
         { href: "/inside/schedule", label: "مواعيد التسليم للزبائن" },
       ]} />

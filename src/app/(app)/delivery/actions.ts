@@ -12,7 +12,7 @@ function jerusalemToIso(v: string): string {
   const off = new Date(asUtc.toLocaleString("en-US", { timeZone: "Asia/Jerusalem" })).getTime() - new Date(asUtc.toLocaleString("en-US", { timeZone: "UTC" })).getTime();
   return new Date(asUtc.getTime() - off).toISOString();
 }
-const refresh = () => ["/delivery", "/warehouse", "/inside", "/orders", "/customers", "/dash"].forEach((p) => revalidatePath(p, "layout"));
+const refresh = () => ["/delivery", "/production", "/inside", "/orders", "/customers", "/dash"].forEach((p) => revalidatePath(p, "layout"));
 
 /** New shipment: transfer (company → inside warehouse) or delivery (inside warehouse → customers), with a transport price per order. */
 export async function createShipment(_p: FS, fd: FormData): Promise<FS> {

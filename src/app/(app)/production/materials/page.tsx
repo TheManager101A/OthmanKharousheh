@@ -4,7 +4,7 @@ import { canEdit, requireModule } from "@/lib/auth";
 import { lookups } from "@/lib/data";
 import { dtshow } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
-import { addMaterial, moveStock } from "../actions";
+import { addMaterial, moveStock } from "../stock-actions";
 
 export default async function Materials({ searchParams }: { searchParams: Promise<{ low?: string }> }) {
   const me = await requireModule("inv");
@@ -22,7 +22,7 @@ export default async function Materials({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHead title="المواد الخام" sub="خشب، إسفنج، أقمشة، دهانات وإكسسوارات — إدخال وصرف مع سجل حركات، وتنبيه عند النزول تحت الحد الأدنى.">
-        <a href={low === "1" ? "/warehouse/materials" : "/warehouse/materials?low=1"} className={`pill${low === "1" ? " on" : ""}`}>تحت الحد الأدنى · {lowN}</a>
+        <a href={low === "1" ? "/production/materials" : "/production/materials?low=1"} className={`pill${low === "1" ? " on" : ""}`}>تحت الحد الأدنى · {lowN}</a>
       </PageHead>
       <div className="kpis">
         <Kpi label="الأصناف" value={all.length} />

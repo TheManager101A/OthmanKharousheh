@@ -25,7 +25,7 @@ function flagValues(fd: FormData) {
 
 function refresh(id?: string) {
   revalidatePath("/orders", "layout");
-  revalidatePath("/warehouse", "layout");
+  revalidatePath("/production", "layout");
   revalidatePath("/dash");
   if (id) revalidatePath(`/orders/${id}`);
 }
@@ -245,13 +245,6 @@ export async function deleteOrder(fd: FormData) {
   await sb.from("kh_orders").delete().eq("id", str(fd, "id"));
   refresh();
   redirect("/orders");
-}
-
-export async function receiveInWarehouse(fd: FormData) {
-  await guard("inv", "e");
-  const sb = await db();
-  await sb.from("kh_orders").update({ wh_received_at: new Date().toISOString(), warehouse_id: orNull(str(fd, "warehouse_id")), location: "company_wh" }).eq("id", str(fd, "id"));
-  refresh(str(fd, "id"));
 }
 
 /* ---------- order-centre actions (dashboard): stage, departments, priority, postpone, note ---------- */

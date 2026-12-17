@@ -9,7 +9,7 @@ type O = { id: string; code: string | null; statement: string | null; cust_name:
 /** Build a shipment: pick orders, a transport price for each (مقاصة), and the transport owner's details. */
 export function ShipmentForm({ kind, orders }: { kind: "transfer" | "delivery"; orders: O[] }) {
   const [sel, setSel] = useState<string[]>([]);
-  if (!orders.length) return <div className="empty">{kind === "transfer" ? "لا طلبيات جاهزة بمخزن الشركة أو المنجرة" : "لا طلبيات بمخزن الداخل"}</div>;
+  if (!orders.length) return <div className="empty">{kind === "transfer" ? "لا طلبيات جاهزة بالمنجرة" : "لا طلبيات بمخزن الداخل"}</div>;
   return (
     <ActionForm action={createShipment} resetOnOk>
       <input type="hidden" name="kind" value={kind} />

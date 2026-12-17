@@ -19,7 +19,7 @@ export default async function Transfers() {
   const avail = ((ready ?? []) as OrderRow[]).filter((o) => !busy.has(o.id));
   return (
     <>
-      <PageHead title="النقل من الشركة لمخزن الداخل" sub="الطلبية الجاهزة بتتحوّل للنقل: اختر الطلبيات وسعر النقلة لكل وحدة، واكتب صاحب سيارة النقل ورقمه وموعد الطلوع، واطبع التيكت. لما تطلع اكبس «طلعت»، ومخزن الداخل بيأكد الاستلام." />
+      <PageHead title="النقل من المنجرة لمخزن الداخل" sub="الطلبية الجاهزة بتتحوّل للنقل: اختر الطلبيات وسعر النقلة لكل وحدة، واكتب صاحب سيارة النقل ورقمه وموعد الطلوع، واطبع التيكت. لما تطلع اكبس «طلعت»، ومخزن الداخل بيأكد الاستلام." />
       {canMove ? (
         <details className="card" open={avail.length > 0}><summary style={{ cursor: "pointer", fontWeight: 700 }}>＋ نقلة جديدة لمخزن الداخل ({avail.length} طلبية جاهزة)</summary>
           <ShipmentForm kind="transfer" orders={avail.map((o) => ({ id: o.id, code: o.code, statement: o.statement, cust_name: o.cust_name, city: o.cust_city, due: o.due_date, appt: o.delivery_appt, where: LOCATIONS[o.location]?.label ?? "" }))} />

@@ -18,7 +18,7 @@ export async function addMaterial(_p: FS, fd: FormData): Promise<FS> {
     supplier_id: orNull(str(fd, "supplier_id")), warehouse_id: orNull(str(fd, "warehouse_id")),
   });
   if (error) return { error: "ما قدرت أضيف الصنف" };
-  revalidatePath("/warehouse", "layout");
+  revalidatePath("/production", "layout");
   return { ok: "أُضيف الصنف" };
 }
 
@@ -37,7 +37,7 @@ export async function moveStock(_p: FS, fd: FormData): Promise<FS> {
   const { error } = await sb.from("kh_materials").update({ qty: Math.round((Number(m.qty) + q) * 100) / 100 }).eq("id", id);
   if (error) return { error: "ما قدرت أحدّث المخزون" };
   await sb.from("kh_stock_moves").insert({ material_id: id, qty: q, note: orNull(str(fd, "note")), staff_name: me.name });
-  revalidatePath("/warehouse", "layout");
+  revalidatePath("/production", "layout");
   return { ok: q > 0 ? "تم إدخال الكمية" : "تم صرف الكمية" };
 }
 
@@ -46,7 +46,7 @@ export async function updateMaterial(_p: FS, fd: FormData): Promise<FS> {
   const sb = await db();
   const { error } = await sb.from("kh_materials").update({ min_qty: num(fd, "min_qty"), cost: num(fd, "cost"), unit: str(fd, "unit") || "قطعة" }).eq("id", str(fd, "id"));
   if (error) return { error: "ما قدرت أحفظ" };
-  revalidatePath("/warehouse", "layout");
+  revalidatePath("/production", "layout");
   return { ok: "تم" };
 }
 
@@ -58,6 +58,6 @@ export async function requestPurchase(fd: FormData) {
   if (!m) return;
   const q = Math.max(1, Number(m.min_qty) * 2 - Number(m.qty));
   await sb.from("kh_decisions").insert({ kind: "buy", title: `شراء ${m.name} ${q} ${m.unit} (${Math.round(q * Number(m.cost)).toLocaleString("en-US")} ₪)`, requested_by: me.name, material_id: m.id, qty: q });
-  revalidatePath("/warehouse", "layout");
+  revalidatePath("/production", "layout");
   revalidatePath("/dash");
 }

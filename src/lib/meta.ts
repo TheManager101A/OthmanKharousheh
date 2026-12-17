@@ -9,7 +9,7 @@ export const ROLES: { key: Role; label: string }[] = [
   { key: "factory", label: "مدير المنجرة" },
   { key: "accountant", label: "المحاسب" },
   { key: "sales", label: "المبيعات" },
-  { key: "warehouse", label: "أمين مخزن الشركة" },
+  { key: "warehouse", label: "أمين مخزن المنجرة" },
   { key: "warehouse_in", label: "أمين مخزن الداخل" },
   { key: "support", label: "الدعم الفني" },
   { key: "driver", label: "سائق" },
@@ -17,13 +17,13 @@ export const ROLES: { key: Role; label: string }[] = [
 ];
 export const roleLabel = (r: string) => ROLES.find((x) => x.key === r)?.label ?? r;
 
-export const MODULES: { key: Module; label: string; href: string; icon: string }[] = [
+export const MODULES: { key: Module; label: string; href: string; icon: string; inSide?: false }[] = [
   { key: "dash", label: "لوحة القيادة", href: "/dash", icon: "M3 3h8v8H3zM13 3h8v5h-8zM13 11h8v10h-8zM3 13h8v8H3z" },
   { key: "orders", label: "الطلبيات", href: "/orders", icon: "M9 4h6l1 2h3v14H5V6h3zM9 12h6M9 16h4" },
-  { key: "prod", label: "الإنتاج ونقاط العمل", href: "/production", icon: "M3 21V9l6 4V9l6 4V5h6v16zM7 17h2M13 17h2" },
+  { key: "prod", label: "المنجرة والإنتاج", href: "/production", icon: "M3 21V9l6 4V9l6 4V5h6v16zM7 17h2M13 17h2" },
   { key: "customers", label: "الزبائن", href: "/customers", icon: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 8a3 3 0 010 6M21 20c0-2-1-4-3-4.5" },
   { key: "support", label: "الدعم الفني والكفالة", href: "/support", icon: "M4 13a8 8 0 0116 0v4a2 2 0 01-2 2h-2v-6h4M4 13v4a2 2 0 002 2h2v-6H4" },
-  { key: "inv", label: "مخزن الشركة", href: "/warehouse", icon: "M3 10l9-6 9 6v10H3zM9 20v-6h6v6" },
+  { key: "inv", label: "مخزن المنجرة", href: "/production/stock", icon: "M3 10l9-6 9 6v10H3zM9 20v-6h6v6", inSide: false },
   { key: "inv2", label: "مخزن الداخل", href: "/inside", icon: "M3 10l9-6 9 6v10H3zM8 20v-5h8v5M8 12h8" },
   { key: "deliv", label: "التوصيل", href: "/delivery", icon: "M2 6h12v10H2zM14 10h4l4 3v3h-8zM6 19a2 2 0 100-4 2 2 0 000 4zM18 19a2 2 0 100-4 2 2 0 000 4z" },
   { key: "pos", label: "المبيعات ونقطة البيع", href: "/pos", icon: "M3 4h2l2 12h11l2-8H6M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z" },
@@ -139,7 +139,7 @@ export const LEAVE_TYPES = ["سنوية", "مرضية", "طارئة", "بدون 
 
 export const LOCATIONS: Record<string, { label: string; tone: string }> = {
   factory: { label: "بالمنجرة", tone: "mu" },
-  company_wh: { label: "بمخزن الشركة", tone: "in" },
+  company_wh: { label: "جاهزة بالمنجرة", tone: "in" },
   to_inside: { label: "بالطريق لمخزن الداخل", tone: "wn" },
   inside_wh: { label: "بمخزن الداخل", tone: "pu" },
   to_customer: { label: "بالطريق للزبون", tone: "wn" },

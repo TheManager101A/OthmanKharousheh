@@ -11,7 +11,7 @@ export default async function InsideIncoming() {
   const road = ships.filter((s) => s.status === "road");
   return (
     <>
-      <PageHead title="الوارد من الشركة" sub="النقلات اللي طلعت من الشركة لمخزن الداخل. لما توصل السيارة، تأكد من الطلبيات واكبس «تم الاستلام بمخزن الداخل»." />
+      <PageHead title="الوارد من المنجرة" sub="النقلات اللي طلعت من المنجرة لمخزن الداخل. لما توصل السيارة، تأكد من الطلبيات واكبس «تم الاستلام بمخزن الداخل»." />
       <div className="kpis">
         <Kpi label="نقلات بالطريق" value={road.length} alert={road.length > 0} />
         <Kpi label="طلبيات بالطريق" value={road.reduce((a, s) => a + s.kh_shipment_orders.length, 0)} />
