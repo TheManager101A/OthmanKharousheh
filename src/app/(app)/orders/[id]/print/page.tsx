@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/forms";
 import { requireModule } from "@/lib/auth";
-import { company, vatRates, type OrderRow } from "@/lib/data";
-import { fmt, splitVat } from "@/lib/format";
+import { company, type OrderRow } from "@/lib/data";
+import { fmt } from "@/lib/format";
 import { VAL_LABEL } from "@/lib/meta";
 import { cleanRich } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
@@ -19,17 +19,15 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
   const { data } = await sb.from("kh_orders_v").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
   const o = data as OrderRow;
-  const [items, pays, co, vat] = await Promise.all([
+  const [items, pays, co] = await Promise.all([
     sb.from("kh_order_items").select("*").eq("order_id", id).order("sort"),
     sb.from("kh_payments").select("*").eq("order_id", id).order("paid_on"),
-    company(), vatRates(),
+    company(),
   ]);
   const lang = sp.lang === "en" || sp.lang === "he" ? sp.lang : "ar";
   const stamp = sp.stamp !== "0", qr = sp.qr !== "0", copies = sp.copies === "2" ? 2 : 1, costs = sp.costs === "1";
   const L = (a: string, e: string, h: string) => (lang === "en" ? e : lang === "he" ? h : a);
   const PM: Record<string, [string, string, string]> = { cash: ["نقد", "Cash", "מזומן"], cheque: ["شيك", "Cheque", "שיק"], transfer: ["تحويل", "Transfer", "העברה"], card: ["بطاقة", "Card", "כרטיס"] };
-  const rate = o.region === "i" ? vat.i : vat.w;
-  const { net, vat: v } = splitVat(Number(o.sale_price), rate);
   const box: React.CSSProperties = { background: "#F6F1E9", borderRadius: 10, padding: 10 };
   const dd = (d: string | null) => d ?? "—";
   const q = (k: keyof SP, val: string) => {
@@ -101,8 +99,6 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
           </div>
         ) : <span />}
         <div style={{ minWidth: "min(100%, 300px)", display: "flex", flexDirection: "column", gap: 6 }}>
-          <div className="rowb"><span>{L("الصافي قبل الضريبة", "Net before VAT", "נטו")}</span><span className="num">{fmt(net)} ₪</span></div>
-          <div className="rowb"><span>{L("ضريبة القيمة المضافة", "VAT", 'מע"מ')} {rate}%</span><span className="num">{fmt(v)} ₪</span></div>
           <div className="rowb" style={{ background: "#2a1f17", color: "#fff", borderRadius: 10, padding: "9px 14px" }}><b>{L("سعر بيع الطلبية", "Order price", "מחיר הזמנה")}</b><b className="num" style={{ fontSize: 18 }}>{fmt(o.sale_price)} ₪</b></div>
           {(pays.data ?? []).map((p) => <div key={p.id} className="rowb sub" style={{ color: "#2f7d5b" }}><span>{p.note === "عربون" ? L("عربون", "Deposit", "מקדמה") : L("دفعة", "Payment", "תשלום")} {(PM[p.method] ?? [p.method, p.method, p.method])[lang === "en" ? 1 : lang === "he" ? 2 : 0]} <span className="num">{p.paid_on}</span></span><span className="num">− {fmt(p.amount)} ₪</span></div>)}
           <div className="rowb"><b>{L("الرصيد المتبقي", "Balance", "יתרה")}</b><b className="num">{fmt(o.remaining)} ₪</b></div>

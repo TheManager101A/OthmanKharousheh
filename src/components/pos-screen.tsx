@@ -7,7 +7,7 @@ import { posCheckout, type CartLine } from "@/app/(app)/pos/actions";
 type P = { id: string; name: string; price: number; stock: number; barcode: string | null };
 const fmt = (n: number) => Math.round(n || 0).toLocaleString("en-US");
 
-export function PosScreen({ products, customers, vat, canEdit, canApprove }: { products: P[]; customers: string[]; vat: { w: number; i: number }; canEdit: boolean; canApprove: boolean }) {
+export function PosScreen({ products, customers, canEdit, canApprove }: { products: P[]; customers: string[]; canEdit: boolean; canApprove: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [q, setQ] = useState("");
@@ -22,8 +22,6 @@ export function PosScreen({ products, customers, vat, canEdit, canApprove }: { p
   const list = products.filter((p) => !q || p.name.includes(q) || p.barcode === q);
   const sub = cart.reduce((a, i) => a + i.qty * i.price, 0);
   const tot = sub * (1 - disc / 100);
-  const rate = reg === "i" ? vat.i : vat.w;
-  const vatAmt = tot - tot / (1 + rate / 100);
   const maxDisc = canApprove ? 100 : 10;
 
   const add = (p: P) => {
@@ -80,12 +78,11 @@ export function PosScreen({ products, customers, vat, canEdit, canApprove }: { p
         <input className="inp" list="pos-custs" placeholder="اسم الزبون (اختياري)" value={cust} onChange={(e) => setCust(e.target.value)} />
         <datalist id="pos-custs">{customers.map((c) => <option key={c} value={c} />)}</datalist>
         <div className="frm">
-          <select className="sel" value={reg} onChange={(e) => setReg(e.target.value)}><option value="w">الضفة الغربية — {vat.w}%</option><option value="i">الداخل — {vat.i}%</option></select>
+          
           <select className="sel" value={pay} onChange={(e) => setPay(e.target.value)}><option value="cash">نقد</option><option value="card">بطاقة</option><option value="cheque">شيك</option><option value="transfer">تحويل</option><option value="credit">آجل</option></select>
         </div>
         <label className="fld" style={{ color: "#c9b79a" }}>خصم % (حتى {maxDisc}% بدون موافقة)<input className="inp" type="number" min="0" max="100" value={disc} onChange={(e) => setDisc(Math.max(0, Math.min(100, Number(e.target.value))))} /></label>
         {disc > maxDisc ? <div className="msg-er">الخصم فوق {maxDisc}% بيحتاج المدير يتمّم البيع من حسابه</div> : null}
-        <div className="rowb"><span style={{ color: "#c9b79a", fontSize: 13 }}>منها ضريبة {rate}%</span><b className="num">{fmt(vatAmt)} ₪</b></div>
         <div className="rowb"><span>الإجمالي</span><b className="num" style={{ fontSize: 24, color: "var(--br2)" }}>{fmt(tot)} ₪</b></div>
         {msg ? <div className={msg.t === "ok" ? "msg-ok" : "msg-er"}>{msg.m}</div> : null}
         <div className="acts">

@@ -29,7 +29,7 @@ export default async function FinanceSummary({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHead title={`الملخص المالي — ${r.month}`} sub="المبيعات تُحسب من الطلبيات المعلّمة «بيع الطلبية = نعم» حسب تاريخ البيع. الأسعار شاملة الضريبة.">
+      <PageHead title={`الملخص المالي — ${r.month}`} sub="المبيعات تُحسب من الطلبيات المعلّمة «بيع الطلبية = نعم» حسب تاريخ البيع.">
         <Link className="btn sm" href={`/finance?m=${prev}`}>→ الشهر السابق</Link>
         <form method="get" className="fl"><input className="inp" type="month" name="m" defaultValue={r.month} style={{ height: 32 }} /><button className="btn sm">عرض</button></form>
         <Link className="btn sm" href={`/finance?m=${next}`}>الشهر التالي ←</Link>
@@ -40,13 +40,12 @@ export default async function FinanceSummary({ searchParams }: { searchParams: P
         <Kpi label="المشتريات" value={<Money v={f.purchases} />} />
         <Kpi label="المصروفات" value={<Money v={f.expenses} />} />
         <Kpi label="الرواتب المعتمدة" value={<Money v={f.wages} />} />
-        <Kpi label="صافي الربح التقديري" value={<Money v={f.profit} />} hint="المبيعات بدون ضريبة − المشتريات − المصروفات − الرواتب" alert={f.profit < 0} />
+        <Kpi label="صافي الربح التقديري" value={<Money v={f.profit} />} hint="المبيعات − المشتريات − المصروفات − الرواتب" alert={f.profit < 0} />
       </div>
       <div className="kpis">
         <Kpi label="ذمم الزبائن (كل الفترات)" value={<Money v={receivable} />} href="/customers/balances" />
         <Kpi label="شيكات بانتظار التحصيل" value={<Money v={chequesOpen} />} href="/finance/cheques" />
         <Kpi label="مستحق للموردين" value={<Money v={payable} />} href="/finance/purchases" />
-        <Kpi label="ضريبة المبيعات (الشهر)" value={<Money v={f.salesVat} />} />
       </div>
       <div className="grid g3">
         <div className="card"><h2>المقبوضات حسب الطريقة</h2>{Object.entries(f.byMethod).map(([k, v]) => <div key={k} className="rowb"><span>{PAY_METHODS[k]}</span><Money v={v} /></div>)}{!Object.keys(f.byMethod).length ? <span className="sub">—</span> : null}</div>

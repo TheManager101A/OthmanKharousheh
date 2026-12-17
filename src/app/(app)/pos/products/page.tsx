@@ -9,7 +9,7 @@ const Fields = ({ p }: { p?: Pr }) => (
   <div className="frm">
     {p?.id ? <input type="hidden" name="id" value={p.id} /> : null}
     <label className="fld">اسم المنتج<input className="inp" name="name" defaultValue={p?.name} required /></label>
-    <label className="fld">السعر ₪ (شامل الضريبة)<input className="inp" type="number" min="0" step="any" name="price" defaultValue={p?.price ?? 0} /></label>
+    <label className="fld">السعر ₪<input className="inp" type="number" min="0" step="any" name="price" defaultValue={p?.price ?? 0} /></label>
     <label className="fld">المخزون<input className="inp" type="number" min="0" step="any" name="stock" defaultValue={p?.stock ?? 0} /></label>
     <label className="fld">الباركود<input className="inp" name="barcode" defaultValue={p?.barcode ?? ""} dir="ltr" /></label>
   </div>

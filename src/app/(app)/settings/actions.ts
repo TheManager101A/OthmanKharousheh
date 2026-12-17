@@ -82,12 +82,9 @@ export async function toggleWarehouse(fd: FormData) {
 
 export async function saveCompany(_p: FS, fd: FormData): Promise<FS> {
   await guard("settings", "m");
-  const w = Number(str(fd, "vat_w")), i = Number(str(fd, "vat_i"));
-  if (!(w >= 0 && w < 100) || !(i >= 0 && i < 100)) return { error: "نسبة الضريبة غير صحيحة" };
   const sb = await db();
   const { error } = await sb.from("kh_settings").upsert([
     { key: "company", value: { name: str(fd, "name"), phone: str(fd, "phone"), address: str(fd, "address"), dealer_no: str(fd, "dealer_no") } },
-    { key: "vat", value: { w, i } },
   ]);
   if (error) return fail();
   revalidatePath("/", "layout");

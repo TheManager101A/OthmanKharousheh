@@ -19,8 +19,3 @@ export function dtshow(iso: string | null | undefined): string {
 }
 export const monthOf = (d: string) => d.slice(0, 7);
 
-/** VAT is included in the agreed sale price; split it out for the invoice. */
-export function splitVat(total: number, ratePct: number) {
-  const net = total / (1 + ratePct / 100);
-  return { net, vat: total - net };
-}

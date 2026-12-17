@@ -20,7 +20,7 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
   const rows = (data ?? []) as OrderRow[];
   return (
     <>
-      <PageHead title="الفواتير" sub="كل طلبية بسعر بيع هي فاتورة ضريبية قابلة للطباعة. الضريبة محسوبة حسب منطقة الزبون (ضفة/داخل)." />
+      <PageHead title="الفواتير" sub="كل طلبية بسعر بيع إلها فاتورة قابلة للطباعة فيها كل مدخلات الطلبية." />
       <form className="card fl" method="get">
         <input className="inp" style={{ flex: 1 }} name="q" defaultValue={sp.q} placeholder="رقم الطلبية أو الزبون" />
         <select className="sel" name="st" defaultValue={sp.st ?? ""}><Opts empty="الكل" list={[["open", "غير مسدّدة"], ["paid", "مسدّدة"], ["sold", "مباعة فقط"]]} /></select>

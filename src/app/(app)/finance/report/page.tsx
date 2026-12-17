@@ -39,9 +39,7 @@ export default async function StockTakeReport({ searchParams }: { searchParams: 
         </div>
         <h3 style={{ margin: "16px 0 6px" }}>قائمة الدخل</h3>
         <table><tbody>
-          <Row l={`المبيعات (${f.salesCount} طلبية) شامل الضريبة`} v={f.salesTotal} />
-          <Row l="ضريبة القيمة المضافة على المبيعات" v={f.salesVat} neg />
-          <Row l="صافي المبيعات" v={f.salesNet} b />
+          <Row l={`المبيعات (${f.salesCount} طلبية)`} v={f.salesTotal} b />
           {Object.entries(f.purByKind).map(([k, v]) => <Row key={k} l={`مشتريات ${PURCHASE_KINDS[k]}`} v={v} neg />)}
           {Object.entries(f.expByCat).map(([k, v]) => <Row key={k} l={`مصروف ${EXPENSE_CATS[k]}`} v={v} neg />)}
           <Row l="الرواتب المعتمدة" v={f.wages} neg />

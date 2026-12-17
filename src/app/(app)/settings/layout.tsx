@@ -9,7 +9,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
         { href: "/settings", label: "حسابات الدخول", exact: true },
         { href: "/settings/perms", label: "مصفوفة الصلاحيات" },
         { href: "/settings/lists", label: "الورش والمخازن" },
-        { href: "/settings/company", label: "بيانات الشركة والضريبة" },
+        { href: "/settings/company", label: "بيانات الشركة" },
       ]} />
       <div className="page">{children}</div>
     </>

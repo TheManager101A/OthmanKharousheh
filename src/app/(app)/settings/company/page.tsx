@@ -1,16 +1,16 @@
 import { ActionForm, Submit } from "@/components/forms";
 import { PageHead } from "@/components/ui";
 import { canAppr, requireModule } from "@/lib/auth";
-import { company, vatRates } from "@/lib/data";
+import { company } from "@/lib/data";
 import { saveCompany, wipeOperational } from "../actions";
 
 export default async function CompanySettings() {
   const me = await requireModule("settings");
-  const [co, vat] = await Promise.all([company(), vatRates()]);
+  const co = await company();
   const ap = canAppr(me, "settings");
   return (
     <>
-      <PageHead title="بيانات الشركة والضريبة" sub="بتظهر على ترويسة الفواتير وكشوف الحساب." />
+      <PageHead title="بيانات الشركة" sub="بتظهر على ترويسة الفواتير وكشوف الحساب." />
       <div className="card" style={{ maxWidth: 820 }}>
         <ActionForm action={saveCompany}>
           <div className="frm">
@@ -18,8 +18,6 @@ export default async function CompanySettings() {
             <label className="fld">الهاتف<input className="inp" name="phone" defaultValue={co.phone} dir="ltr" disabled={!ap} /></label>
             <label className="fld">العنوان<input className="inp" name="address" defaultValue={co.address} disabled={!ap} /></label>
             <label className="fld">رقم المشتغل المرخّص<input className="inp" name="dealer_no" defaultValue={co.dealer_no} dir="ltr" disabled={!ap} /></label>
-            <label className="fld">ضريبة الضفة الغربية %<input className="inp" type="number" step="any" name="vat_w" defaultValue={vat.w} disabled={!ap} /></label>
-            <label className="fld">ضريبة الداخل %<input className="inp" type="number" step="any" name="vat_i" defaultValue={vat.i} disabled={!ap} /></label>
           </div>
           {ap ? <Submit>حفظ</Submit> : null}
         </ActionForm>

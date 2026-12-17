@@ -29,13 +29,6 @@ export async function lookups() {
   return { workshops: w.data ?? [], suppliers: s.data ?? [], warehouses: wh.data ?? [], customers: c.data ?? [] };
 }
 
-export async function vatRates(): Promise<{ w: number; i: number }> {
-  const sb = await db();
-  const { data } = await sb.from("kh_settings").select("value").eq("key", "vat").maybeSingle();
-  const v = (data?.value ?? {}) as { w?: number; i?: number };
-  return { w: Number(v.w ?? 16), i: Number(v.i ?? 18) };
-}
-
 export async function company(): Promise<{ name: string; phone: string; address: string; dealer_no: string }> {
   const sb = await db();
   const { data } = await sb.from("kh_settings").select("value").eq("key", "company").maybeSingle();
