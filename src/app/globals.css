@@ -275,3 +275,12 @@ table.perm td { vertical-align: middle; }
   .lg-mbrand { display: flex; }
   .lg-main { align-items: flex-start; padding-top: 12vh; }
 }
+
+/* developer credit */
+.lg-credit { margin-top: 28px; text-align: center; font-size: 12.5px; color: var(--mu); }
+.lg-credit b { color: var(--br); letter-spacing: 0.5px; }
+.lg-credit:hover b { text-decoration: underline; }
+.credit { display: block; text-align: center; font-size: 11.5px; color: var(--mu); padding-top: 4px; }
+.credit b { color: var(--br); letter-spacing: 0.5px; }
+.credit:hover b { text-decoration: underline; }
+@media print { .credit, .lg-credit { display: none; } }

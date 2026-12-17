@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <Link href="/change-password" className="linkbtn">تغيير كلمة المرور</Link>
               <form action={signOut}><button className="linkbtn" style={{ color: "var(--er)" }}>خروج</button></form>
             </div>
-            <span dir="ltr" style={{ fontSize: 11, textAlign: "start" }}>Built by <b style={{ fontSize: 11 }}>The Manager</b></span>
+            <a className="credit" href="https://themanager101.com/ar" target="_blank" rel="noopener">تم تطوير النظام بواسطة <b>THE MANAGER</b></a>
           </div>
         </aside>
         <label htmlFor="menu-tg" className="scrim" aria-hidden="true" />

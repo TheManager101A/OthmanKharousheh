@@ -32,6 +32,7 @@ export default async function LoginPage() {
           <h1>{greet}</h1>
           <p className="lg-sub">{last ? "دخّل كلمة السر وكمّل شغلك." : "سجّل دخولك بإيميل الشغل وكلمة السر."}</p>
           <LoginForm action={signIn} last={last} forget={forgetLast} />
+          <a className="lg-credit" href="https://themanager101.com/ar" target="_blank" rel="noopener">تم تطوير النظام بواسطة <b>THE MANAGER</b> · ذا مانجر</a>
         </div>
       </section>
     </main>
