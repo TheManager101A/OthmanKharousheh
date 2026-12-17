@@ -13,28 +13,30 @@ export default async function LoginPage() {
   const greet = h < 12 ? "صباح الخير" : h < 18 ? "مساء الخير" : "مساء النور";
   return (
     <main className="lg">
-      <section className="lg-side">
-        <div className="lg-brand"><div className="lg-logo">خ</div><div><b>عثمان خروشة</b><small>للمفروشات والأثاث الفاخر</small></div></div>
-        <div className="lg-hero">
-          <h2>كل شغل الشركة<br />بمكان واحد</h2>
+      <div className="lg-deco" aria-hidden="true"><span /><span /><span /></div>
+      <div className="lg-wrap">
+        <section className="lg-side">
+          <div className="lg-logo">خ</div>
+          <div className="lg-name"><b>مفروشات عثمان خروشة</b><small>للمفروشات والأثاث الفاخر</small></div>
+          <h2>كل شغل الشركة<br /><em>بمكان واحد</em></h2>
           <p>من أول ما تنكتب الطلبية، للمنجرة، للمخزن، لباب الزبون.</p>
-          <ul>
-            <li><i>🪚</i>الطلبيات والإنتاج بالمنجرة خطوة بخطوة</li>
-            <li><i>🚚</i>النقل والتوصيل وكفالة الزبائن</li>
-            <li><i>📊</i>المالية والرواتب والدوام بالبصمة</li>
+          <ul className="lg-chips">
+            <li><i>🪚</i>الطلبيات والإنتاج</li>
+            <li><i>🚚</i>النقل والتوصيل</li>
+            <li><i>🛡️</i>الدعم والكفالة</li>
+            <li><i>📊</i>المالية والرواتب</li>
           </ul>
-        </div>
-        <small className="lg-foot">© {new Date().getFullYear()} مفروشات عثمان خروشة</small>
-      </section>
-      <section className="lg-main">
-        <div className="lg-card">
-          <div className="lg-mbrand"><div className="lg-logo sm">خ</div><b>مفروشات عثمان خروشة</b></div>
-          <h1>{greet}</h1>
+        </section>
+        <section className="lg-card">
+          <h1>{greet} 👋</h1>
           <p className="lg-sub">{last ? "دخّل كلمة السر وكمّل شغلك." : "سجّل دخولك بإيميل الشغل وكلمة السر."}</p>
           <LoginForm action={signIn} last={last} forget={forgetLast} />
-          <a className="lg-credit" href="https://themanager101.com/ar" target="_blank" rel="noopener">تم تطوير النظام بواسطة <b>THE MANAGER</b> · ذا مانجر</a>
-        </div>
-      </section>
+        </section>
+      </div>
+      <footer className="lg-foot">
+        <span>© {new Date().getFullYear()} مفروشات عثمان خروشة</span>
+        <a href="https://themanager101.com/ar" target="_blank" rel="noopener">تم تطوير النظام بواسطة <b>THE MANAGER</b> · ذا مانجر</a>
+      </footer>
     </main>
   );
 }
