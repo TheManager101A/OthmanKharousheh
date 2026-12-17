@@ -26,7 +26,7 @@ export const MODULES: { key: Module; label: string; href: string; icon: string; 
   { key: "inv", label: "مخزن المنجرة", href: "/production/stock", icon: "M3 10l9-6 9 6v10H3zM9 20v-6h6v6", inSide: false },
   { key: "inv2", label: "مخزن الداخل", href: "/inside", icon: "M3 10l9-6 9 6v10H3zM8 20v-5h8v5M8 12h8" },
   { key: "deliv", label: "التوصيل", href: "/delivery", icon: "M2 6h12v10H2zM14 10h4l4 3v3h-8zM6 19a2 2 0 100-4 2 2 0 000 4zM18 19a2 2 0 100-4 2 2 0 000 4z" },
-  { key: "pos", label: "المبيعات ونقطة البيع", href: "/pos", icon: "M3 4h2l2 12h11l2-8H6M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z" },
+  { key: "pos", label: "المبيعات", href: "/sales", icon: "M3 4h2l2 12h11l2-8H6M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z" },
   { key: "fin", label: "المالية والمحاسبة", href: "/finance", icon: "M4 20V10M10 20V4M16 20v-8M22 20H2" },
   { key: "hr", label: "الموظفون والرواتب", href: "/hr", icon: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 21v-1a6 6 0 0112 0v1M20 8v6M23 11h-6" },
   { key: "settings", label: "الإعدادات والصلاحيات", href: "/settings", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z" },
