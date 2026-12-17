@@ -2,16 +2,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, ConfirmButton, Submit } from "@/components/forms";
 import { FlagCell, UrgentCell } from "@/components/order-cells";
+import { DeptProgress } from "@/components/dept-progress";
 import { PaymentForm } from "@/components/payment-form";
-import { ChequeTag, Empty, Money, Opts, StageTag, Tag, TicketTag } from "@/components/ui";
+import { ChequeTag, Empty, Money, Opts, PrioTag, StageTag, Tag, TicketTag } from "@/components/ui";
 import { canAppr, canEdit, canView, requireModule } from "@/lib/auth";
 import { lookups, vatRates, type OrderRow } from "@/lib/data";
 import { dshow, dtshow, splitVat, today } from "@/lib/format";
-import { FLAG_COLS, PAY_METHODS, REGIONS, STAGES } from "@/lib/meta";
+import { DEPTS, FLAG_COLS, PAY_METHODS, PRIORITY, REGIONS, STAGES, TYPES, typeLabel } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
-import { addItem, addNote, deleteOrder, removeItem, setField, updateOrder } from "../actions";
+import { addDept, addItem, addNote, deleteOrder, removeDept, removeItem, setField, updateOrder } from "../actions";
 
-const FLOW = ["new", "fabric_wait", "production", "ready", "loaded", "sold"];
+const FLOW: string[] = ["new", "fabric_wait", "production", "ready", "loaded", "sold"];
 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
   const me = await requireModule("orders");
@@ -42,10 +43,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <div className="ph">
         <div>
           <h1 className="num" style={{ textAlign: "start" }}>{o.code} <span className="sub">#{o.no}</span></h1>
-          <p>{o.statement} · {o.cust_name ?? "بدون زبون"}{o.cust_phone ? ` · ${o.cust_phone}` : ""} · {REGIONS[o.region]?.label}</p>
+          <p>{typeLabel(o.type)} · {o.statement} · {o.cust_name ?? "بدون زبون"}{o.cust_phone ? ` · ${o.cust_phone}` : ""} · {REGIONS[o.region]?.label}</p>
         </div>
         <div className="acts">
-          <StageTag stage={o.stage} />{o.urgent ? <Tag tone="er">مستعجلة</Tag> : null}{o.late ? <Tag tone="er">متأخرة ⚠</Tag> : null}
+          <StageTag stage={o.stage} /><PrioTag p={o.priority} />{o.urgent ? <Tag tone="er">مستعجلة</Tag> : null}{o.late ? <Tag tone="er">متأخرة ⚠</Tag> : null}
           <Link href={`/orders/${id}/print?doc=invoice`} className="btn pri">🧾 الفاتورة</Link>
           <Link href={`/orders/${id}/print?doc=work`} className="btn gold">🪚 ورقة التصنيع</Link>
           {canView(me, "support") ? <Link href={`/support/new?order=${id}`} className="btn">🎧 تذكرة دعم</Link> : null}
@@ -64,6 +65,26 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           ))}
           <label className="fld">مستعجلة<UrgentCell id={id} value={o.urgent} editable={ed} /></label>
         </div>
+      </div>
+
+      <div className="card">
+        <div className="hd"><h2>توزيع الأقسام والتقدم — الكلي {o.progress}%</h2>
+          <span className="acts">
+            {ed ? <form action={addDept} className="fl"><input type="hidden" name="id" value={id} /><select className="sel" name="dept" style={{ height: 32 }}><Opts empty="＋ إضافة قسم" list={DEPTS.filter((d) => !(d.key in (o.depts ?? {}))).map((d) => [d.key, d.label])} /></select><button className="btn sm">إضافة</button></form> : null}
+            {Object.keys(o.depts ?? {}).length ? <Link href={`/production/ticket/${id}`} className="btn sm gold">🎫 تذاكر الأقسام</Link> : null}
+          </span>
+        </div>
+        {Object.keys(o.depts ?? {}).length === 0 ? <Empty>لم تُوزّع على الأقسام بعد</Empty> : (
+          <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}>
+            {DEPTS.filter((d) => d.key in o.depts).map((d) => (
+              <div key={d.key} style={{ border: "1px solid var(--bd)", borderRadius: 12, padding: 12, display: "flex", flexDirection: "column", gap: 8, background: "#fff" }}>
+                <div className="rowb"><b style={{ fontSize: 13.5 }}>{d.label} <span className="sub">({d.weight}%)</span></b>
+                  {ed ? <form action={removeDept}><input type="hidden" name="id" value={id} /><input type="hidden" name="dept" value={d.key} /><ConfirmButton message="إزالة القسم من الطلبية؟">✕</ConfirmButton></form> : null}</div>
+                <DeptProgress orderId={id} dept={d.key} value={Number(o.depts[d.key])} editable={canEdit(me, "prod") || ed} />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="grid g21">
@@ -91,6 +112,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     <label className="fld">رمز الطلبية<input className="inp" name="code" defaultValue={o.code ?? ""} dir="ltr" /></label>
                     <label className="fld">تاريخ الطلبية<input className="inp" type="date" name="order_date" defaultValue={o.order_date} /></label>
                     <label className="fld">الزبون<select className="sel" name="customer_id" defaultValue={o.customer_id ?? ""}><Opts empty="—" list={lk.customers.map((c) => [c.id, c.name])} /></select></label>
+                    <label className="fld">نوع الطلبية<select className="sel" name="type" defaultValue={o.type}><Opts list={TYPES.map((t) => [t.key, t.label])} /></select></label>
+                    <label className="fld">الأولوية<select className="sel" name="priority" defaultValue={o.priority}><Opts list={Object.entries(PRIORITY).map(([k, v]) => [k, v.label])} /></select></label>
                     <label className="fld">المنطقة<select className="sel" name="region" defaultValue={o.region}><option value="w">الضفة الغربية</option><option value="i">الداخل</option></select></label>
                     <label className="fld full">البيان<input className="inp" name="statement" defaultValue={o.statement ?? ""} /></label>
                     <label className="fld full">الطلبية (التفاصيل)<textarea name="details" defaultValue={o.details ?? ""} /></label>

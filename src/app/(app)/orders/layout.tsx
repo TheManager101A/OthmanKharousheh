@@ -5,6 +5,7 @@ export default async function OrdersLayout({ children }: { children: React.React
   const me = await requireModule("orders");
   const tabs = [
     { href: "/orders", label: "سجل الطلبيات (إكسل)", exact: true },
+    { href: "/orders/types", label: "حسب نوع الطلبية" },
     { href: "/orders/board", label: "لوحة المراحل" },
     { href: "/orders/fabric", label: "متابعة القماش" },
     { href: "/orders/workshops", label: "الورش (مهدي / أبو ناصر)" },

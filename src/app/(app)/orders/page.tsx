@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { FlagCell, UrgentCell, WorkshopCell } from "@/components/order-cells";
-import { Empty, Money, Opts, PageHead, StageTag } from "@/components/ui";
+import { FlagCell, UrgentCell } from "@/components/order-cells";
+import { Empty, Money, Opts, PageHead, PrioTag, StageTag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
 import { lookups, type OrderRow } from "@/lib/data";
 import { dshow } from "@/lib/format";
-import { FLAG_COLS, STAGES } from "@/lib/meta";
+import { FLAG_COLS, STAGES, TYPES, typeLabel } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 
 type SP = Promise<Record<string, string | undefined>>;
@@ -17,7 +17,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
   let q = sb.from("kh_orders_v").select("*").order("no", { ascending: false }).limit(600);
   if (sp.stage) q = q.eq("stage", sp.stage);
   else if (sp.all !== "1") q = q.not("stage", "in", "(sold,cancelled)");
-  if (sp.ws) q = q.eq("workshop_id", sp.ws);
+  if (sp.type) q = q.eq("type", sp.type);
   if (sp.urgent === "1") q = q.eq("urgent", true);
   if (sp.late === "1") q = q.eq("late", true);
   if (sp.from) q = q.gte("order_date", sp.from);
@@ -45,7 +45,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
         <div className="fl">
           <input className="inp" style={{ flex: "1 1 200px" }} name="q" defaultValue={sp.q} placeholder="بحث: رمز، بيان، زبون، قماش…" />
           <select className="sel" name="stage" defaultValue={sp.stage ?? ""}><Opts empty="المرحلة: الكل (النشطة)" list={STAGES.map((s) => [s.key, s.label])} /></select>
-          <select className="sel" name="ws" defaultValue={sp.ws ?? ""}><Opts empty="الورشة: الكل" list={ws.map((w) => [w.id, w.name])} /></select>
+          <select className="sel" name="type" defaultValue={sp.type ?? ""}><Opts empty="النوع: الكل" list={TYPES.map((t) => [t.key, t.label])} /></select>
           <label className="fld" style={{ flexDirection: "row", alignItems: "center" }}>من<input className="inp" type="date" name="from" defaultValue={sp.from} /></label>
           <label className="fld" style={{ flexDirection: "row", alignItems: "center" }}>إلى<input className="inp" type="date" name="to" defaultValue={sp.to} /></label>
           <label className="chk"><input type="checkbox" name="urgent" value="1" defaultChecked={sp.urgent === "1"} /> مستعجلة</label>
@@ -65,8 +65,8 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                 <th>رقم</th><th>تاريخ الطلبية</th><th>البيان</th>
                 <th>جاهزة الخشب</th><th>جاهزة القماش</th><th>جاهزة التصنيع</th><th>مستعجلة</th>
                 <th>الطلبية</th><th>رمز الطلبية</th><th>مطلوب قماش</th><th>اسم القماش</th><th>اسم المورد</th><th>تاريخ طلب القماش</th><th>استلام القماش</th>
-                <th>الورشة</th><th>استلم قماشها؟</th><th>قماش مرتجع</th><th>تحميل الطلبية</th><th>بيع الطلبية</th>
-                <th>سعر البيع</th><th>تاريخ التحميل</th><th>تاريخ البيع</th><th>اسم العميل</th><th>موعد التسليم</th><th>المرحلة</th><th>المتبقي</th>
+                <th>طلبية لمهدي</th><th>طلبية لأبو ناصر</th><th>استلم قماشها؟</th><th>قماش مرتجع</th><th>تحميل الطلبية</th><th>بيع الطلبية</th>
+                <th>سعر البيع</th><th>تاريخ التحميل</th><th>تاريخ البيع</th><th>اسم العميل</th><th>موعد التسليم</th><th>النوع</th><th>الأولوية</th><th>التقدم</th><th>المرحلة</th><th>المتبقي</th>
               </tr></thead>
               <tbody>
                 {rows.map((r) => (
@@ -83,7 +83,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                     <td>{r.supplier_name ?? "—"}</td>
                     <td className="num">{dshow(r.fabric_order_date)}</td>
                     <td>{flag(r, "fabric_received")}</td>
-                    <td><WorkshopCell id={r.id} value={r.workshop_id} workshops={ws} editable={ed} /></td>
+                    <td>{flag(r, "for_mahdi")}</td><td>{flag(r, "for_abu_nasser")}</td>
                     <td>{flag(r, "fabric_got")}</td><td>{flag(r, "fabric_returned")}</td>
                     <td>{flag(r, "loaded")}</td><td>{flag(r, "sold")}</td>
                     <td><Money v={r.sale_price} /></td>
@@ -91,6 +91,9 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                     <td className="num">{dshow(r.sale_date)}</td>
                     <td>{r.cust_name ?? "—"}</td>
                     <td className={`num${r.late ? " late" : ""}`}>{dshow(r.due_date)}{r.late ? " ⚠" : ""}</td>
+                    <td>{typeLabel(r.type)}</td>
+                    <td><PrioTag p={r.priority} /></td>
+                    <td className="num">{r.progress}%</td>
                     <td><StageTag stage={r.stage} /></td>
                     <td><Money v={r.remaining} className={r.remaining > 0 ? "late" : ""} /></td>
                   </tr>
@@ -99,10 +102,10 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
               <tfoot>
                 <tr style={{ background: "#f7f1e6", fontWeight: 700 }}>
                   <td>Total</td><td colSpan={4}></td>
-                  <td>{yes("mfg_ready")} جاهزة</td><td colSpan={11}></td>
+                  <td>{yes("mfg_ready")} جاهزة</td><td colSpan={12}></td>
                   <td>{yes("loaded")} محمّلة</td><td>{yes("sold")} مباعة</td>
                   <td><Money v={rows.reduce((a, r) => a + Number(r.sale_price), 0)} /></td>
-                  <td colSpan={2}></td><td>{new Set(rows.map((r) => r.cust_name).filter(Boolean)).size} عميل</td><td colSpan={2}></td>
+                  <td colSpan={2}></td><td>{new Set(rows.map((r) => r.cust_name).filter(Boolean)).size} عميل</td><td colSpan={5}></td>
                   <td><Money v={rows.reduce((a, r) => a + Number(r.remaining), 0)} /></td>
                 </tr>
               </tfoot>

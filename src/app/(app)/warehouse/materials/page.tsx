@@ -4,7 +4,7 @@ import { canEdit, requireModule } from "@/lib/auth";
 import { lookups } from "@/lib/data";
 import { dtshow } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
-import { addMaterial, moveStock } from "../actions";
+import { addMaterial, moveStock, requestPurchase } from "../actions";
 
 export default async function Materials({ searchParams }: { searchParams: Promise<{ low?: string }> }) {
   const me = await requireModule("inv");
@@ -38,7 +38,7 @@ export default async function Materials({ searchParams }: { searchParams: Promis
               return (
                 <tr key={x.id}>
                   <td><b>{x.name}</b></td><td className="num"><b>{q}</b> {x.unit}</td><td className="num">{mi}</td>
-                  <td>{q < mi ? <Tag tone="er">نقص</Tag> : q < mi * 1.3 ? <Tag tone="wn">قارب</Tag> : <Tag tone="ok">كافٍ</Tag>}</td>
+                  <td>{q < mi ? <span className="acts"><Tag tone="er">نقص</Tag>{ed ? <form action={requestPurchase}><input type="hidden" name="id" value={x.id} /><button className="btn sm gold">اطلب</button></form> : null}</span> : q < mi * 1.3 ? <Tag tone="wn">قارب</Tag> : <Tag tone="ok">كافٍ</Tag>}</td>
                   <td><Money v={x.cost} /></td><td>{(x.kh_suppliers as { name: string } | null)?.name ?? "—"}</td><td>{(x.kh_warehouses as { name: string } | null)?.name ?? "—"}</td>
                   {ed ? <td>
                     <ActionForm action={moveStock} resetOnOk style={{ gap: 4 }}>

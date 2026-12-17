@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { canEdit, getMe, guard } from "@/lib/auth";
-import { FAB_VALUES, FLAG_COLS, YN_VALUES } from "@/lib/meta";
+import { DEPTS, FAB_VALUES, FLAG_COLS, YN_VALUES } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 import type { FS } from "@/components/forms";
 
@@ -11,6 +11,16 @@ const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const num = (fd: FormData, k: string) => Number(str(fd, k) || 0);
 const orNull = (v: string) => (v === "" ? null : v);
 const fail = (m?: string): FS => ({ error: m ?? "ما قدرت أنفّذ العملية، جرّب مرة ثانية" });
+
+/** Initial values of the Excel tri-state columns, as entered in the new-order form. */
+function flagValues(fd: FormData) {
+  const out: Record<string, string> = {};
+  for (const c of FLAG_COLS) {
+    const v = String(fd.get(c.key) ?? "");
+    if (v && ((c.kind === "yn" ? YN_VALUES : FAB_VALUES) as string[]).includes(v)) out[c.key] = v;
+  }
+  return out;
+}
 
 function refresh(id?: string) {
   revalidatePath("/orders", "layout");
@@ -36,7 +46,7 @@ export async function setFlag(id: string, field: string, value: string): Promise
   return { ok: "تم" };
 }
 
-const EDITABLE = new Set(["workshop_id", "urgent", "sale_price", "due_date", "fabric_name", "fabric_supplier_id", "fabric_order_date", "load_date", "sale_date", "cancelled"]);
+const EDITABLE = new Set(["type", "priority", "workshop_id", "urgent", "sale_price", "due_date", "fabric_name", "fabric_supplier_id", "fabric_order_date", "load_date", "sale_date", "cancelled"]);
 export async function setField(id: string, field: string, value: string): Promise<FS> {
   await guard("orders", "e");
   if (!EDITABLE.has(field)) return fail();
@@ -55,8 +65,10 @@ async function resolveCustomer(fd: FormData): Promise<{ id: string | null; name:
   const sb = await db();
   const existing = str(fd, "customer_id");
   if (existing) return { id: existing, name: null };
-  const name = str(fd, "new_customer");
-  if (!name) return { id: null, name: null, error: "اختر زبوناً أو اكتب اسم زبون جديد" };
+  const name = str(fd, "customer_name") || str(fd, "new_customer");
+  if (!name) return { id: null, name: null, error: "اكتب اسم العميل" };
+  const { data: found } = await sb.from("kh_customers").select("id").eq("name", name).limit(1).maybeSingle();
+  if (found) return { id: found.id, name };
   const { data, error } = await sb.from("kh_customers").insert({
     name, phone: orNull(str(fd, "new_phone")), city: orNull(str(fd, "new_city")), region: str(fd, "region") === "i" ? "i" : "w",
   }).select("id").single();
@@ -74,7 +86,7 @@ function readLines(fd: FormData): Line[] {
 export async function createOrder(_p: FS, fd: FormData): Promise<FS> {
   const me = await guard("orders", "e");
   const lines = readLines(fd);
-  if (!lines.length && !str(fd, "statement")) return fail("اكتب البيان أو أضف بنداً واحداً على الأقل");
+  if (!str(fd, "statement") && !lines.length) return fail("اكتب البيان");
   const cust = await resolveCustomer(fd);
   if (cust.error) return fail(cust.error);
   const sb = await db();
@@ -98,11 +110,18 @@ export async function createOrder(_p: FS, fd: FormData): Promise<FS> {
     due_date: orNull(str(fd, "due_date")),
     warehouse_id: orNull(str(fd, "warehouse_id")),
     notes: orNull(str(fd, "notes")),
+    type: str(fd, "type") || "cust",
+    priority: str(fd, "priority") || "n",
+    ...flagValues(fd),
+    load_date: orNull(str(fd, "load_date")),
+    sale_date: orNull(str(fd, "sale_date")),
     created_by: me.id,
   }).select("id, no, code").single();
   if (error || !o) return fail(error?.message?.includes("kh_orders_code_key") ? "رمز الطلبية مستخدم لطلبية ثانية" : undefined);
   if (!o.code) await sb.from("kh_orders").update({ code: `KH-${String(o.no).padStart(4, "0")}` }).eq("id", o.id);
   if (lines.length) await sb.from("kh_order_items").insert(lines.map((l, i) => ({ order_id: o.id, ...l, sort: i })));
+  const depts = fd.getAll("dept").map(String).filter((d) => DEPTS.some((x) => x.key === d));
+  if (depts.length) await sb.from("kh_order_depts").insert(depts.map((d) => ({ order_id: o.id, dept: d, progress: 0 })));
   const dep = num(fd, "deposit");
   if (dep > 0) {
     await sb.from("kh_payments").insert({
@@ -136,6 +155,8 @@ export async function updateOrder(_p: FS, fd: FormData): Promise<FS> {
     sale_date: orNull(str(fd, "sale_date")),
     warehouse_id: orNull(str(fd, "warehouse_id")),
     notes: orNull(str(fd, "notes")),
+    type: str(fd, "type") || "cust",
+    priority: str(fd, "priority") || "n",
   }).eq("id", id);
   if (error) return fail(error.message.includes("kh_orders_code_key") ? "رمز الطلبية مستخدم لطلبية ثانية" : undefined);
   refresh(id);
@@ -221,4 +242,111 @@ export async function receiveInWarehouse(fd: FormData) {
   const sb = await db();
   await sb.from("kh_orders").update({ wh_received_at: new Date().toISOString(), warehouse_id: orNull(str(fd, "warehouse_id")) }).eq("id", str(fd, "id"));
   refresh(str(fd, "id"));
+}
+
+/* ---------- order-centre actions (dashboard): stage, departments, priority, postpone, note ---------- */
+
+/** Moving an order to a stage sets the Excel columns that define that stage. */
+const STAGE_FLAGS: Record<string, Record<string, string | boolean>> = {
+  new: { wood_ready: "none", fabric_ready: "none", mfg_ready: "none", loaded: "none", sold: "none", cancelled: false },
+  fabric_wait: { fabric_needed: "yes", fabric_received: "no", mfg_ready: "none", loaded: "none", sold: "none", cancelled: false },
+  production: { mfg_ready: "none", loaded: "none", sold: "none", cancelled: false },
+  ready: { mfg_ready: "yes", loaded: "none", sold: "none", cancelled: false },
+  loaded: { mfg_ready: "yes", loaded: "yes", sold: "none", cancelled: false },
+  sold: { mfg_ready: "yes", loaded: "yes", sold: "yes", cancelled: false },
+  cancelled: { cancelled: true },
+};
+
+export async function moveStage(ids: string[], stage: string): Promise<FS> {
+  await guard("orders", "e");
+  const flags = STAGE_FLAGS[stage];
+  if (!flags || !ids.length) return fail();
+  const sb = await db();
+  for (const id of ids) {
+    const upd: Record<string, string | boolean> = { ...flags };
+    if (["production", "ready", "loaded", "sold"].includes(stage)) {
+      const { data } = await sb.from("kh_orders").select("fabric_needed, fabric_received").eq("id", id).maybeSingle();
+      if (data && !["yes", "exist"].includes(data.fabric_received)) upd.fabric_received = data.fabric_needed === "none" || data.fabric_needed === "no" ? "exist" : "yes";
+    }
+    if (stage === "ready" || stage === "loaded" || stage === "sold") {
+      await sb.from("kh_order_depts").update({ progress: 100 }).eq("order_id", id);
+    }
+    const { error } = await sb.from("kh_orders").update(upd).eq("id", id);
+    if (error) return fail();
+  }
+  refresh();
+  return { ok: `تم نقل ${ids.length} طلبية` };
+}
+
+export async function assignDepts(ids: string[], depts: string[]): Promise<FS> {
+  await guard("orders", "e");
+  const ok = depts.filter((d) => DEPTS.some((x) => x.key === d));
+  if (!ids.length || !ok.length) return fail("اختر قسماً واحداً على الأقل");
+  const me = await getMe();
+  const sb = await db();
+  const rows = ids.flatMap((id) => ok.map((d) => ({ order_id: id, dept: d, progress: 0 })));
+  const { error } = await sb.from("kh_order_depts").upsert(rows, { onConflict: "order_id,dept", ignoreDuplicates: true });
+  if (error) return fail();
+  await sb.from("kh_order_log").insert(ids.map((id) => ({ order_id: id, staff_name: me?.name, text: "وُزّعت على: " + ok.map((d) => DEPTS.find((x) => x.key === d)!.label).join("، ") })));
+  refresh();
+  return { ok: "تم التوزيع على الأقسام" };
+}
+
+export async function bulkUpdate(ids: string[], field: "priority" | "due_date", value: string): Promise<FS> {
+  await guard("orders", "e");
+  if (!ids.length || !value) return fail();
+  if (field === "priority" && !["n", "h", "u"].includes(value)) return fail();
+  const sb = await db();
+  const { error } = await sb.from("kh_orders").update({ [field]: value }).in("id", ids);
+  if (error) return fail();
+  refresh();
+  return { ok: "تم الحفظ" };
+}
+
+export async function bulkNote(ids: string[], text: string): Promise<FS> {
+  const me = await guard("orders", "e");
+  if (!ids.length || !text.trim()) return fail("اكتب الملاحظة");
+  const sb = await db();
+  const { error } = await sb.from("kh_order_log").insert(ids.map((id) => ({ order_id: id, staff_name: me.name, text: text.trim() })));
+  if (error) return fail();
+  refresh();
+  return { ok: "أُضيفت الملاحظة" };
+}
+
+/** Department progress (production supervisors). Completing departments flips the Excel ready columns. */
+export async function setDept(orderId: string, dept: string, progress: number): Promise<FS> {
+  const me = await getMe();
+  if (!me || !(canEdit(me, "prod") || canEdit(me, "orders"))) return fail("لا تملك صلاحية");
+  const sb = await db();
+  const { error } = await sb.rpc("kh_set_dept", { p_order: orderId, p_dept: dept, p_progress: Math.round(progress) });
+  if (error) return fail();
+  revalidatePath("/production", "layout");
+  refresh(orderId);
+  return { ok: "تم" };
+}
+
+export async function removeDept(fd: FormData) {
+  await guard("orders", "e");
+  const sb = await db();
+  await sb.from("kh_order_depts").delete().eq("order_id", str(fd, "id")).eq("dept", str(fd, "dept"));
+  refresh(str(fd, "id"));
+}
+
+export async function addDept(fd: FormData) {
+  await guard("orders", "e");
+  const d = str(fd, "dept");
+  if (!DEPTS.some((x) => x.key === d)) return;
+  const sb = await db();
+  await sb.from("kh_order_depts").upsert({ order_id: str(fd, "id"), dept: d, progress: 0 }, { onConflict: "order_id,dept", ignoreDuplicates: true });
+  refresh(str(fd, "id"));
+}
+
+/** Manager decisions: approve / reject a request (discount, purchase, leave). */
+export async function decide(id: string, ok: boolean): Promise<FS> {
+  await guard("dash", "m");
+  const sb = await db();
+  const { error } = await sb.rpc("kh_decide", { p_id: id, p_ok: ok });
+  if (error) return fail();
+  revalidatePath("/", "layout");
+  return { ok: ok ? "تم الاعتماد" : "تم الرفض" };
 }

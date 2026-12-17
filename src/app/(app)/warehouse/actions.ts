@@ -49,3 +49,15 @@ export async function updateMaterial(_p: FS, fd: FormData): Promise<FS> {
   revalidatePath("/warehouse", "layout");
   return { ok: "تم" };
 }
+
+/** Store-keeper asks the manager to approve a purchase (appears under «قرارات بانتظارك»). */
+export async function requestPurchase(fd: FormData) {
+  const me = await guard("inv", "e");
+  const sb = await db();
+  const { data: m } = await sb.from("kh_materials").select("id, name, unit, qty, min_qty, cost").eq("id", str(fd, "id")).maybeSingle();
+  if (!m) return;
+  const q = Math.max(1, Number(m.min_qty) * 2 - Number(m.qty));
+  await sb.from("kh_decisions").insert({ kind: "buy", title: `شراء ${m.name} ${q} ${m.unit} (${Math.round(q * Number(m.cost)).toLocaleString("en-US")} ₪)`, requested_by: me.name, material_id: m.id, qty: q });
+  revalidatePath("/warehouse", "layout");
+  revalidatePath("/dash");
+}

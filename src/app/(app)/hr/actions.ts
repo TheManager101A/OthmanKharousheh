@@ -71,3 +71,25 @@ export async function unapprovePayroll(fd: FormData) {
   revalidatePath("/hr", "layout");
   revalidatePath("/finance", "layout");
 }
+
+export async function requestLeave(_p: FS, fd: FormData): Promise<FS> {
+  const me = await guard("hr", "e");
+  const emp = str(fd, "employee_id"), from = str(fd, "from_day"), days = Math.round(num(fd, "days"));
+  if (!emp || !from || !(days > 0)) return { error: "اختر الموظف والتاريخ وعدد الأيام" };
+  const sb = await db();
+  const { data: l, error } = await sb.from("kh_leaves").insert({ employee_id: emp, from_day: from, days, type: str(fd, "type") || "سنوية" }).select("id").single();
+  if (error || !l) return { error: "ما قدرت أسجّل الطلب" };
+  const { data: e } = await sb.from("kh_employees").select("name").eq("id", emp).maybeSingle();
+  await sb.from("kh_decisions").insert({ kind: "leave", title: `طلب إجازة ${str(fd, "type") || "سنوية"} — ${e?.name ?? ""} (${days} أيام من ${from})`, requested_by: me.name, leave_id: l.id });
+  revalidatePath("/hr", "layout");
+  revalidatePath("/dash");
+  return { ok: "سُجّل طلب الإجازة وأُرسل للاعتماد" };
+}
+
+export async function decideLeave(fd: FormData) {
+  await guard("hr", "m");
+  const sb = await db();
+  await sb.rpc("kh_decide_leave", { p_leave: str(fd, "id"), p_ok: str(fd, "ok") === "1" });
+  revalidatePath("/hr", "layout");
+  revalidatePath("/dash");
+}

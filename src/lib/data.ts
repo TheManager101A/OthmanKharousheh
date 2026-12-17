@@ -11,6 +11,7 @@ export type OrderRow = {
   cust_name: string | null; cust_phone: string | null; cust_city: string | null; cust_address: string | null;
   workshop_name: string | null; supplier_name: string | null; warehouse_name: string | null;
   paid: number; remaining: number; stage: string; late: boolean;
+  type: string; priority: string; for_mahdi: string; for_abu_nasser: string; discount_pct: number; progress: number; depts: Record<string, number>;
 };
 
 export async function lookups() {

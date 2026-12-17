@@ -2,7 +2,7 @@
 
 export type Role = "gm" | "factory" | "accountant" | "sales" | "warehouse" | "support" | "driver" | "hr";
 export type Level = "n" | "v" | "e" | "m";
-export type Module = "dash" | "orders" | "customers" | "support" | "inv" | "deliv" | "fin" | "hr" | "settings";
+export type Module = "dash" | "orders" | "prod" | "customers" | "support" | "inv" | "deliv" | "pos" | "fin" | "hr" | "settings";
 
 export const ROLES: { key: Role; label: string }[] = [
   { key: "gm", label: "المدير العام" },
@@ -19,10 +19,12 @@ export const roleLabel = (r: string) => ROLES.find((x) => x.key === r)?.label ??
 export const MODULES: { key: Module; label: string; href: string; icon: string }[] = [
   { key: "dash", label: "لوحة القيادة", href: "/dash", icon: "M3 3h8v8H3zM13 3h8v5h-8zM13 11h8v10h-8zM3 13h8v8H3z" },
   { key: "orders", label: "الطلبيات", href: "/orders", icon: "M9 4h6l1 2h3v14H5V6h3zM9 12h6M9 16h4" },
+  { key: "prod", label: "الإنتاج ونقاط العمل", href: "/production", icon: "M3 21V9l6 4V9l6 4V5h6v16zM7 17h2M13 17h2" },
   { key: "customers", label: "الزبائن", href: "/customers", icon: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 8a3 3 0 010 6M21 20c0-2-1-4-3-4.5" },
   { key: "support", label: "الدعم الفني", href: "/support", icon: "M4 13a8 8 0 0116 0v4a2 2 0 01-2 2h-2v-6h4M4 13v4a2 2 0 002 2h2v-6H4" },
   { key: "inv", label: "المخازن", href: "/warehouse", icon: "M3 10l9-6 9 6v10H3zM9 20v-6h6v6" },
   { key: "deliv", label: "التوصيل", href: "/delivery", icon: "M2 6h12v10H2zM14 10h4l4 3v3h-8zM6 19a2 2 0 100-4 2 2 0 000 4zM18 19a2 2 0 100-4 2 2 0 000 4z" },
+  { key: "pos", label: "المبيعات ونقطة البيع", href: "/pos", icon: "M3 4h2l2 12h11l2-8H6M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z" },
   { key: "fin", label: "المالية والمحاسبة", href: "/finance", icon: "M4 20V10M10 20V4M16 20v-8M22 20H2" },
   { key: "hr", label: "الموظفون والرواتب", href: "/hr", icon: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 21v-1a6 6 0 0112 0v1M20 8v6M23 11h-6" },
   { key: "settings", label: "الإعدادات والصلاحيات", href: "/settings", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z" },
@@ -44,6 +46,8 @@ export const FLAG_COLS: { key: string; label: string; kind: "yn" | "fab" }[] = [
   { key: "mfg_ready", label: "جاهزة التصنيع", kind: "yn" },
   { key: "fabric_needed", label: "مطلوب قماش", kind: "fab" },
   { key: "fabric_received", label: "استلام القماش", kind: "fab" },
+  { key: "for_mahdi", label: "طلبية لمهدي", kind: "fab" },
+  { key: "for_abu_nasser", label: "طلبية لأبو ناصر", kind: "fab" },
   { key: "fabric_got", label: "استلم قماشها؟", kind: "fab" },
   { key: "fabric_returned", label: "قماش مرتجع", kind: "fab" },
   { key: "loaded", label: "تحميل الطلبية", kind: "yn" },
@@ -109,3 +113,25 @@ export const ATT_STATUS: Record<string, { label: string; tone: string }> = {
   v: { label: "إجازة", tone: "pu" },
 };
 export const WORKSHOP_KINDS: Record<string, string> = { upholstery: "تنجيد", carpentry: "نجارة", paint: "دهان", other: "أخرى" };
+
+export const TYPES: { key: string; label: string }[] = [
+  { key: "bed", label: "غرف النوم" }, { key: "sofa", label: "الصالونات والركنات" }, { key: "dining", label: "السفرة والكراسي" },
+  { key: "office", label: "المكاتب والمشاريع" }, { key: "curt", label: "الستائر والمفروشات" }, { key: "cust", label: "أخرى / مخصصة" },
+];
+export const typeLabel = (k: string) => TYPES.find((t) => t.key === k)?.label ?? k;
+
+/** Factory departments and their weight in an order's overall progress (from the design file). */
+export const DEPTS: { key: string; label: string; weight: number }[] = [
+  { key: "carp", label: "النجارة", weight: 30 }, { key: "uph", label: "التنجيد", weight: 25 }, { key: "fin", label: "الدهان والتشطيب", weight: 15 },
+  { key: "sew", label: "الخياطة", weight: 10 }, { key: "met", label: "الحدادة", weight: 5 }, { key: "qc", label: "الفحص والتغليف", weight: 15 },
+];
+export const deptLabel = (k: string) => DEPTS.find((d) => d.key === k)?.label ?? k;
+export const DEPT_STEPS: Record<string, string[]> = {
+  carp: ["قص الأخشاب وتجهيز القطع", "التجميع والتثبيت", "الصنفرة والتجهيز للدهان"],
+  uph: ["تركيب الإسفنج", "شد القماش والتنجيد", "التشطيب والحواف"],
+  fin: ["تحضير السطح", "طبقات الدهان", "التلميع والتجفيف"],
+  sew: ["القص حسب القياس", "الخياطة", "الكي والتعليق"],
+  met: ["قص وتشكيل الحديد", "لحام", "دهان فرن"],
+  qc: ["فحص الجودة", "تغليف وحماية", "وسم الطلبية وتجهيزها للتوصيل"],
+};
+export const LEAVE_TYPES = ["سنوية", "مرضية", "طارئة", "بدون راتب"];

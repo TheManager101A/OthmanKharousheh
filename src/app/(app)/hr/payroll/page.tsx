@@ -40,7 +40,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
               <thead><tr><th>الموظف</th><th>الأساسي</th><th>البدلات</th><th>إضافي</th><th>خصم تأخير</th><th>خصم غياب</th><th>الصافي</th><th>الحالة</th></tr></thead>
               <tbody>{rows.map(({ e, p, a }) => (
                 <tr key={e.id}>
-                  <td>{ap && !a ? <input type="checkbox" name="emp" value={e.id} defaultChecked className="noprint" style={{ marginInlineEnd: 6 }} /> : null}<b>{e.name}</b><div className="sub">{e.job ?? ""}</div></td>
+                  <td>{ap && !a ? <input type="checkbox" name="emp" value={e.id} defaultChecked className="noprint" style={{ marginInlineEnd: 6 }} /> : null}<a href={`/hr/payroll/${e.id}?m=${r.month}`} style={{ fontWeight: 700, color: "var(--br)" }}>{e.name}</a><div className="sub">{e.job ?? ""} · تقويم وكشف ←</div></td>
                   <td><Money v={p.base} /></td><td><Money v={p.allow} /></td>
                   <td><Money v={p.otPay} /> <span className="sub">({p.ot} س)</span></td>
                   <td style={{ color: "var(--er)" }}><Money v={p.latePay} /> <span className="sub">({p.late} د)</span></td>
