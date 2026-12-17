@@ -201,3 +201,9 @@ details.box summary { cursor: pointer; font-weight: 700; }
 .info dt { font-size: 12.5px; color: var(--mu); margin-bottom: 3px; }
 .info dd { margin: 0; font-weight: 600; }
 tr.clk:hover td { background: var(--brs); }
+.fh { font-size: 14px; color: var(--br); border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-top: 4px; }
+.fld.chk span { display: flex; gap: 8px; align-items: center; font-weight: 600; color: var(--tx); }
+.daycell { font-size: 12px; color: var(--mu); }
+tr.off td { background: #f7f2ea; color: var(--mu); }
+tr.abs td { background: var(--erb); }
+tr.lv td { background: var(--pub); }

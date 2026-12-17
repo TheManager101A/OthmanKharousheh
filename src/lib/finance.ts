@@ -8,7 +8,7 @@ export async function periodFigures({ from, to }: Period) {
   const [sales, pays, exps, purch, payroll] = await Promise.all([
     sb.from("kh_orders").select("sale_price, region").eq("sold", "yes").eq("cancelled", false).gte("sale_date", from).lte("sale_date", to),
     sb.from("kh_payments").select("amount, method, cheque_status").gte("paid_on", from).lte("paid_on", to),
-    sb.from("kh_expenses").select("amount, category").gte("spent_on", from).lte("spent_on", to),
+    sb.from("kh_expenses").select("amount, category, payroll_month").gte("spent_on", from).lte("spent_on", to),
     sb.from("kh_purchases").select("amount, paid, kind").gte("bought_on", from).lte("bought_on", to),
     sb.from("kh_payroll").select("net, month").gte("month", from.slice(0, 7)).lte("month", to.slice(0, 7)),
   ]);
@@ -18,7 +18,7 @@ export async function periodFigures({ from, to }: Period) {
   const byMethod: Record<string, number> = {};
   validPays.forEach((p) => { byMethod[p.method] = (byMethod[p.method] ?? 0) + Number(p.amount); });
   const expByCat: Record<string, number> = {};
-  (exps.data ?? []).forEach((e) => { expByCat[e.category] = (expByCat[e.category] ?? 0) + Number(e.amount); });
+  (exps.data ?? []).filter((e) => !e.payroll_month).forEach((e) => { expByCat[e.category] = (expByCat[e.category] ?? 0) + Number(e.amount); });
   const purByKind: Record<string, number> = {};
   (purch.data ?? []).forEach((p) => { purByKind[p.kind] = (purByKind[p.kind] ?? 0) + Number(p.amount); });
   const expenses = Object.values(expByCat).reduce((a, b) => a + b, 0);
