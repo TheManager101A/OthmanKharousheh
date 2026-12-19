@@ -333,3 +333,5 @@ table.perm td { vertical-align: middle; }
   .side:hover::after, .side:focus-within::after { opacity: 0; pointer-events: none; transition-delay: 0s; }
 }
 @media print { .app { padding: 0 !important; } }
+.acc-tree tr.grp td, table tr.grp td { background: var(--side); }
+tbody.jgroup { border-bottom: 2px solid var(--bd); }

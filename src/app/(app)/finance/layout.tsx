@@ -6,12 +6,15 @@ export default async function FinanceLayout({ children }: { children: React.Reac
   return (
     <>
       <ModuleTop title="المالية والمحاسبة" tabs={[
+        { href: "/finance/vouchers", label: "السندات والقيود" },
         { href: "/finance/invoices", label: "الفواتير" },
         { href: "/finance/payments", label: "المقبوضات" },
         { href: "/finance/cheques", label: "محفظة الشيكات" },
         { href: "/finance/expenses", label: "المصروفات" },
         { href: "/finance/purchases", label: "المشتريات" },
         { href: "/finance/suppliers", label: "الموردون" },
+        { href: "/finance/accounts", label: "دليل الحسابات" },
+        { href: "/finance/ledger", label: "التقارير المحاسبية" },
         { href: "/finance/report", label: "الجرد المالي" },
       ]} />
       <div className="page">{children}</div>
