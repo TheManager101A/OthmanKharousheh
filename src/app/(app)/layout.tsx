@@ -35,7 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="mtop noprint"><label htmlFor="menu-tg">☰</label><b>مفروشات عثمان خروشة</b><span className="sub">{roleLabel(me.role)}</span></div>
       <div className="app">
         <aside className="side noprint">
-          <Link href="/" className="brand"><div className="logo">خ</div><div><b>عثمان خروشة</b><small>للمفروشات والأثاث الفاخر</small></div></Link>
+          <Link href="/" className="brand"><img src="/logo.png" alt="شعار خروشة" className="logo-img" /><div><b>عثمان خروشة</b><small>للمفروشات والأثاث الفاخر</small></div></Link>
           <SideNav items={items} />
           <div className="me">
             <span>مسجّل الدخول</span>

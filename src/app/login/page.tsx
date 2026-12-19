@@ -14,9 +14,10 @@ export default async function LoginPage() {
   return (
     <main className="lg">
       <div className="lg-deco" aria-hidden="true"><span /><span /><span /></div>
+      <div className="lg-mark" aria-hidden="true" />
       <div className="lg-wrap">
         <section className="lg-side">
-          <div className="lg-logo">خ</div>
+          <img src="/logo.png" alt="شعار مفروشات خروشة" className="lg-logo-img" />
           <div className="lg-name"><b>مفروشات عثمان خروشة</b><small>للمفروشات والأثاث الفاخر</small></div>
           <h2>كل شغل الشركة<br /><em>بمكان واحد</em></h2>
           <p>من أول ما تنكتب الطلبية، للمنجرة، للمخزن، لباب الزبون.</p>

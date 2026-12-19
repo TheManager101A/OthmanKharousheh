@@ -10,6 +10,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "نظام إدارة — مفروشات عثمان خروشة",
   description: "نظام إدارة الطلبيات والمنجرة والمخازن والمالية لشركة مفروشات عثمان خروشة",
+  metadataBase: new URL("https://othman-kharousheh.vercel.app"),
+  openGraph: { title: "مفروشات عثمان خروشة — نظام الإدارة", description: "نظام إدارة الطلبيات والمنجرة والمخازن والمالية", siteName: "Kharoshah Furniture", locale: "ar", type: "website" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

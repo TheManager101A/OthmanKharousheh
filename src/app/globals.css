@@ -335,3 +335,9 @@ table.perm td { vertical-align: middle; }
 @media print { .app { padding: 0 !important; } }
 .acc-tree tr.grp td, table tr.grp td { background: var(--side); }
 tbody.jgroup { border-bottom: 2px solid var(--bd); }
+
+/* company logo */
+.lg-mark { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: url(/logo.png) center 55% / min(78vw, 900px) auto no-repeat; opacity: 0.06; filter: grayscale(0.2); }
+.lg-logo-img { width: 120px; height: auto; filter: drop-shadow(0 8px 18px rgba(42, 31, 23, 0.12)); }
+.logo-img { width: 46px; height: 46px; object-fit: contain; border-radius: 50%; background: #fff; border: 1px solid var(--bd); padding: 2px; flex: none; }
+@media (max-width: 900px) { .lg-logo-img { width: 92px; } .lg-mark { background-size: 140vw auto; background-position: center 40%; } }
