@@ -16,7 +16,7 @@ export type OrderInit = {
   id: string; code: string | null; order_date: string; statement: string | null; urgent: boolean;
   wood_ready: string; fabric_ready: string; mfg_ready: string; loaded: string; sold: string;
   load_date: string | null; sale_date: string | null; carpenter_details: string | null; cutter_details: string | null;
-  carpenter_drawing?: string | null; cutter_drawing?: string | null;
+  carpenter_drawing?: string | null; cutter_drawing?: string | null; details?: string | null;
   wood_cost: number; sale_price: number; due_date: string | null; notes: string | null;
   cust_name: string | null; cust_phone: string | null;
   dealer_ref: string | null; end_name: string | null; end_phone: string | null; end_phone2: string | null; end_city: string | null; end_address: string | null; end_location: string | null;
@@ -53,14 +53,11 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
   const [mode, setMode] = useState<"total" | "lines">(init?.price_mode === "lines" ? "lines" : "total");
   const [total, setTotal] = useState(String(init?.sale_price ?? ""));
   const [prices, setPrices] = useState<PriceRow[]>(init?.prices?.length ? init.prices : []);
-  const [wood, setWood] = useState(String(init?.wood_cost ?? ""));
   const [loaded, setLoaded] = useState(init?.loaded ?? "none");
   const [sold, setSold] = useState(init?.sold ?? "none");
   const known = customers.find((c) => c.name === dealer.name.trim());
-  const fabCost = fabrics.reduce((a, f) => a + (Number(f.cost) || 0), 0);
   const linesTotal = prices.reduce((a, p) => a + (Number(p.price) || 0), 0);
   const sale = mode === "lines" ? linesTotal : Number(total) || 0;
-  const profit = sale - (Number(wood) || 0) - fabCost;
   const waiting = fabrics.some((f) => f.fabric_name.trim() && f.available === "no" && !f.received);
 
   const setItem = (i: number, p: Partial<ItemRow>) => setItems(items.map((x, j) => (j === i ? { ...x, ...p } : x)));
@@ -138,6 +135,9 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
             <label className="fld">تاريخ البيع<input className="inp" type="date" name="sale_date" defaultValue={init?.sale_date ?? (sold === "yes" ? todayStr : "")} key={"s" + sold} /></label>
           </div>
         ) : null}
+        <div className="fld">📝 تفاصيل الطلبية كاملة — اكتب كل تفاصيل الطلبية هون، وبعدين فصّلها للنجار والقصيص تحت
+          <RichEditor name="details" initial={init?.details} placeholder="كل اللي طلبه الزبون: القطع، القياسات، الألوان، الخامات، الملاحظات…" />
+        </div>
         <div className="grid g2">
           <div className="fld">🪚 طلبية النجار — كل اللي بهمّ النجار بهالطلبية
             <RichEditor name="carpenter_details" initial={init?.carpenter_details} placeholder="القطع، الأبعاد، نوع الخشب، اللون، الملاحظات…" />
@@ -209,11 +209,6 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
             </div>
           )}
           <div className="rowb" style={{ background: "var(--side)", borderRadius: 10, padding: "8px 12px" }}><b>المجموع (Total)</b><b className="num">{n(sale)} ₪</b></div>
-          <div className="frm">
-            <label className="fld">تكلفة الخشب المتوقعة ₪<input className="inp" type="number" min="0" step="any" name="wood_cost" value={wood} onChange={(e) => setWood(e.target.value)} /></label>
-            <div className="fld">تكلفة القماش (من خانة القماش)<div className="inp num" style={{ display: "flex", alignItems: "center" }}>{n(fabCost)} ₪</div></div>
-          </div>
-          <div className="rowb"><b>الربح المتوقع</b><b className="num" style={{ color: profit < 0 ? "var(--er)" : "var(--ok)" }}>{n(profit)} ₪</b></div>
           {!edit ? (
             <div className="frm">
               <label className="fld">العربون ₪<input className="inp" type="number" min="0" step="any" name="deposit" defaultValue={0} /></label>

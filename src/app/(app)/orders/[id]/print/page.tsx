@@ -71,6 +71,7 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
         </div>
       </div>
 
+      {o.details ? <div style={{ border: "1px solid #E4D9C7", borderRadius: 10, padding: 10, marginBottom: 12 }}><b>{L("تفاصيل الطلبية", "Order details", "פרטי הזמנה")}</b><div className="rich" style={{ marginTop: 6, fontSize: 13 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.details) }} /></div> : null}
       {o.carpenter_details || o.cutter_details || o.carpenter_drawing || o.cutter_drawing ? (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
           <div style={{ border: "1px solid #E4D9C7", borderRadius: 10, padding: 10 }}><b>{L("أعمال النجارة", "Carpentry", "נגרות")}</b><div className="rich" style={{ marginTop: 6, fontSize: 13 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.carpenter_details) || "—" }} />{o.carpenter_drawing ? <img src={o.carpenter_drawing} alt="" className="drawing" style={{ marginTop: 6 }} /> : null}</div>

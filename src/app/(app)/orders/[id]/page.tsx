@@ -121,6 +121,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <Field l="تاريخ التسليم للزبون" v={dshow(o.delivered_at)} cls="num" />
               <Field l="الكفالة حتى" v={dshow(o.warranty_until)} cls="num" />
             </div>
+            {o.details ? (
+              <div style={{ border: "1px solid var(--bd)", borderRadius: 12, padding: 12, background: "#fff" }}>
+                <b>📝 تفاصيل الطلبية كاملة</b>
+                <div className="rich" style={{ marginTop: 8 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.details) }} />
+              </div>
+            ) : null}
             {options.length ? (
               <div className="tw"><table><thead><tr><th>خيارات إضافية مع الطلبية</th><th>المواصفات</th></tr></thead>
                 <tbody>{options.map((x, i) => <tr key={i}><td><b>＋ {x.name}</b></td><td>{x.spec ?? "—"}</td></tr>)}</tbody></table></div>
@@ -182,7 +188,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <h2>تفاصيل السعر</h2>
             {priceLines.map((p, i) => <div key={i} className="rowb"><span>{p.name}</span><Money v={p.price} /></div>)}
             <div className="rowb"><b>{priceLines.length ? "المجموع (Total)" : "سعر بيع الطلبية"}</b><b><Money v={o.sale_price} /></b></div>
-            <div className="rowb"><span className="sub">تكلفة الخشب المتوقعة</span><Money v={o.wood_cost} /></div>
+            {Number(o.wood_cost) ? <div className="rowb"><span className="sub">تكلفة الخشب المتوقعة</span><Money v={o.wood_cost} /></div> : null}
             <div className="rowb"><span className="sub">تكلفة القماش</span><Money v={o.fabric_cost} /></div>
             <div className="rowb"><span>الربح المتوقع</span><b style={{ color: o.expected_profit < 0 ? "var(--er)" : "var(--ok)" }}><Money v={o.expected_profit} /></b></div>
             <hr className="sep" />
