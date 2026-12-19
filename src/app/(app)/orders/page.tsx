@@ -62,7 +62,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
           <div className="tw" style={{ maxHeight: "72vh" }}>
             <table className="xl">
               <thead><tr>
-                <th>رمز الطلبية</th><th>تاريخ الطلبية</th><th>الوسيط</th><th>رمز التاجر</th><th>الزبون</th><th>البيان</th><th>مستعجلة</th>
+                <th>رمز الطلبية</th><th>تاريخ الطلبية</th><th>الوسيط</th><th>رقم الطلبية حسب المصدر</th><th>الزبون</th><th>البيان</th><th>مستعجلة</th>
                 <th>جاهزة الخشب</th><th>جاهزة القماش</th><th>جاهزة التصنيع</th>
                 <th>طلبية النجار</th><th>طلبية القصيص</th>
                 <th>نوع القماش</th><th>مورد القماش</th><th>القماش متوفر؟</th><th>موعد وصول القماش</th><th>استلام القماش</th>

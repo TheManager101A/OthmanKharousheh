@@ -34,7 +34,7 @@ export default async function SupportBoard({ searchParams }: { searchParams: Pro
       <div className="card">
         <form method="get" className="filters">
           {v !== "live" ? <input type="hidden" name="v" value={v} /> : null}
-          <label className="fld" style={{ flex: 1, minWidth: 240 }}>بحث<input className="inp" name="q" defaultValue={sp.q} placeholder="اسم الزبون، رقم هاتفه، رمز الطلبية أو رمز التاجر" autoFocus /></label>
+          <label className="fld" style={{ flex: 1, minWidth: 240 }}>بحث<input className="inp" name="q" defaultValue={sp.q} placeholder="اسم الزبون، رقم هاتفه، رمز الطلبية أو رقم الطلبية حسب المصدر" autoFocus /></label>
           <button className="btn">بحث</button>
           {sp.q ? <Link href={`/support/board${v !== "live" ? `?v=${v}` : ""}`} className="btn">مسح</Link> : null}
         </form>
@@ -43,7 +43,7 @@ export default async function SupportBoard({ searchParams }: { searchParams: Pro
             <thead><tr><th>الطلبية</th><th>الزبون</th><th>البيان</th><th>المرحلة</th><th>مكانها</th><th>موعد التسليم</th><th>الكفالة</th><th></th></tr></thead>
             <tbody>{rows.map((o) => (
               <tr key={o.id}>
-                <td><b className="num">{o.code}</b>{o.dealer_ref ? <div className="sub num">التاجر: {o.dealer_ref}</div> : null}</td>
+                <td><b className="num">{o.code}</b>{o.dealer_ref ? <div className="sub num">رقم المصدر: {o.dealer_ref}</div> : null}</td>
                 <td>{o.end_name ?? "—"}{o.end_phone ? <div className="sub num"><a href={`tel:${o.end_phone}`}>{o.end_phone}</a></div> : null}{o.end_city ? <div className="sub">{o.end_city}</div> : null}</td>
                 <td>{o.statement}</td>
                 <td><StageTag stage={o.stage} />{o.on_hold && o.hold_reason ? <div className="sub">{o.hold_reason}</div> : null}{o.late ? <div><Tag tone="er">متأخرة</Tag></div> : null}</td>

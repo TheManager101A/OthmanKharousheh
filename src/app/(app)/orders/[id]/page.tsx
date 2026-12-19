@@ -47,7 +47,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <div className="ph">
         <div>
           <h1 className="num" style={{ textAlign: "start" }}>{o.code}</h1>
-          <p>{o.statement} · الوسيط: {o.cust_name ?? "—"}{o.dealer_ref ? ` · رمزه عند التاجر: ${o.dealer_ref}` : ""}</p>
+          <p>{o.statement} · الوسيط: {o.cust_name ?? "—"}{o.dealer_ref ? ` · رقم الطلبية حسب المصدر: ${o.dealer_ref}` : ""}</p>
         </div>
         <div className="acts">
           <StageTag stage={o.stage} /><Tag tone={LOCATIONS[o.location]?.tone ?? "mu"}>{LOCATIONS[o.location]?.label}</Tag>{o.urgent ? <Tag tone="er">مستعجلة</Tag> : null}{o.late ? <Tag tone="er">متأخرة ⚠</Tag> : null}
@@ -93,7 +93,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <div className="frm">
                 <Field l="الاسم" v={o.customer_id && canView(me, "customers") ? <Link href={`/customers/${o.customer_id}`} style={{ color: "var(--br)" }}>{o.cust_name}</Link> : o.cust_name} />
                 <Field l="الهاتف" v={o.cust_phone ? <a href={`tel:${o.cust_phone}`} className="num">{o.cust_phone}</a> : "—"} />
-                <Field l="رمز الطلبية عند التاجر" v={o.dealer_ref} cls="num" />
+                <Field l="رقم الطلبية حسب المصدر" v={o.dealer_ref} cls="num" />
               </div>
             </div>
             <div className="card">

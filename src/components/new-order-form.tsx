@@ -88,7 +88,7 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
               <datalist id="kh-custs">{customers.map((c) => <option key={c.id} value={c.name}>{c.phone ?? ""}</option>)}</datalist>
             </label>
             <label className="fld">هاتف الوسيط<input className="inp" name="phone" dir="ltr" value={dealer.phone} onChange={(e) => setDealer({ ...dealer, phone: e.target.value })} /></label>
-            <label className="fld full">رمز الطلبية عند التاجر<input className="inp" name="dealer_ref" dir="ltr" defaultValue={init?.dealer_ref ?? ""} placeholder="رقم الطلبية المأخوذ من التاجر" /></label>
+            <label className="fld full">رقم الطلبية حسب المصدر<input className="inp" name="dealer_ref" dir="ltr" defaultValue={init?.dealer_ref ?? ""} placeholder="رقم الطلبية عند المصدر (التاجر أو المعرض)" /></label>
           </div>
           {!edit && dealer.name.trim() ? <span className="sub">{known ? "✓ وسيط موجود — الطلبية بتنضاف لحسابه" : "وسيط جديد — بيتضاف لقائمة التجار"}</span> : null}
         </div>

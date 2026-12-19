@@ -56,7 +56,7 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
         <div style={box}>
           <b style={{ display: "block", marginBottom: 6 }}>{L("الوسيط والزبون", "Dealer & customer", "סוחר ולקוח")}</b>
           <Row l={L("الوسيط", "Dealer", "סוחר")} v={o.cust_name} />
-          {o.dealer_ref ? <Row l={L("رمز الطلبية عند التاجر", "Dealer ref.", "מס׳ אצל הסוחר")} v={<span className="num">{o.dealer_ref}</span>} /> : null}
+          {o.dealer_ref ? <Row l={L("رقم الطلبية حسب المصدر", "Source order no.", "מס׳ הזמנה במקור")} v={<span className="num">{o.dealer_ref}</span>} /> : null}
           <Row l={L("الزبون", "Customer", "לקוח")} v={o.end_name} />
           <Row l={L("الهاتف", "Phone", "טלפון")} v={<span className="num">{o.end_phone ?? "—"}</span>} />
           <Row l={L("العنوان", "Address", "כתובת")} v={[o.end_city, o.end_address].filter(Boolean).join(" · ") || "—"} />
