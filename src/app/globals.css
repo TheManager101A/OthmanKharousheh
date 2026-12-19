@@ -149,17 +149,28 @@ details.box summary { cursor: pointer; font-weight: 700; }
   .ph h1 { font-size: 21px; }
 }
 
-/* ---------- carpenter / cutter print basket: 8 squares per A4 ---------- */
+/* ---------- carpenter / cutter print sheet: layout follows the number of selected orders, nothing is cut ---------- */
 .print-only { display: none; }
-.sq-page { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, 1fr); gap: 4mm; height: 270mm; break-after: page; }
-.sq { border: 1.5px solid #2a1f17; border-radius: 3mm; padding: 3mm; display: flex; flex-direction: column; gap: 1.5mm; overflow: hidden; font-size: 10.5px; color: #1e1611; }
-.sq-h { display: flex; justify-content: space-between; border-bottom: 1px solid #2a1f17; padding-bottom: 1mm; font-size: 12px; }
-.sq-m { display: flex; justify-content: space-between; gap: 2mm; color: #4a3b2e; }
-.sq-t { font-weight: 700; font-size: 11.5px; }
-.sq-d { white-space: pre-wrap; flex: 1; overflow: hidden; line-height: 1.45; }
+.pb-preview { background: #e9e2d6; border-radius: 14px; padding: 18px; overflow: auto; }
+.pb-paper { background: #fff; width: 210mm; max-width: 100%; min-height: 120mm; margin: auto; padding: 10mm; box-shadow: 0 8px 30px rgba(42, 31, 23, 0.15); color: #1e1611; }
+.pb-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #2a1f17; padding-bottom: 2mm; margin-bottom: 4mm; font-size: 12px; }
+.pb-head b { font-size: 16px; }
+.pb-grid { column-gap: 5mm; }
+.pb-grid.c1 { columns: 1; } .pb-grid.c2 { columns: 2; }
+.pb-card { break-inside: avoid; page-break-inside: avoid; display: block; border: 1.5px solid #2a1f17; border-radius: 3mm; padding: 3.5mm; margin-bottom: 5mm; background: #fff; }
+.pb-card .pb-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2a1f17; padding-bottom: 1.5mm; margin-bottom: 1.5mm; }
+.pb-card .pb-code { font-size: 1.25em; font-weight: 700; }
+.pb-card .pb-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1mm 4mm; color: #4a3b2e; margin-bottom: 1.5mm; }
+.pb-card .pb-title { font-weight: 700; font-size: 1.1em; margin-bottom: 1.5mm; }
+.pb-card .pb-urgent { border: 1.5px solid #a33a3a; color: #a33a3a; border-radius: 2mm; padding: 0 2mm; font-weight: 700; font-size: 0.9em; }
+.pb-card .rich { line-height: 1.6; }
+.pb-card img { display: block; width: 100%; max-height: 80mm; object-fit: contain; margin-top: 2mm; border: 1px solid #d8ccb8; border-radius: 2mm; }
+.pb-grid.f1 { font-size: 15px; } .pb-grid.f2 { font-size: 13.5px; } .pb-grid.f3 { font-size: 12.5px; } .pb-grid.f4 { font-size: 11.5px; }
 @media print {
   .print-only { display: block !important; }
   .screen-only { display: none !important; }
+  .pb-preview { background: none; padding: 0; border-radius: 0; overflow: visible; }
+  .pb-paper { box-shadow: none; padding: 0; width: auto; min-height: 0; }
 }
 
 /* ---------- rich text editor & drawing pad ---------- */
@@ -179,7 +190,6 @@ details.box summary { cursor: pointer; font-weight: 700; }
 .rich table, .rt-area table { border-collapse: collapse; } .rich td, .rich th { border: 1px solid #b8a68c; padding: 3px 5px; }
 .pad-cv { display: block; width: 100%; height: auto; aspect-ratio: 900 / 360; touch-action: none; cursor: crosshair; background: #fff; }
 .drawing { max-width: 100%; border: 1px solid var(--bd); border-radius: 8px; background: #fff; }
-.sq-d .rich { font-size: 10.5px; } .sq img { max-width: 100%; max-height: 28mm; object-fit: contain; }
 
 /* ---------- inner page navigation ---------- */
 .subnav { display: flex; flex-wrap: wrap; gap: 4px; background: var(--cd); border: 1px solid var(--bd); border-radius: 14px; padding: 5px; margin-bottom: 16px; }

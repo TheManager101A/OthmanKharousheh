@@ -12,7 +12,7 @@ export type BasketRow = {
 
 const dsh = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}` : "—");
 
-/** Print basket: pick orders, print them 8 per A4 page as squares, then mark them printed. */
+/** Print basket: pick the orders, see the page arranged for that many orders, print them complete, then mark them printed. */
 export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: "carp" | "cut"; canEdit: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -20,10 +20,13 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
   const waiting = rows.filter((r) => !r.printed_at);
   const printed = rows.filter((r) => r.printed_at);
   const list = tab === "wait" ? waiting : printed;
-  const [sel, setSel] = useState<string[]>(waiting.slice(0, 8).map((r) => r.id));
-  const chosen = rows.filter((r) => sel.includes(r.id));
-  const pages: BasketRow[][] = [];
-  for (let i = 0; i < chosen.length; i += 8) pages.push(chosen.slice(i, i + 8));
+  const [sel, setSel] = useState<string[]>([]);
+  const chosen = sel.map((id) => rows.find((r) => r.id === id)).filter(Boolean) as BasketRow[];
+  const n = chosen.length;
+  // الترتيب حسب العدد: طلبية أو ثنتين = عمود واحد بخط كبير، أكثر = عمودين، والخط بيصغر شوي مع العدد
+  const cols = n <= 2 ? "c1" : "c2";
+  const font = n <= 1 ? "f1" : n <= 2 ? "f2" : n <= 6 ? "f3" : "f4";
+  const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem" }).format(new Date());
   const title = kind === "carp" ? "طلبية النجار" : "طلبية القصيص";
   const mark = (printedNow: boolean) => start(async () => { await markPrinted(sel, kind, printedNow); setSel([]); router.refresh(); });
 
@@ -35,10 +38,9 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
             <button type="button" className={`pill${tab === "wait" ? " on" : ""}`} onClick={() => { setTab("wait"); setSel(waiting.slice(0, 8).map((r) => r.id)); }}>بانتظار الطباعة · {waiting.length}</button>
             <button type="button" className={`pill${tab === "done" ? " on" : ""}`} onClick={() => { setTab("done"); setSel([]); }}>مطبوعة · {printed.length}</button>
             <span style={{ flex: 1 }} />
-            <span className="sub">محدّد: <b>{sel.length}</b> — {pages.length ? `${pages.length} ورقة A4 (8 طلبيات بكل ورقة)` : "اختر طلبيات للطباعة"}</span>
-            <button type="button" className="btn sm" onClick={() => setSel(list.slice(0, 8).map((r) => r.id))}>أول 8</button>
-            <button type="button" className="btn sm" onClick={() => setSel(sel.length === list.length ? [] : list.map((r) => r.id))}>تحديد الكل</button>
-            <button type="button" className="btn pri" disabled={!sel.length} onClick={() => window.print()}>🖨 طباعة المحدّد</button>
+            <span className="sub">محدّد للطباعة: <b>{sel.length}</b>{sel.length ? ` — ${n <= 2 ? "عمود واحد بخط كبير" : "عمودين"}، كل طلبية كاملة` : " — اختار الطلبيات اللي بدك تطبعها"}</span>
+            <button type="button" className="btn sm" onClick={() => setSel(sel.length === list.length ? [] : list.map((r) => r.id))}>{sel.length === list.length && list.length ? "إلغاء التحديد" : "تحديد الكل"}</button>
+            <button type="button" className="btn pri" disabled={!sel.length} onClick={() => window.print()}>🖨 طباعة المحدّد ({sel.length})</button>
             {canEdit && tab === "wait" ? <button type="button" className="btn gold" disabled={!sel.length || pending} onClick={() => mark(true)}>✓ تم طباعتها</button> : null}
             {canEdit && tab === "done" ? <button type="button" className="btn" disabled={!sel.length || pending} onClick={() => mark(false)}>↺ إرجاع لسلة الطباعة</button> : null}
           </div>
@@ -65,21 +67,26 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
         )}
       </div>
 
-      <div className="print-only">
-        {pages.map((pg, i) => (
-          <div key={i} className="sq-page">
-            {pg.map((r) => (
-              <div key={r.id} className="sq">
-                <div className="sq-h"><b>{title}</b><b className="num">{r.code}</b></div>
-                <div className="sq-m"><span>{r.cust_name}</span><span className="num">التسليم {dsh(r.due_date)}</span></div>
-                <div className="sq-t">{r.statement}{r.urgent ? " — ⚠ مستعجلة" : ""}</div>
-                {kind === "cut" && r.fabric_name ? <div className="sq-m">القماش: <b>{r.fabric_name}</b></div> : null}
-                <div className="sq-d"><div className="rich" dangerouslySetInnerHTML={{ __html: r.details }} />{r.drawing ? <img src={r.drawing} alt="" /> : null}</div>
-              </div>
-            ))}
+      {n ? (
+        <div className="pb-preview">
+          <div className="screen-only sub" style={{ textAlign: "center", marginBottom: 10 }}>معاينة الطباعة — هيك رح تطلع الورقة ({n} {n === 1 ? "طلبية" : "طلبيات"})</div>
+          <div className="pb-paper">
+            <div className="pb-head"><b>{title}</b><span>{n} {n === 1 ? "طلبية" : "طلبيات"} · {today}</span></div>
+            <div className={`pb-grid ${cols} ${font}`}>
+              {chosen.map((r) => (
+                <div key={r.id} className="pb-card">
+                  <div className="pb-top"><span className="pb-code num">{r.code}</span>{r.urgent ? <span className="pb-urgent">⚠ مستعجلة</span> : null}</div>
+                  <div className="pb-meta"><span>{r.cust_name ?? ""}</span><span className="num">التسليم: {dsh(r.due_date)}</span></div>
+                  <div className="pb-title">{r.statement}</div>
+                  {kind === "cut" && r.fabric_name ? <div className="pb-meta">القماش: <b>{r.fabric_name}</b></div> : null}
+                  <div className="rich" dangerouslySetInnerHTML={{ __html: r.details }} />
+                  {r.drawing ? <img src={r.drawing} alt="" /> : null}
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
-      </div>
+        </div>
+      ) : null}
     </>
   );
 }
