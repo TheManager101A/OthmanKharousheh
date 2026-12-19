@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PrintButton } from "@/components/forms";
 import { requireModule } from "@/lib/auth";
-import { company, type OrderRow } from "@/lib/data";
+import { company, fabricLines } from "@/lib/data";
 import { dshow, today } from "@/lib/format";
 import { richText } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
@@ -11,14 +11,11 @@ export default async function FabricOrderSheet({ searchParams }: { searchParams:
   await requireModule("orders");
   const sp = await searchParams;
   const sb = await db();
-  let q = sb.from("kh_orders_v").select("*").eq("fabric_available", "no").eq("cancelled", false).not("fabric_received", "in", "(yes,exist)").order("no");
-  q = sp.supplier ? q.eq("fabric_supplier_id", sp.supplier) : q.is("fabric_supplier_id", null);
-  q = sp.tab === "ordered" ? q.not("fabric_order_date", "is", null) : q.is("fabric_order_date", null);
-  const [{ data }, co, sup] = await Promise.all([
-    q, company(),
+  const [lines, co, sup] = await Promise.all([
+    fabricLines(), company(),
     sp.supplier ? sb.from("kh_suppliers").select("name, phone").eq("id", sp.supplier).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const rows = (data ?? []) as OrderRow[];
+  const rows = lines.filter((r) => !r.received && (r.supplier_id ?? "") === (sp.supplier ?? "") && (sp.tab === "ordered" ? !!r.order_date : !r.order_date));
   return (
     <>
       <div className="acts noprint" style={{ marginBottom: 12 }}><PrintButton /><Link href={`/orders/fabric?tab=${sp.tab ?? "todo"}`} className="btn">رجوع</Link></div>
@@ -29,9 +26,9 @@ export default async function FabricOrderSheet({ searchParams }: { searchParams:
         </div>
         <div style={{ background: "#F6F1E9", borderRadius: 10, padding: 10, margin: "12px 0" }}>إلى المورد: <b>{sup.data?.name ?? "—"}</b>{sup.data?.phone ? <span className="num"> · {sup.data.phone}</span> : null}</div>
         <table>
-          <thead><tr><th>#</th><th>نوع القماش</th><th>للطلبية</th><th>القياسات / الملاحظات</th><th>مطلوب قبل</th></tr></thead>
+          <thead><tr><th>#</th><th>نوع القماش</th><th>الكمية</th><th>للطلبية</th><th>القياسات / الملاحظات</th><th>مطلوب قبل</th></tr></thead>
           <tbody>{rows.map((r, i) => (
-            <tr key={r.id}><td>{i + 1}</td><td><b>{r.fabric_name ?? "—"}</b></td><td className="num">{r.code}</td><td style={{ whiteSpace: "pre-wrap" }}>{richText(r.cutter_details)}</td><td className="num">{dshow(r.fabric_expected_date ?? r.due_date)}</td></tr>
+            <tr key={r.id}><td>{i + 1}</td><td><b>{r.fabric_name}</b></td><td>{r.qty ?? "—"}</td><td className="num">{r.code}</td><td style={{ whiteSpace: "pre-wrap" }}>{richText(r.cutter_details)}</td><td className="num">{dshow(r.expected_date ?? r.due_date)}</td></tr>
           ))}</tbody>
         </table>
         <div className="rowb" style={{ marginTop: 40 }}><span>توقيع الطالب: ____________</span><span>استلام المورد: ____________</span></div>

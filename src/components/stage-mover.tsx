@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { moveStage } from "@/app/(app)/orders/actions";
-import { STAGES } from "@/lib/meta";
+import { STAGES as ALL_STAGES } from "@/lib/meta";
+const STAGES = ALL_STAGES.filter((s) => s.key !== "hold");
 
 /** Move one order to another stage; the Excel status columns are updated to match. */
 export function StageMover({ id, stage }: { id: string; stage: string }) {

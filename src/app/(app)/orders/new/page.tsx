@@ -4,6 +4,7 @@ import { PageHead } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
 import { addDays, today } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
+import { nextOrderCode } from "@/lib/data";
 
 export default async function NewOrder() {
   const me = await requireModule("orders");
@@ -12,13 +13,13 @@ export default async function NewOrder() {
   const [c, s, last] = await Promise.all([
     sb.from("kh_customers").select("id, name, phone, city, address").order("name").limit(3000),
     sb.from("kh_suppliers").select("id, name").eq("active", true).order("name"),
-    sb.from("kh_orders").select("no").order("no", { ascending: false }).limit(1).maybeSingle(),
+    nextOrderCode(today()),
   ]);
   const t = today();
   return (
     <>
       <PageHead title="طلبية جديدة" />
-      <NewOrderForm customers={c.data ?? []} suppliers={s.data ?? []} todayStr={t} dueDefault={addDays(t, 21)} nextNo={(last.data?.no ?? 0) + 1} />
+      <NewOrderForm customers={c.data ?? []} suppliers={s.data ?? []} todayStr={t} dueDefault={addDays(t, 21)} nextCode={last} />
     </>
   );
 }

@@ -33,8 +33,8 @@ export default async function InsideSchedule() {
             <tbody>{list.map((o) => (
               <tr key={o.id}>
                 <td><Link href={`/orders/${o.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{o.code}</Link><div className="sub">{o.statement}</div></td>
-                <td>{o.cust_name}</td>
-                <td><span className="num">{o.cust_phone ? <a href={`tel:${o.cust_phone}`}>{o.cust_phone}</a> : "—"}</span><div className="sub">{[o.cust_city, o.cust_address].filter(Boolean).join(" · ")}</div></td>
+                <td>{o.ship_name}</td>
+                <td><span className="num">{o.ship_phone ? <a href={`tel:${o.ship_phone}`}>{o.ship_phone}</a> : "—"}</span><div className="sub">{[o.ship_city, o.ship_address].filter(Boolean).join(" · ")}</div></td>
                 <td className="num">{dshow(o.due_date)}</td>
                 <td>{ed ? (
                   <form action={setAppointment} className="fl" style={{ flexWrap: "nowrap" }}>

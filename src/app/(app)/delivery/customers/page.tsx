@@ -21,7 +21,7 @@ export default async function Deliveries() {
       <PageHead title="التوصيل من مخزن الداخل للزبائن" sub="نفس المبدأ: اختر طلبيات مخزن الداخل، اكتب صاحب السيارة وموعد الطلوع، واطبع التيكت. لما توصل اكبس «تم التسليم للزبون» — بيتسجّل تاريخ التسليم وبتبلش الكفالة (سنة)." />
       {can ? (
         <details className="card" open={avail.length > 0}><summary style={{ cursor: "pointer", fontWeight: 700 }}>＋ توصيل جديد للزبائن ({avail.length} طلبية بمخزن الداخل)</summary>
-          <ShipmentForm kind="delivery" orders={avail.map((o) => ({ id: o.id, code: o.code, statement: o.statement, cust_name: o.cust_name, city: o.cust_city, due: o.due_date, appt: o.delivery_appt, where: "" }))} />
+          <ShipmentForm kind="delivery" orders={avail.map((o) => ({ id: o.id, code: o.code, statement: o.statement, cust_name: o.ship_name, city: o.ship_city, due: o.due_date, appt: o.delivery_appt, where: "" }))} />
         </details>
       ) : null}
       <ShipmentsList ships={list} canMove={can} canReceive={can} />

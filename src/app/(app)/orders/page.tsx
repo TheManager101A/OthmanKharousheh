@@ -24,7 +24,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
   if (sp.to) q = q.lte("order_date", sp.to);
   if (sp.q) {
     const t = sp.q.replace(/[%,()]/g, " ").trim();
-    q = q.or(`code.ilike.%${t}%,statement.ilike.%${t}%,cust_name.ilike.%${t}%,cust_phone.ilike.%${t}%,fabric_name.ilike.%${t}%,carpenter_details.ilike.%${t}%,cutter_details.ilike.%${t}%`);
+    q = q.or(`code.ilike.%${t}%,statement.ilike.%${t}%,cust_name.ilike.%${t}%,cust_phone.ilike.%${t}%,dealer_ref.ilike.%${t}%,end_name.ilike.%${t}%,end_phone.ilike.%${t}%,fabric_name.ilike.%${t}%,carpenter_details.ilike.%${t}%,cutter_details.ilike.%${t}%`);
   }
   const { data } = await q;
   const rows = (data ?? []) as OrderRow[];
@@ -62,7 +62,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
           <div className="tw" style={{ maxHeight: "72vh" }}>
             <table className="xl">
               <thead><tr>
-                <th>رقم</th><th>تاريخ الطلبية</th><th>اسم العميل</th><th>الهاتف</th><th>البيان</th><th>رمز الطلبية</th><th>مستعجلة</th>
+                <th>رمز الطلبية</th><th>تاريخ الطلبية</th><th>الوسيط</th><th>رمز التاجر</th><th>الزبون</th><th>البيان</th><th>مستعجلة</th>
                 <th>جاهزة الخشب</th><th>جاهزة القماش</th><th>جاهزة التصنيع</th>
                 <th>طلبية النجار</th><th>طلبية القصيص</th>
                 <th>نوع القماش</th><th>مورد القماش</th><th>القماش متوفر؟</th><th>موعد وصول القماش</th><th>استلام القماش</th>
@@ -72,12 +72,12 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} style={r.cancelled ? { opacity: 0.5 } : undefined}>
-                    <td><Link href={`/orders/${r.id}`} style={{ fontWeight: 700, color: "var(--br)" }} className="num">{r.no}</Link></td>
+                    <td><Link href={`/orders/${r.id}`} style={{ fontWeight: 700, color: "var(--br)" }} className="num">{r.code ?? "—"}</Link></td>
                     <td className="num">{dshow(r.order_date)}</td>
                     <td>{r.cust_name ?? "—"}</td>
-                    <td className="num">{r.cust_phone ?? "—"}</td>
-                    <td className="wrap"><Link href={`/orders/${r.id}`}><b>{r.statement ?? "—"}</b></Link></td>
-                    <td className="num"><b>{r.code ?? "—"}</b></td>
+                    <td className="num">{r.dealer_ref ?? "—"}</td>
+                    <td>{r.end_name ?? "—"}{r.end_phone ? <div className="sub num">{r.end_phone}</div> : null}</td>
+                    <td className="wrap"><Link href={`/orders/${r.id}`}><b>{r.statement ?? "—"}</b></Link>{r.on_hold ? <div><Tag tone="er">⏸ واقفة: {r.hold_reason}</Tag></div> : null}</td>
                     <td><UrgentCell id={r.id} value={r.urgent} editable={ed} /></td>
                     <td>{flag(r, "wood_ready")}</td><td>{flag(r, "fabric_ready")}</td><td>{flag(r, "mfg_ready")}</td>
                     <td className="wrap sub" title={richText(r.carpenter_details)}>{clip(r.carpenter_details)}{r.carpenter_details ? <div>{r.carp_printed_at ? <Tag tone="ok">طُبعت</Tag> : <Tag tone="wn">بانتظار الطباعة</Tag>}</div> : null}</td>

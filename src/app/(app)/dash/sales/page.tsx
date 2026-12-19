@@ -27,7 +27,7 @@ export default async function MonthSales() {
       <div className="card">
         {l.length === 0 ? <Empty>لا مبيعات هذا الشهر بعد</Empty> : (
           <div className="tw"><table>
-            <thead><tr><th>الطلبية</th><th>العميل</th><th>البيان</th><th>تاريخ البيع</th><th>سعر البيع</th><th>المدفوع</th><th>المتبقي</th></tr></thead>
+            <thead><tr><th>الطلبية</th><th>الوسيط</th><th>البيان</th><th>تاريخ البيع</th><th>سعر البيع</th><th>المدفوع</th><th>المتبقي</th></tr></thead>
             <tbody>{l.map((o) => (
               <tr key={o.id}><td><Link href={`/orders/${o.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{o.code}</Link></td><td>{o.cust_name}</td><td>{o.statement}</td><td className="num">{dshow(o.sale_date)}</td>
                 <td><Money v={o.sale_price} /></td><td><Money v={o.paid} /></td><td><Money v={o.remaining} className={Number(o.remaining) > 0 ? "late" : ""} /></td></tr>

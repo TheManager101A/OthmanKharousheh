@@ -20,9 +20,9 @@ export default async function InsideStock() {
             <div className="hd"><Link href={`/orders/${o.id}`}><b className="num" style={{ color: "var(--br)", fontSize: 16 }}>{o.code}</b></Link><span className="sub">استُلمت {dtshow(o.inside_received_at)}</span></div>
             <b>{o.statement}</b>
             <div className="frm">
-              <div className="fld">العميل<b style={{ color: "var(--tx)" }}>{o.cust_name}</b></div>
-              <div className="fld">الهاتف<b className="num" style={{ color: "var(--tx)" }}>{o.cust_phone ?? "—"}</b></div>
-              <div className="fld">العنوان<b style={{ color: "var(--tx)" }}>{[o.cust_city, o.cust_address].filter(Boolean).join(" · ") || "—"}</b></div>
+              <div className="fld">الزبون<b style={{ color: "var(--tx)" }}>{o.ship_name}</b></div>
+              <div className="fld">الهاتف<b className="num" style={{ color: "var(--tx)" }}>{o.ship_phone ?? "—"}</b></div>
+              <div className="fld">العنوان<b style={{ color: "var(--tx)" }}>{[o.ship_city, o.ship_address].filter(Boolean).join(" · ") || "—"}</b></div>
               <div className="fld">موعد التسليم<b className="num" style={{ color: "var(--tx)" }}>{dshow(o.delivery_appt ?? o.due_date)}</b></div>
               <div className="fld">الباقي على الزبون<b style={{ color: o.remaining > 0 ? "var(--er)" : "var(--ok)" }}><Money v={o.remaining} /></b></div>
             </div>

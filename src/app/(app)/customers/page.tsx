@@ -15,9 +15,9 @@ export default async function Customers({ searchParams }: { searchParams: Promis
   const sum = (k: "total" | "paidCash" | "chequesOpen" | "balance") => all.reduce((a, c) => a + Math.max(0, c[k]), 0);
   return (
     <>
-      <PageHead title="الزبائن والأرصدة" sub="كل زبون: طلبياته وتكلفتها مع النقل، كم دفع نقداً/تحويل، كم عليه شيكات لسا ما انصرفت، وشو الباقي غير مغطى. اضغط على الزبون لتفاصيل كل طلبية وإدخال الشيكات وكشف الحساب الشهري (المقاصة)." />
+      <PageHead title="التجار والوسطاء والأرصدة" sub="كل وسيط (تاجر أو صاحب معرض) بتنجمع طلبياته على حسابه: طلبياته وتكلفتها مع النقل، كم دفع نقداً/تحويل، كم عليه شيكات لسا ما انصرفت، وشو الباقي غير مغطى. اضغط على الزبون لتفاصيل كل طلبية وإدخال الشيكات وكشف الحساب الشهري (المقاصة)." />
       <div className="kpis">
-        <Kpi label="الزبائن" value={all.length} />
+        <Kpi label="الوسطاء" value={all.length} />
         <Kpi label="مجموع الطلبيات + النقل" value={<Money v={sum("total")} />} />
         <Kpi label="المدفوع نقداً / تحويل" value={<Money v={sum("paidCash")} />} />
         <Kpi label="شيكات بانتظار الصرف" value={<Money v={sum("chequesOpen")} />} />

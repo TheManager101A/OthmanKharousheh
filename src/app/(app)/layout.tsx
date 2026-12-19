@@ -16,6 +16,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const { count } = await sb.from("kh_tickets").select("id", { count: "exact", head: true }).in("status", ["new", "in_progress", "waiting"]);
     counts.support = count ?? 0;
   }
+  if (canView(me, "dash")) {
+    // تنبيهات المدير: طلبيات قرّب موعدها (15 يوم) ولسا ما بلّشت + ملاحظات الدعم الجديدة
+    const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+    const in15 = new Date(Date.parse(t + "T12:00:00Z") + 15 * 864e5).toISOString().slice(0, 10);
+    const [r, n] = await Promise.all([
+      sb.from("kh_orders_v").select("id", { count: "exact", head: true }).in("stage", ["new", "fabric_wait"]).gte("due_date", t).lte("due_date", in15),
+      sb.from("kh_order_notes").select("id", { count: "exact", head: true }).is("seen_at", null),
+    ]);
+    counts.dash = (r.count ?? 0) + (n.count ?? 0);
+  }
   // مخزن المنجرة جزء من قسم المنجرة: أمين المخزن بيشوف القسم حتى لو ما عنده صلاحية الإنتاج.
   const items = MODULES.filter((m) => m.inSide !== false && (canView(me, m.key) || (m.key === "prod" && canView(me, "inv"))))
     .map((m) => ({ href: m.key === "prod" && !canView(me, "prod") ? "/production/stock" : m.href, label: m.label, icon: m.icon, count: counts[m.key] }));

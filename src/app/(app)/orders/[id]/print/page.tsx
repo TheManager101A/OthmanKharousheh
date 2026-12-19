@@ -21,6 +21,7 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
   const o = data as OrderRow;
   const [items, pays, co] = await Promise.all([
     sb.from("kh_order_items").select("*").eq("order_id", id).order("sort"),
+
     sb.from("kh_payments").select("*").eq("order_id", id).order("paid_on"),
     company(),
   ]);
@@ -53,15 +54,16 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, margin: "12px 0" }}>
         <div style={box}>
-          <b style={{ display: "block", marginBottom: 6 }}>{L("صاحب الطلبية", "Customer", "לקוח")}</b>
-          <Row l={L("الاسم", "Name", "שם")} v={o.cust_name} />
-          <Row l={L("الهاتف", "Phone", "טלפון")} v={<span className="num">{o.cust_phone ?? "—"}</span>} />
-          <Row l={L("المدينة", "City", "עיר")} v={o.cust_city} />
-          <Row l={L("العنوان", "Address", "כתובת")} v={o.cust_address} />
+          <b style={{ display: "block", marginBottom: 6 }}>{L("الوسيط والزبون", "Dealer & customer", "סוחר ולקוח")}</b>
+          <Row l={L("الوسيط", "Dealer", "סוחר")} v={o.cust_name} />
+          {o.dealer_ref ? <Row l={L("رمز الطلبية عند التاجر", "Dealer ref.", "מס׳ אצל הסוחר")} v={<span className="num">{o.dealer_ref}</span>} /> : null}
+          <Row l={L("الزبون", "Customer", "לקוח")} v={o.end_name} />
+          <Row l={L("الهاتف", "Phone", "טלפון")} v={<span className="num">{o.end_phone ?? "—"}</span>} />
+          <Row l={L("العنوان", "Address", "כתובת")} v={[o.end_city, o.end_address].filter(Boolean).join(" · ") || "—"} />
         </div>
         <div style={box}>
           <b style={{ display: "block", marginBottom: 6 }}>{L("بيانات الطلبية", "Order details", "פרטי הזמנה")}</b>
-          <Row l={L("البيان", "Description", "תיאור")} v={o.statement} />
+          <Row l={L("البيان الرئيسي", "Main item", "פריט ראשי")} v={o.statement} />
           <Row l={L("موعد التسليم", "Delivery date", "מועד אספקה")} v={<span className="num">{dd(o.due_date)}</span>} />
           <Row l={L("مستعجلة", "Urgent", "דחוף")} v={o.urgent ? L("نعم", "Yes", "כן") : L("لا", "No", "לא")} />
           <Row l={L("جاهزة التصنيع", "Manufactured", "מוכן")} v={VAL_LABEL[o.mfg_ready]} />
@@ -82,10 +84,10 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
         <Row l={L("متوفر", "Available", "זמין")} v={o.fabric_available === "yes" ? L("نعم", "Yes", "כן") : o.fabric_available === "no" ? L("لا — موعد الوصول ", "No — expected ", "לא — צפוי ") + dd(o.fabric_expected_date) : "—"} />
       </div>
 
-      {(items.data ?? []).length ? (
+      {(items.data ?? []).filter((x) => x.kind !== "price").length ? (
         <table style={{ marginBottom: 12 }}>
-          <thead><tr><th>#</th><th>{L("البند", "Item", "פריט")}</th><th>{L("الكمية", "Qty", "כמות")}</th><th>{L("سعر الوحدة", "Unit price", "מחיר")}</th><th>{L("المجموع", "Total", 'סה"כ')}</th></tr></thead>
-          <tbody>{(items.data ?? []).map((x, k) => <tr key={x.id}><td>{k + 1}</td><td><b>{x.name}</b>{x.spec ? <div className="sub">{x.spec}</div> : null}</td><td className="num">{Number(x.qty)}</td><td className="num">{fmt(x.price)} ₪</td><td className="num">{fmt(Number(x.qty) * Number(x.price))} ₪</td></tr>)}</tbody>
+          <thead><tr><th>#</th><th>{L("خيارات إضافية مع الطلبية", "Extra options", "תוספות")}</th><th>{L("المواصفات", "Specs", "מפרט")}</th></tr></thead>
+          <tbody>{(items.data ?? []).filter((x) => x.kind !== "price").map((x, k) => <tr key={x.id}><td>{k + 1}</td><td><b>{x.name}</b></td><td>{x.spec ?? "—"}</td></tr>)}</tbody>
         </table>
       ) : null}
 
@@ -99,7 +101,8 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
           </div>
         ) : <span />}
         <div style={{ minWidth: "min(100%, 300px)", display: "flex", flexDirection: "column", gap: 6 }}>
-          <div className="rowb" style={{ background: "#2a1f17", color: "#fff", borderRadius: 10, padding: "9px 14px" }}><b>{L("سعر بيع الطلبية", "Order price", "מחיר הזמנה")}</b><b className="num" style={{ fontSize: 18 }}>{fmt(o.sale_price)} ₪</b></div>
+          {(items.data ?? []).filter((x) => x.kind === "price").map((x) => <div key={x.id} className="rowb"><span>{x.name}</span><span className="num">{fmt(x.price)} ₪</span></div>)}
+          <div className="rowb" style={{ background: "var(--br)", color: "#fff", borderRadius: 10, padding: "9px 14px" }}><b>{(items.data ?? []).some((x) => x.kind === "price") ? "Total" : L("سعر بيع الطلبية", "Order price", "מחיר הזמנה")}</b><b className="num" style={{ fontSize: 18 }}>{fmt(o.sale_price)} ₪</b></div>
           {(pays.data ?? []).map((p) => <div key={p.id} className="rowb sub" style={{ color: "#2f7d5b" }}><span>{p.note === "عربون" ? L("عربون", "Deposit", "מקדמה") : L("دفعة", "Payment", "תשלום")} {(PM[p.method] ?? [p.method, p.method, p.method])[lang === "en" ? 1 : lang === "he" ? 2 : 0]} <span className="num">{p.paid_on}</span></span><span className="num">− {fmt(p.amount)} ₪</span></div>)}
           <div className="rowb"><b>{L("الرصيد المتبقي", "Balance", "יתרה")}</b><b className="num">{fmt(o.remaining)} ₪</b></div>
         </div>

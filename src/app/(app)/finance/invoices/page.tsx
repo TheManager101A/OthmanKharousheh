@@ -2,7 +2,7 @@ import Link from "next/link";
 import { NewOrderForm } from "@/components/new-order-form";
 import { Empty, Money, PageHead, StageTag, SubNav, Tag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
-import type { OrderRow } from "@/lib/data";
+import { nextOrderCode, type OrderRow } from "@/lib/data";
 import { addDays, dshow, today } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 
@@ -25,14 +25,14 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
     const [c, s, last] = await Promise.all([
       sb.from("kh_customers").select("id, name, phone, city, address").order("name").limit(3000),
       sb.from("kh_suppliers").select("id, name").eq("active", true).order("name"),
-      sb.from("kh_orders").select("no").order("no", { ascending: false }).limit(1).maybeSingle(),
+      nextOrderCode(today()),
     ]);
     const t = today();
     return (
       <>
         <PageHead title="فاتورة جديدة" sub="الفاتورة بتنعمل من تفاصيل الطلبية: الزبون، البيان، القماش، السعر والعربون. بعد الحفظ بتنفتح الطلبية وبتقدر تطبع فاتورتها." />
         {nav}
-        <NewOrderForm customers={c.data ?? []} suppliers={s.data ?? []} todayStr={t} dueDefault={addDays(t, 21)} nextNo={(last.data?.no ?? 0) + 1} />
+        <NewOrderForm customers={c.data ?? []} suppliers={s.data ?? []} todayStr={t} dueDefault={addDays(t, 21)} nextCode={last} />
       </>
     );
   }

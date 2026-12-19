@@ -66,3 +66,19 @@ export async function updateTicket(_p: FS, fd: FormData): Promise<FS> {
   revalidatePath("/support", "layout");
   return { ok: "تم تسجيل المتابعة" };
 }
+
+/** Support adds a note on an order (e.g. after a customer call). It shows to the manager on the order and the dashboard. */
+export async function addSupportNote(_p: FS, fd: FormData): Promise<FS> {
+  const me = await guard("support", "e");
+  const body = String(fd.get("body") ?? "").trim();
+  const order = String(fd.get("order_id") ?? "");
+  if (!body) return { error: "اكتب الملاحظة" };
+  const sb = await db();
+  const { error } = await sb.from("kh_order_notes").insert({ order_id: order, body: body.slice(0, 2000), by_name: me.name, by_role: me.role });
+  if (error) return { error: "ما قدرت أحفظ الملاحظة" };
+  await sb.from("kh_order_log").insert({ order_id: order, staff_name: me.name, text: `🎧 ملاحظة من الدعم الفني: ${body.slice(0, 120)}` });
+  revalidatePath("/support/board");
+  revalidatePath("/dash", "layout");
+  revalidatePath(`/orders/${order}`);
+  return { ok: "انبعتت الملاحظة للمدير" };
+}

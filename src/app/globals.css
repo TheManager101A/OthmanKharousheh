@@ -301,3 +301,17 @@ table.perm td { vertical-align: middle; }
 .credit b { color: var(--br); letter-spacing: 0.5px; }
 .credit:hover b { text-decoration: underline; }
 @media print { .credit, .lg-credit { display: none; } }
+/* order form: option items, price lines, fabrics */
+.lines { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.lines > .btn { align-self: flex-start; }
+.line { display: flex; gap: 8px; align-items: center; }
+.line .inp { flex: 1; min-width: 0; }
+.line-n { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--brs); color: var(--wal); font-weight: 700; font-size: 13px; }
+.fab-row { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; background: var(--bg); }
+.fab-row .frm { width: 100%; }
+
+.hold-box { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--erb); color: var(--er); border: 1px solid #e8c4c4; border-radius: 14px; padding: 14px 16px; }
+.hold-box > div { display: flex; flex-direction: column; gap: 2px; }
+.note-box .note { border-inline-start: 3px solid var(--bd); padding: 6px 10px; background: var(--bg); border-radius: 8px; display: flex; flex-direction: column; gap: 2px; text-align: start; }
+.note-box .note.new { border-color: var(--er); background: var(--erb); }
+.note-box .note .sub { text-align: start; }

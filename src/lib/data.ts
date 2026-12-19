@@ -16,6 +16,9 @@ export type OrderRow = {
   fabric_available: string | null; fabric_expected_date: string | null; fabric_cost: number; wood_cost: number; expected_profit: number;
   carpenter_drawing: string | null; cutter_drawing: string | null; location: string; inside_received_at: string | null;
   delivered_at: string | null; delivery_appt: string | null; transport_total: number; warranty_until: string | null;
+  dealer_ref: string | null; end_name: string | null; end_phone: string | null; end_phone2: string | null; end_city: string | null; end_address: string | null; end_location: string | null;
+  on_hold: boolean; hold_reason: string | null; hold_at: string | null; hold_by: string | null; price_mode: string;
+  ship_name: string | null; ship_phone: string | null; ship_city: string | null; ship_address: string | null; notes_unseen: number;
 };
 
 export async function lookups() {
@@ -41,4 +44,56 @@ export async function staffDirectory(): Promise<{ id: string; full_name: string;
   const sb = await db();
   const { data } = await sb.rpc("kh_staff_list");
   return (data ?? []) as { id: string; full_name: string; role: string }[];
+}
+
+/** Preview of the next automatic order code (KH- + 2-digit year + 4-digit yearly sequence). The database assigns the real one. */
+export async function nextOrderCode(day: string): Promise<string> {
+  const yy = day.slice(2, 4);
+  const sb = await db();
+  const { data } = await sb.from("kh_orders").select("code").like("code", `KH-${yy}%`).order("code", { ascending: false }).limit(50);
+  const max = (data ?? []).reduce((m, r) => { const x = /^KH-\d{2}(\d{4})$/.exec(r.code ?? ""); return x ? Math.max(m, Number(x[1])) : m; }, 0);
+  return `KH-${yy}${String(max + 1).padStart(4, "0")}`;
+}
+
+/** Everything the order form needs to edit an existing order. */
+export async function orderFormInit(id: string) {
+  const sb = await db();
+  const [{ data: o }, { data: it }, { data: fb }] = await Promise.all([
+    sb.from("kh_orders_v").select("*").eq("id", id).maybeSingle(),
+    sb.from("kh_order_items").select("kind, name, spec, price, sort").eq("order_id", id).order("sort"),
+    sb.from("kh_order_fabrics").select("*").eq("order_id", id).order("sort"),
+  ]);
+  if (!o) return null;
+  const fabrics = (fb ?? []).map((f) => ({ fabric_name: f.fabric_name, supplier_id: f.supplier_id ?? "", qty: f.qty ?? "", cost: String(f.cost ?? ""), available: f.available, order_date: f.order_date ?? "", expected_date: f.expected_date ?? "", received: !!f.received }));
+  // طلبيات قديمة قبل جدول الأقمشة
+  if (!fabrics.length && o.fabric_name) fabrics.push({ fabric_name: o.fabric_name, supplier_id: o.fabric_supplier_id ?? "", qty: "", cost: String(o.fabric_cost ?? ""), available: o.fabric_available === "no" ? "no" : "yes", order_date: o.fabric_order_date ?? "", expected_date: o.fabric_expected_date ?? "", received: ["yes", "exist"].includes(o.fabric_received) });
+  return {
+    ...o,
+    items: (it ?? []).filter((x) => x.kind === "item").map((x) => ({ name: x.name, spec: x.spec ?? "" })),
+    prices: (it ?? []).filter((x) => x.kind === "price").map((x) => ({ name: x.name, price: String(x.price ?? "") })),
+    fabrics,
+  };
+}
+
+export type FabricLine = {
+  id: string; order_id: string; supplier_id: string | null; supplier_name: string | null; fabric_name: string; qty: string | null; cost: number;
+  order_date: string | null; expected_date: string | null; received: boolean;
+  code: string | null; statement: string | null; cust_name: string | null; due_date: string | null; late: boolean; cutter_details: string | null;
+};
+/** Fabric that has to be ordered for live orders, one row per fabric type (each with its own supplier). */
+export async function fabricLines(): Promise<FabricLine[]> {
+  const sb = await db();
+  const { data } = await sb.from("kh_order_fabrics")
+    .select("id, order_id, supplier_id, fabric_name, qty, cost, order_date, expected_date, received, kh_suppliers(name), kh_orders!inner(code, statement, due_date, cancelled, sold, cutter_details, customer_name, kh_customers(name))")
+    .eq("available", "no").eq("kh_orders.cancelled", false).order("expected_date", { ascending: true, nullsFirst: false }).limit(2000);
+  const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+  return (data ?? []).map((r) => {
+    const o = r.kh_orders as unknown as { code: string | null; statement: string | null; due_date: string | null; sold: string; cutter_details: string | null; customer_name: string | null; kh_customers: { name: string } | null };
+    return {
+      id: r.id, order_id: r.order_id, supplier_id: r.supplier_id, supplier_name: (r.kh_suppliers as unknown as { name: string } | null)?.name ?? null,
+      fabric_name: r.fabric_name, qty: r.qty, cost: Number(r.cost) || 0, order_date: r.order_date, expected_date: r.expected_date, received: r.received,
+      code: o.code, statement: o.statement, cust_name: o.kh_customers?.name ?? o.customer_name, due_date: o.due_date,
+      late: !!o.due_date && o.due_date < t && o.sold !== "yes", cutter_details: o.cutter_details,
+    };
+  });
 }

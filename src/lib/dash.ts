@@ -2,7 +2,7 @@ import { cache } from "react";
 import type { CenterRow } from "@/components/order-center";
 import type { OrderRow } from "@/lib/data";
 import { db } from "@/lib/supabase/server";
-import { today } from "@/lib/format";
+import { addDays, today } from "@/lib/format";
 
 /** Orders for the dashboard tabs (active + sold this month), loaded once per request. */
 export const dashOrders = cache(async () => {
@@ -20,6 +20,10 @@ export const dashOrders = cache(async () => {
     ready: all.filter((o) => ["ready", "loaded"].includes(o.stage)),
     receivables: active.filter((o) => Number(o.remaining) > 0),
     soldMonth: all.filter((o) => o.sold === "yes" && !o.cancelled && o.sale_date && o.sale_date >= monthStart),
+    // تذكير: موعد التسليم خلال 15 يوم ولسا ما بلّش التصنيع
+    remind: active.filter((o) => o.due_date && o.due_date >= t && o.due_date <= addDays(t, 15) && ["new", "fabric_wait"].includes(o.stage)),
+    hold: all.filter((o) => o.stage === "hold"),
+    notes: all.filter((o) => Number(o.notes_unseen) > 0),
   };
 });
 

@@ -43,7 +43,7 @@ export function ModuleTop({ title, tabs }: { title: string; tabs: { href: string
 }
 
 /** Top tabs driven by a query parameter (e.g. /support?v=open). */
-export function QueryTop({ title, base, param, def, tabs, canNew }: { title: string; base: string; param: string; def: string; tabs: [string, string][]; canNew?: string }) {
+export function QueryTop({ title, base, param, def, tabs, canNew, links = [] }: { title: string; base: string; param: string; def: string; tabs: [string, string][]; canNew?: string; links?: { href: string; label: string }[] }) {
   const path = usePathname();
   const sp = useSearchParams();
   const cur = path === base ? (sp.get(param) ?? (sp.get("order") || sp.get("customer") ? "new" : def)) : "";
@@ -52,6 +52,7 @@ export function QueryTop({ title, base, param, def, tabs, canNew }: { title: str
     <div className="topbar noprint">
       <div className="ttl">{title}</div>
       <div className="tabs" role="tablist">
+        {links.map((x) => <Link key={x.href} href={x.href} role="tab" aria-selected={path === x.href} className={path === x.href ? "on" : ""}>{x.label}</Link>)}
         {all.map(([k, l]) => (
           <Link key={k} href={`${base}?${param}=${k}`} role="tab" aria-selected={cur === k} className={cur === k ? "on" : ""}>{l}</Link>
         ))}

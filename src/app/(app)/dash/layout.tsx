@@ -13,6 +13,9 @@ export default async function DashLayout({ children }: { children: React.ReactNo
       <ModuleTop title="لوحة القيادة" tabs={[
         { href: "/dash", label: `الطلبيات النشطة · ${d.active.length}`, exact: true },
         { href: "/dash/late", label: `المتأخرة · ${d.late.length}` },
+        { href: "/dash/remind", label: `🔔 قرّب موعدها · ${d.remind.length}` },
+        { href: "/dash/hold", label: `⏸ الواقفة · ${d.hold.length}` },
+        { href: "/dash/notes", label: `🎧 ملاحظات الدعم · ${d.notes.length}` },
         { href: "/dash/production", label: `قيد التصنيع · ${d.production.length}` },
         { href: "/dash/ready", label: `جاهزة للتسليم · ${d.ready.length}` },
         { href: "/dash/receivables", label: `ذمم بانتظار التحصيل · ${fmt(rec)} ₪` },

@@ -86,47 +86,73 @@ async function resolveCustomer(fd: FormData): Promise<{ id: string | null; name:
 
 /** Order fields from the order form (new and edit share it). */
 function orderFields(fd: FormData) {
-  const avail = str(fd, "fabric_available");
-  const fabricAvailable = avail === "yes" || avail === "no" ? avail : null;
   return {
-    code: orNull(str(fd, "code")),
     order_date: str(fd, "order_date") || undefined,
     statement: orNull(str(fd, "statement")),
     urgent: fd.get("urgent") === "on",
+    dealer_ref: orNull(str(fd, "dealer_ref")),
+    end_name: orNull(str(fd, "end_name")), end_phone: orNull(str(fd, "end_phone")), end_phone2: orNull(str(fd, "end_phone2")),
+    end_city: orNull(str(fd, "end_city")), end_address: orNull(str(fd, "end_address")),
+    end_location: /^https?:\/\//i.test(str(fd, "end_location")) ? str(fd, "end_location") : orNull(str(fd, "end_location")),
     carpenter_details: richText(str(fd, "carpenter_details")) || cleanDrawing(str(fd, "carpenter_drawing")) ? cleanRich(str(fd, "carpenter_details")) : null,
     cutter_details: richText(str(fd, "cutter_details")) || cleanDrawing(str(fd, "cutter_drawing")) ? cleanRich(str(fd, "cutter_details")) : null,
     carpenter_drawing: cleanDrawing(str(fd, "carpenter_drawing")),
     cutter_drawing: cleanDrawing(str(fd, "cutter_drawing")),
-    fabric_name: orNull(str(fd, "fabric_name")),
-    fabric_supplier_id: orNull(str(fd, "fabric_supplier_id")),
-    fabric_available: fabricAvailable,
-    // keep the Excel «مطلوب قماش» column in step with availability
-    fabric_needed: fabricAvailable === "no" ? "yes" : fabricAvailable === "yes" ? "exist" : "none",
-    fabric_order_date: fabricAvailable === "no" ? orNull(str(fd, "fabric_order_date")) : null,
-    fabric_expected_date: fabricAvailable === "no" ? orNull(str(fd, "fabric_expected_date")) : null,
-    fabric_cost: num(fd, "fabric_cost"),
     wood_cost: num(fd, "wood_cost"),
     sale_price: num(fd, "sale_price"),
+    price_mode: str(fd, "price_mode") === "lines" ? "lines" : "total",
     due_date: orNull(str(fd, "due_date")),
     load_date: orNull(str(fd, "load_date")),
     sale_date: orNull(str(fd, "sale_date")),
     notes: orNull(str(fd, "notes")),
     ...flagValues(fd),
-    ...(fabricAvailable === "no" && !str(fd, "fabric_received") ? { fabric_received: "no" } : {}),
   };
+}
+
+type Lines = { items: { name: string; spec: string | null }[]; prices: { name: string; price: number }[]; fabrics: { fabric_name: string; supplier_id: string | null; qty: string | null; cost: number; available: "yes" | "no"; order_date: string | null; expected_date: string | null; received: boolean }[] };
+function parseLines(fd: FormData): Lines | null {
+  try {
+    const j = (k: string) => { const v = JSON.parse(str(fd, k) || "[]"); return Array.isArray(v) ? v.slice(0, 50) : []; };
+    const t = (v: unknown, max = 300) => String(v ?? "").trim().slice(0, max);
+    const d = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : null);
+    return {
+      items: j("items_json").map((x) => ({ name: t(x.name, 200), spec: t(x.spec, 1000) || null })).filter((x) => x.name),
+      prices: j("prices_json").map((x) => ({ name: t(x.name, 200) || "سعر", price: Math.max(0, Number(x.price) || 0) })),
+      fabrics: j("fabrics_json").map((x) => ({
+        fabric_name: t(x.fabric_name, 200), supplier_id: /^[0-9a-f-]{36}$/.test(String(x.supplier_id ?? "")) ? String(x.supplier_id) : null, qty: t(x.qty, 60) || null,
+        cost: Math.max(0, Number(x.cost) || 0), available: x.available === "no" ? "no" as const : "yes" as const,
+        order_date: x.available === "no" ? d(x.order_date) : null, expected_date: x.available === "no" ? d(x.expected_date) : null, received: x.available === "no" && !!x.received,
+      })).filter((x) => x.fabric_name),
+    };
+  } catch { return null; }
+}
+
+/** Replace the order's option items, price lines and fabrics. */
+async function saveLines(sb: Awaited<ReturnType<typeof db>>, orderId: string, l: Lines) {
+  await sb.from("kh_order_items").delete().eq("order_id", orderId);
+  const rows = [
+    ...l.items.map((x, i) => ({ order_id: orderId, kind: "item", name: x.name, spec: x.spec, qty: 1, price: 0, sort: i })),
+    ...l.prices.map((x, i) => ({ order_id: orderId, kind: "price", name: x.name, spec: null, qty: 1, price: x.price, sort: i })),
+  ];
+  if (rows.length) await sb.from("kh_order_items").insert(rows);
+  await sb.from("kh_order_fabrics").delete().eq("order_id", orderId);
+  if (l.fabrics.length) await sb.from("kh_order_fabrics").insert(l.fabrics.map((f, i) => ({ ...f, order_id: orderId, sort: i })));
+  else await sb.from("kh_orders").update({ fabric_name: null, fabric_supplier_id: null, fabric_cost: 0, fabric_available: null, fabric_needed: "none", fabric_order_date: null, fabric_expected_date: null }).eq("id", orderId);
 }
 
 export async function createOrder(_p: FS, fd: FormData): Promise<FS> {
   const me = await guard("orders", "e");
-  if (!str(fd, "statement")) return fail("اكتب البيان");
+  if (!str(fd, "statement")) return fail("اكتب البيان الرئيسي");
   if (!(num(fd, "sale_price") >= 0)) return fail("سعر البيع غير صحيح");
+  const lines = parseLines(fd);
+  if (!lines) return fail("في مشكلة ببيانات البنود أو القماش");
   const cust = await resolveCustomer(fd);
-  if (cust.error) return fail(cust.error);
+  if (cust.error) return fail(cust.error === "اكتب اسم العميل" ? "اكتب اسم الوسيط" : cust.error);
   const sb = await db();
   const f = orderFields(fd);
-  const { data: o, error } = await sb.from("kh_orders").insert({ ...f, customer_id: cust.id, created_by: me.id }).select("id, no, code").single();
-  if (error || !o) return fail(error?.message?.includes("kh_orders_code_key") ? "رمز الطلبية مستخدم لطلبية ثانية" : undefined);
-  if (!o.code) await sb.from("kh_orders").update({ code: `KH-${String(o.no).padStart(4, "0")}` }).eq("id", o.id);
+  const { data: o, error } = await sb.from("kh_orders").insert({ ...f, customer_id: cust.id, created_by: me.id }).select("id, code").single();
+  if (error || !o) return fail();
+  await saveLines(sb, o.id, lines);
   const dep = num(fd, "deposit");
   if (dep > 0) {
     await sb.from("kh_payments").insert({
@@ -142,23 +168,61 @@ export async function createOrder(_p: FS, fd: FormData): Promise<FS> {
 export async function updateOrder(_p: FS, fd: FormData): Promise<FS> {
   const me = await guard("orders", "e");
   const id = str(fd, "id");
-  if (!str(fd, "statement")) return fail("اكتب البيان");
+  if (!str(fd, "statement")) return fail("اكتب البيان الرئيسي");
+  const lines = parseLines(fd);
+  if (!lines) return fail("في مشكلة ببيانات البنود أو القماش");
   const sb = await db();
   const { data: cur } = await sb.from("kh_orders").select("customer_id").eq("id", id).maybeSingle();
   if (!cur) return fail("الطلبية غير موجودة");
-  // customer details
-  if (cur.customer_id) {
-    await sb.from("kh_customers").update({
-      name: str(fd, "customer_name") || undefined, phone: orNull(str(fd, "phone")), city: orNull(str(fd, "city")), address: orNull(str(fd, "address")),
-    }).eq("id", cur.customer_id);
-  }
+  // الوسيط: لو تغيّر الاسم بنربط الطلبية بالوسيط الجديد
+  const cust = await resolveCustomer(fd);
+  if (cust.error) return fail("اكتب اسم الوسيط");
+  if (cust.id && str(fd, "phone")) await sb.from("kh_customers").update({ phone: str(fd, "phone") }).eq("id", cust.id);
   const f = orderFields(fd);
-  const { error } = await sb.from("kh_orders").update(f).eq("id", id);
-  if (error) return fail(error.message.includes("kh_orders_code_key") ? "رمز الطلبية مستخدم لطلبية ثانية" : undefined);
+  const { error } = await sb.from("kh_orders").update({ ...f, customer_id: cust.id ?? cur.customer_id }).eq("id", id);
+  if (error) return fail();
+  await saveLines(sb, id, lines);
   const reason = str(fd, "reason");
   await sb.from("kh_order_log").insert({ order_id: id, staff_name: me.name, text: `✎ تعديل على الطلبية${reason ? " — " + reason : ""}` });
   refresh(id);
   redirect(`/orders/${id}?edited=1`);
+}
+
+/** Notes can be changed at any time after the order is saved. */
+export async function saveNotes(_p: FS, fd: FormData): Promise<FS> {
+  await guard("orders", "e");
+  const id = str(fd, "id");
+  const sb = await db();
+  const { error } = await sb.from("kh_orders").update({ notes: orNull(str(fd, "notes")) }).eq("id", id);
+  if (error) return fail();
+  await sb.from("kh_order_log").insert({ order_id: id, staff_name: (await getMe())?.name ?? "", text: "📝 تعديل ملاحظات الطلبية" });
+  refresh(id);
+  return { ok: "انحفظت الملاحظات" };
+}
+
+/** «واقفة»: stop the order with a reason, or put it back to work. */
+export async function holdOrder(_p: FS, fd: FormData): Promise<FS> {
+  const me = await guard("orders", "e");
+  const id = str(fd, "id");
+  const on = str(fd, "on") === "1";
+  if (on && !str(fd, "reason")) return fail("اكتب سبب التوقف");
+  const sb = await db();
+  const { error } = await sb.from("kh_orders").update(on
+    ? { on_hold: true, hold_reason: str(fd, "reason"), hold_at: new Date().toISOString(), hold_by: me.name }
+    : { on_hold: false, hold_reason: null, hold_at: null, hold_by: null }).eq("id", id);
+  if (error) return fail();
+  refresh(id);
+  return { ok: on ? "الطلبية صارت واقفة" : "رجعت الطلبية للشغل" };
+}
+
+/** Manager marks support notes on an order as seen. */
+export async function seeNotes(fd: FormData) {
+  const me = await guard("orders", "e");
+  const sb = await db();
+  const id = str(fd, "id");
+  await sb.from("kh_order_notes").update({ seen_at: new Date().toISOString(), seen_by: me.name }).eq("order_id", id).is("seen_at", null);
+  refresh(id);
+  revalidatePath("/", "layout");
 }
 
 /** Mark carpenter / cutter orders as printed (they leave the print basket). */
@@ -357,12 +421,13 @@ export async function decide(id: string, ok: boolean): Promise<FS> {
 /** Fabric orders: mark ordered from the supplier, set the expected arrival, or mark arrived. */
 export async function fabricStep(fd: FormData) {
   await guard("orders", "e");
-  const id = str(fd, "id"), step = str(fd, "step");
+  const fid = str(fd, "fid"), step = str(fd, "step");
   const sb = await db();
   const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
-  if (step === "ordered") await sb.from("kh_orders").update({ fabric_order_date: t, fabric_expected_date: orNull(str(fd, "expected")) ?? undefined }).eq("id", id);
-  if (step === "expected") await sb.from("kh_orders").update({ fabric_expected_date: orNull(str(fd, "expected")) }).eq("id", id);
-  if (step === "received") await sb.from("kh_orders").update({ fabric_received: "yes" }).eq("id", id);
-  if (step === "undo") await sb.from("kh_orders").update({ fabric_received: "no" }).eq("id", id);
-  refresh(id);
+  if (step === "ordered") await sb.from("kh_order_fabrics").update({ order_date: t, ...(str(fd, "expected") ? { expected_date: str(fd, "expected") } : {}) }).eq("id", fid);
+  if (step === "expected") await sb.from("kh_order_fabrics").update({ expected_date: orNull(str(fd, "expected")) }).eq("id", fid);
+  if (step === "received") await sb.from("kh_order_fabrics").update({ received: true }).eq("id", fid);
+  if (step === "undo") await sb.from("kh_order_fabrics").update({ received: false }).eq("id", fid);
+  const { data } = await sb.from("kh_order_fabrics").select("order_id").eq("id", fid).maybeSingle();
+  refresh(data?.order_id);
 }
