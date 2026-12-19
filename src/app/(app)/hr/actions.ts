@@ -204,3 +204,37 @@ export async function postPayrollToExpenses(fd: FormData) {
   refresh();
   revalidatePath("/finance", "layout");
 }
+
+/** قيمة أتعاب سنة معينة للموظف. */
+export async function setGratuity(_p: FS, fd: FormData): Promise<FS> {
+  await guard("hr", "e");
+  const emp = str(fd, "employee_id"), n = Math.round(num(fd, "year_no")), amount = num(fd, "amount");
+  if (!emp || !(n > 0) || !(amount >= 0)) return { error: "القيمة غير صحيحة" };
+  const sb = await db();
+  const { error } = await sb.from("kh_emp_gratuity").upsert({ employee_id: emp, year_no: n, due_date: str(fd, "due_date"), amount, note: orNull(str(fd, "note")) }, { onConflict: "employee_id,year_no" });
+  if (error) return { error: "ما قدرت أحفظ" };
+  refresh();
+  return { ok: `انحفظت أتعاب السنة ${n}` };
+}
+
+/** سلفة أو دفعة من الأتعاب. */
+export async function addAdvance(_p: FS, fd: FormData): Promise<FS> {
+  const me = await guard("hr", "e");
+  const amount = num(fd, "amount");
+  if (!(amount > 0)) return { error: "اكتب المبلغ" };
+  const sb = await db();
+  const { error } = await sb.from("kh_emp_advances").insert({
+    employee_id: str(fd, "employee_id"), kind: str(fd, "kind") === "gratuity" ? "gratuity" : "advance", amount,
+    paid_on: str(fd, "paid_on") || undefined, note: orNull(str(fd, "note")), created_by: me.name,
+  });
+  if (error) return { error: "ما قدرت أسجّل" };
+  refresh();
+  return { ok: "انسجّلت" };
+}
+
+export async function deleteAdvance(fd: FormData) {
+  await guard("hr", "m");
+  const sb = await db();
+  await sb.from("kh_emp_advances").delete().eq("id", str(fd, "id"));
+  refresh();
+}

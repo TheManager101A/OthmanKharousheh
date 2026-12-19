@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmployeeForm } from "@/components/employee-form";
+import { GratuityPanel } from "@/components/gratuity-panel";
 import { InfoList, Money, PageHead, Tag } from "@/components/ui";
 import { canAppr, canEdit, requireModule } from "@/lib/auth";
 import { dshow, today } from "@/lib/format";
-import { DEPARTMENTS, EMP_TYPES, type Employee, type LeaveRow, leaveBalance, probationEnd, tenure, WEEKDAYS } from "@/lib/hr";
+import { type AdvRow, DEPARTMENTS, EMP_TYPES, type Employee, type GratRow, gratuityOf, type LeaveRow, leaveBalance, probationEnd, tenure, WEEKDAYS } from "@/lib/hr";
 import { ROLES, roleLabel } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 import { toggleEmployee } from "../../actions";
@@ -15,9 +16,11 @@ export default async function EmployeeView({ params, searchParams }: { params: P
   const sp = await searchParams;
   const sb = await db();
   const t = today();
-  const [{ data: all }, { data: lv }] = await Promise.all([
+  const [{ data: all }, { data: lv }, { data: gr }, { data: ad }] = await Promise.all([
     sb.from("kh_employees").select("*").order("name"),
     sb.from("kh_leaves").select("*").eq("employee_id", id).gte("from_day", `${t.slice(0, 4)}-01-01`),
+    sb.from("kh_emp_gratuity").select("*").eq("employee_id", id).order("year_no"),
+    sb.from("kh_emp_advances").select("*").eq("employee_id", id).order("paid_on", { ascending: false }),
   ]);
   const emps = (all ?? []) as Employee[];
   const e = emps.find((x) => x.id === id);
@@ -70,6 +73,7 @@ export default async function EmployeeView({ params, searchParams }: { params: P
           ]} />
         </div>
       </div>
+      <GratuityPanel empId={e.id} g={gratuityOf(e, (gr ?? []) as GratRow[], (ad ?? []) as AdvRow[])} adv={(ad ?? []) as AdvRow[]} ed={ed} appr={canAppr(me, "hr")} todayStr={t} />
       {ed ? (
         <details className="card">
           <summary style={{ cursor: "pointer", fontWeight: 700 }}>✎ تعديل بيانات الموظف</summary>

@@ -132,3 +132,31 @@ export async function hrMonth(month: string, empId?: string) {
     leaves: (l.data ?? []) as LeaveRow[], payroll: new Map((pr.data ?? []).map((x) => [x.employee_id as string, x])),
   };
 }
+
+export type GratRow = { id: string; employee_id: string; year_no: number; due_date: string; amount: number; note: string | null };
+export type AdvRow = { id: string; employee_id: string; kind: "advance" | "gratuity"; amount: number; paid_on: string; note: string | null; created_by: string | null };
+
+/** Anniversary date of year n of service (n = 1 → one year after hiring). */
+export function anniversary(hire: string, n: number): string {
+  const d = new Date(hire + "T12:00:00Z");
+  d.setUTCFullYear(d.getUTCFullYear() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** أتعاب الموظف: سنة بسنة من تاريخ التعيين، مع السلف والمسحوب من الأتعاب. */
+export function gratuityOf(e: Pick<Employee, "hire_date">, grat: GratRow[], adv: AdvRow[], day = today()) {
+  const hire = e.hire_date;
+  let done = 0;
+  if (hire) while (anniversary(hire, done + 1) <= day) done++;
+  const byYear = new Map(grat.map((g) => [g.year_no, g]));
+  const maxYear = Math.max(done + 1, ...grat.map((g) => g.year_no), 1);
+  const years = hire ? Array.from({ length: maxYear }, (_, i) => {
+    const n = i + 1, g = byYear.get(n);
+    return { n, due: g?.due_date ?? anniversary(hire, n), amount: Number(g?.amount ?? 0), note: g?.note ?? null, set: !!g, reached: anniversary(hire, n) <= day };
+  }) : [];
+  const earned = years.filter((y) => y.reached).reduce((a, y) => a + y.amount, 0);
+  const drawn = adv.filter((a) => a.kind === "gratuity").reduce((a, x) => a + Number(x.amount), 0);
+  const advances = adv.filter((a) => a.kind === "advance").reduce((a, x) => a + Number(x.amount), 0);
+  const next = years.find((y) => !y.reached) ?? null;
+  return { done, years, earned, drawn, advances, balance: earned - drawn - advances, next };
+}

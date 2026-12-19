@@ -11,6 +11,7 @@ export default async function HrLayout({ children }: { children: React.ReactNode
         { href: "/hr/sheet", label: "جرد الدوام" },
         { href: "/hr/leaves", label: "الإجازات" },
         { href: "/hr/payroll", label: "مسير الرواتب" },
+        { href: "/hr/gratuity", label: "الأتعاب ونهاية الخدمة" },
       ]} />
       <div className="page">{children}</div>
     </>
