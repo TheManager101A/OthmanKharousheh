@@ -14,11 +14,11 @@ export default async function SupportBoard({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const v = sp.v === "done" ? "done" : sp.v === "all" ? "all" : "live";
   const sb = await db();
-  const cols = "id, code, statement, order_date, due_date, delivery_appt, delivered_at, warranty_until, stage, location, on_hold, hold_reason, cust_name, dealer_ref, end_name, end_phone, end_city, late, notes_unseen";
+  const cols = "id, code, statement, order_date, due_date, delivery_appt, delivered_at, warranty_until, stage, location, on_hold, hold_reason, dealer_ref, end_name, end_phone, end_city, late, notes_unseen";
   let q = sb.from("kh_orders_v").select(cols).eq("cancelled", false).order("order_date", { ascending: false }).limit(400);
   if (v === "live") q = q.neq("location", "delivered");
   if (v === "done") q = q.eq("location", "delivered");
-  if (sp.q) { const t = sp.q.replace(/[%,()]/g, ""); q = q.or(`code.ilike.%${t}%,dealer_ref.ilike.%${t}%,end_name.ilike.%${t}%,end_phone.ilike.%${t}%,cust_name.ilike.%${t}%,statement.ilike.%${t}%`); }
+  if (sp.q) { const t = sp.q.replace(/[%,()]/g, ""); q = q.or(`code.ilike.%${t}%,dealer_ref.ilike.%${t}%,end_name.ilike.%${t}%,end_phone.ilike.%${t}%,statement.ilike.%${t}%`); }
   const { data } = await q;
   const rows = data ?? [];
   const ed = canEdit(me, "support");
@@ -40,12 +40,11 @@ export default async function SupportBoard({ searchParams }: { searchParams: Pro
         </form>
         {rows.length === 0 ? <Empty>ما في طلبيات</Empty> : (
           <div className="tw"><table>
-            <thead><tr><th>الطلبية</th><th>الزبون</th><th>الوسيط</th><th>البيان</th><th>المرحلة</th><th>مكانها</th><th>موعد التسليم</th><th>الكفالة</th><th></th></tr></thead>
+            <thead><tr><th>الطلبية</th><th>الزبون</th><th>البيان</th><th>المرحلة</th><th>مكانها</th><th>موعد التسليم</th><th>الكفالة</th><th></th></tr></thead>
             <tbody>{rows.map((o) => (
               <tr key={o.id}>
                 <td><b className="num">{o.code}</b>{o.dealer_ref ? <div className="sub num">التاجر: {o.dealer_ref}</div> : null}</td>
                 <td>{o.end_name ?? "—"}{o.end_phone ? <div className="sub num"><a href={`tel:${o.end_phone}`}>{o.end_phone}</a></div> : null}{o.end_city ? <div className="sub">{o.end_city}</div> : null}</td>
-                <td>{o.cust_name ?? "—"}</td>
                 <td>{o.statement}</td>
                 <td><StageTag stage={o.stage} />{o.on_hold && o.hold_reason ? <div className="sub">{o.hold_reason}</div> : null}{o.late ? <div><Tag tone="er">متأخرة</Tag></div> : null}</td>
                 <td><Tag tone={LOCATIONS[o.location]?.tone ?? "mu"}>{LOCATIONS[o.location]?.label ?? "—"}</Tag></td>
@@ -55,7 +54,7 @@ export default async function SupportBoard({ searchParams }: { searchParams: Pro
                   <span className="acts">
                     {ed ? (
                       <ModalButton label="📝 ملاحظة للمدير" title={`ملاحظة على الطلبية ${o.code}`}>
-                        <span className="sub" style={{ textAlign: "start" }}>{o.statement} — {o.end_name ?? o.cust_name ?? ""}</span>
+                        <span className="sub" style={{ textAlign: "start" }}>{o.statement}{o.end_name ? ` — ${o.end_name}` : ""}</span>
                         <ActionForm action={addSupportNote} resetOnOk>
                           <input type="hidden" name="order_id" value={o.id} />
                           <label className="fld">الملاحظة<textarea name="body" required placeholder="مثال: الزبون اتصل وبسأل عن موعد التوصيل، بده يكون بعد الساعة 4" /></label>
