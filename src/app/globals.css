@@ -103,6 +103,8 @@ textarea { width: 100%; border-radius: 10px; border: 1px solid var(--bd); backgr
 .sep { height: 1px; background: var(--bd); border: 0; width: 100%; margin: 0; }
 .rowb { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+/* الأرقام بالجداول بتتصفّ تحت عنوانها (بداية العمود على اليمين) */
+td.num, th.num { text-align: right; }
 .msg-ok { background: var(--okb); color: var(--ok); padding: 9px 12px; border-radius: 10px; font-weight: 600; font-size: 13.5px; }
 .msg-er { background: var(--erb); color: var(--er); padding: 9px 12px; border-radius: 10px; font-weight: 600; font-size: 13.5px; }
 .late { color: var(--er); font-weight: 700; }
