@@ -14,13 +14,22 @@ export async function createTicket(_p: FS, fd: FormData): Promise<FS> {
   const me = await guard("support", "e");
   if (!str(fd, "title")) return { error: "اكتب المشكلة" };
   const sb = await db();
-  let customer = orNull(str(fd, "customer_id"));
-  const order = orNull(str(fd, "order_id"));
+  const ext = str(fd, "mode") === "ext";
+  if (ext && (!str(fd, "ext_name") || !str(fd, "ext_phone"))) return { error: "اكتب اسم الزبون ورقم هاتفه" };
+  let customer = ext ? null : orNull(str(fd, "customer_id"));
+  const order = ext ? null : orNull(str(fd, "order_id"));
+  if (!ext && !order) return { error: "اختار الطلبية، أو اختار «طلبية مش موجودة بالنظام»" };
   if (!customer && order) {
     const { data } = await sb.from("kh_orders").select("customer_id").eq("id", order).maybeSingle();
     customer = data?.customer_id ?? null;
   }
   let inWarranty: string | null = null;
+  const extDelivered = ext && /^\d{4}-\d{2}-\d{2}$/.test(str(fd, "ext_delivered")) ? str(fd, "ext_delivered") : null;
+  if (extDelivered) {
+    const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+    const end = new Date(extDelivered + "T12:00:00Z"); end.setUTCFullYear(end.getUTCFullYear() + 1);
+    inWarranty = end.toISOString().slice(0, 10) >= t ? "yes" : "no";
+  }
   if (order) {
     const { data: od } = await sb.from("kh_orders").select("delivered_at").eq("id", order).maybeSingle();
     const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
@@ -34,10 +43,12 @@ export async function createTicket(_p: FS, fd: FormData): Promise<FS> {
     item: orNull(str(fd, "item")), in_warranty: inWarranty,
     title: str(fd, "title"), description: orNull(str(fd, "description")), category: str(fd, "category") || "other",
     priority: str(fd, "priority") || "n", customer_id: customer, order_id: order,
+    ext, ...(ext ? { ext_name: str(fd, "ext_name"), ext_phone: str(fd, "ext_phone"), ext_city: orNull(str(fd, "ext_city")), ext_address: orNull(str(fd, "ext_address")),
+      ext_order_ref: orNull(str(fd, "ext_order_ref")), ext_statement: orNull(str(fd, "ext_statement")), ext_delivered: extDelivered } : {}),
     assigned_to: orNull(str(fd, "assigned_to")) ?? me.id, created_by: me.id,
   }).select("id").single();
   if (error || !data) return { error: "ما قدرت أسجّل طلبية الدعم" };
-  await sb.from("kh_ticket_updates").insert({ ticket_id: data.id, staff_name: me.name, text: "قُدّمت طلبية الدعم الفني" + (inWarranty === "yes" ? " — ضمن الكفالة" : inWarranty === "no" ? " — خارج الكفالة" : ""), new_status: "new" });
+  await sb.from("kh_ticket_updates").insert({ ticket_id: data.id, staff_name: me.name, text: "قُدّمت طلبية الدعم الفني" + (ext ? " — لطلبية مش موجودة بالنظام" : "") + (inWarranty === "yes" ? " — ضمن الكفالة" : inWarranty === "no" ? " — خارج الكفالة" : ""), new_status: "new" });
   if (order) await sb.from("kh_order_log").insert({ order_id: order, staff_name: me.name, text: `طلبية دعم فني: ${str(fd, "title")}` });
   revalidatePath("/support", "layout");
   redirect(`/support/${data.id}`);

@@ -22,10 +22,9 @@ export default async function Support({ searchParams }: { searchParams: Promise<
   if (v === "outw") q = q.eq("in_warranty", "no");
   if (sp.q) q = q.ilike("title", `%${sp.q.replace(/[%,]/g, "")}%`);
   const isNew = v === "new";
-  const [{ data }, staff, c, o] = await Promise.all([
+  const [{ data }, staff, o] = await Promise.all([
     isNew ? Promise.resolve({ data: [] }) : q, staffDirectory(),
-    isNew ? sb.from("kh_customers").select("id, name, phone").order("name").limit(3000) : Promise.resolve({ data: [] as { id: string; name: string; phone: string | null }[] }),
-    isNew ? sb.from("kh_orders_v").select("id, code, statement, customer_id, delivered_at, warranty_until").eq("cancelled", false).order("no", { ascending: false }).limit(2000) : Promise.resolve({ data: [] as { id: string; code: string; statement: string | null; customer_id: string | null; delivered_at: string | null; warranty_until: string | null }[] }),
+    isNew ? sb.from("kh_orders_v").select("id, code, statement, customer_id, delivered_at, warranty_until, end_name, end_phone").eq("cancelled", false).order("no", { ascending: false }).limit(2000) : Promise.resolve({ data: [] as { id: string; code: string; statement: string | null; customer_id: string | null; delivered_at: string | null; warranty_until: string | null; end_name: string | null; end_phone: string | null }[] }),
   ]);
   const label = SUPPORT_VIEWS.find(([k]) => k === v)?.[1];
   return (
@@ -35,9 +34,8 @@ export default async function Support({ searchParams }: { searchParams: Promise<
         <div className="card" style={{ borderColor: "var(--br)" }}>
           <h2>＋ طلبية دعم فني جديدة</h2>
           <TicketForm
-            customers={(c.data ?? []).map((x) => ({ id: x.id, label: `${x.name}${x.phone ? ` · ${x.phone}` : ""}` }))}
-            orders={(o.data ?? []).map((x) => ({ id: x.id, label: `${x.code} — ${x.statement ?? ""}`, customer_id: x.customer_id, delivered_at: x.delivered_at, warranty_until: x.warranty_until }))}
-            staff={staff.map((s) => ({ id: s.id, label: `${s.full_name} — ${roleLabel(s.role)}` }))} meId={me.id} todayStr={today()} initOrder={sp.order} initCustomer={sp.customer}
+            orders={(o.data ?? []).map((x) => ({ id: x.id, label: `${x.code} — ${x.statement ?? ""}`, delivered_at: x.delivered_at, warranty_until: x.warranty_until, end_name: x.end_name, end_phone: x.end_phone }))}
+            staff={staff.map((s) => ({ id: s.id, label: `${s.full_name} — ${roleLabel(s.role)}` }))} meId={me.id} todayStr={today()} initOrder={sp.order}
           />
         </div>
       ) : null}

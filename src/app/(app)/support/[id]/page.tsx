@@ -13,7 +13,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   const me = await requireModule("support");
   const { id } = await params;
   const sb = await db();
-  const { data: t } = await sb.from("kh_tickets").select("*, kh_customers(id, name, phone, city), kh_orders(id, code, statement, delivered_at)").eq("id", id).maybeSingle();
+  const { data: t } = await sb.from("kh_tickets").select("*, kh_customers(id, name, phone, city), kh_orders(id, code, statement, delivered_at, end_name, end_phone, end_city, end_address)").eq("id", id).maybeSingle();
   if (!t) notFound();
   const [{ data: ups }, staff] = await Promise.all([
     sb.from("kh_ticket_updates").select("*").eq("ticket_id", id).order("created_at", { ascending: false }),
@@ -21,7 +21,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   ]);
   const name = (sid: string | null) => staff.find((s) => s.id === sid)?.full_name ?? "—";
   const cust = t.kh_customers as { id: string; name: string; phone: string | null; city: string | null } | null;
-  const ord = t.kh_orders as { id: string; code: string; statement: string | null; delivered_at: string | null } | null;
+  const ord = t.kh_orders as { id: string; code: string; statement: string | null; delivered_at: string | null; end_name: string | null; end_phone: string | null; end_city: string | null; end_address: string | null } | null;
   return (
     <>
       <div className="ph">
@@ -56,15 +56,25 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div className="card">
             <h2>الزبون</h2>
-            {cust ? (<>
-              {canView(me, "customers") ? <Link href={`/customers/${cust.id}`} style={{ fontWeight: 700, color: "var(--br)" }}>{cust.name}</Link> : <b>{cust.name}</b>}
-              <span className="num" style={{ textAlign: "start" }}>{cust.phone ?? ""}</span><span className="sub">{cust.city ?? ""}</span>
-              {cust.phone ? <a className="btn sm" href={`tel:${cust.phone}`}>📞 اتصال</a> : null}
-            </>) : <span className="sub">—</span>}
+            {(() => {
+              const name = t.ext ? t.ext_name : ord?.end_name ?? cust?.name;
+              const phone = t.ext ? t.ext_phone : ord?.end_phone ?? cust?.phone;
+              const place = t.ext ? [t.ext_city, t.ext_address] : [ord?.end_city ?? cust?.city, ord?.end_address];
+              return name ? (<>
+                <b>{name}</b>
+                <span className="num" style={{ textAlign: "start" }}>{phone ?? ""}</span><span className="sub" style={{ textAlign: "start" }}>{place.filter(Boolean).join(" · ")}</span>
+                {phone ? <a className="btn sm" href={`tel:${phone}`}>📞 اتصال</a> : null}
+              </>) : <span className="sub">—</span>;
+            })()}
           </div>
           <div className="card">
             <h2>الطلبية</h2>
-            {ord ? <><Link href={`/orders/${ord.id}`}><b className="num">{ord.code}</b> · {ord.statement}</Link><span className="sub">تاريخ التسليم: {ord.delivered_at ?? "لم تُسلّم"}</span></> : <span className="sub">غير مرتبطة بطلبية</span>}
+            {t.ext ? (<>
+              <span className="tag t-wn" style={{ alignSelf: "flex-start" }}>طلبية مش موجودة بالنظام</span>
+              {t.ext_order_ref ? <span>رقم الطلبية: <b className="num">{t.ext_order_ref}</b></span> : null}
+              {t.ext_statement ? <span>{t.ext_statement}</span> : null}
+              <span className="sub" style={{ textAlign: "start" }}>تاريخ التسليم: {t.ext_delivered ?? "غير معروف"}</span>
+            </>) : ord ? <>{canView(me, "orders") ? <Link href={`/orders/${ord.id}`}><b className="num">{ord.code}</b> · {ord.statement}</Link> : <span><b className="num">{ord.code}</b> · {ord.statement}</span>}<span className="sub">تاريخ التسليم: {ord.delivered_at ?? "لم تُسلّم"}</span></> : <span className="sub">غير مرتبطة بطلبية</span>}
           </div>
           {t.resolved_at ? <div className="card"><span className="sub">تم الحل في</span><b className="num">{dtshow(t.resolved_at)}</b></div> : null}
         </div>
