@@ -1,3 +1,4 @@
+import { cleanRich } from "@/lib/rich";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/forms";
@@ -7,7 +8,7 @@ import { staffDirectory } from "@/lib/data";
 import { dtshow } from "@/lib/format";
 import { PRIORITY, roleLabel, TICKET_CATS, TICKET_STATUS, WARRANTY } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
-import { updateTicket } from "../actions";
+import { setTicketMoney, updateTicket } from "../actions";
 
 export default async function TicketPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireModule("support");
@@ -31,6 +32,27 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
       <div className="grid g21">
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           {t.description ? <div className="card"><h2>وصف المشكلة</h2><div style={{ whiteSpace: "pre-wrap" }}>{t.description}</div></div> : null}
+          {t.details || t.drawing ? <div className="card"><h2>📝 تفاصيل المشكلة</h2>{t.details ? <div className="rich" dangerouslySetInnerHTML={{ __html: cleanRich(t.details) }} /> : null}{t.drawing ? <img src={t.drawing} alt="" className="drawing" /> : null}</div> : null}
+          <div className="card">
+            <h2>الكفالة والمبلغ</h2>
+            <div className="rowb"><span>الكفالة</span>{t.in_warranty ? <Tag tone={WARRANTY[t.in_warranty].tone}>{WARRANTY[t.in_warranty].label}</Tag> : <span className="sub">غير محددة</span>}</div>
+            <div className="rowb"><span>المبلغ</span><b>{t.money_kind === "collect" ? `قبض من الزبون: ${t.money_amount} ₪` : t.money_kind === "pay" ? `دفع على الشركة: ${t.money_amount} ₪` : "لا قبض ولا دفع"}</b></div>
+            {t.money_note ? <span className="sub" style={{ textAlign: "start" }}>{t.money_note}</span> : null}
+            {canEdit(me, "support") ? (
+              <details className="box"><summary>تعديل الكفالة أو المبلغ</summary>
+                <ActionForm action={setTicketMoney}>
+                  <input type="hidden" name="id" value={id} />
+                  <div className="frm">
+                    <label className="fld">الكفالة<select className="sel" name="in_warranty" defaultValue={t.in_warranty ?? ""}><option value="">بدون تغيير</option><option value="yes">داخل الكفالة</option><option value="no">خارج الكفالة</option></select></label>
+                    <label className="fld">قبض أو دفع<select className="sel" name="money_kind" defaultValue={t.money_kind}><option value="none">لا قبض ولا دفع</option><option value="collect">قبض من الزبون</option><option value="pay">دفع على الشركة</option></select></label>
+                    <label className="fld">القيمة ₪<input className="inp num" type="number" name="money_amount" min="0" step="any" defaultValue={t.money_amount || ""} /></label>
+                    <label className="fld">ملاحظة<input className="inp" name="money_note" defaultValue={t.money_note ?? ""} /></label>
+                  </div>
+                  <Submit>حفظ</Submit>
+                </ActionForm>
+              </details>
+            ) : null}
+          </div>
           {canEdit(me, "support") ? (
             <div className="card">
               <h2>شو صار؟ — تسجيل متابعة</h2>

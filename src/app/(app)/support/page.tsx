@@ -31,8 +31,7 @@ export default async function Support({ searchParams }: { searchParams: Promise<
     <>
       <PageHead title="الدعم الفني والكفالة" sub="موظف الدعم بيسجّل مشكلة الزبون وتفاصيلها، والسيستم بيحدد لحاله إذا الطلبية ضمن فترة الكفالة (سنة من تاريخ التسليم للزبون). بعدها بتتابعها لحد ما تنحل." />
       {isNew ? (
-        <div className="card" style={{ borderColor: "var(--br)" }}>
-          <h2>＋ طلبية دعم فني جديدة</h2>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <TicketForm
             orders={(o.data ?? []).map((x) => ({ id: x.id, label: `${x.code} — ${x.statement ?? ""}`, delivered_at: x.delivered_at, warranty_until: x.warranty_until, end_name: x.end_name, end_phone: x.end_phone }))}
             staff={staff.map((s) => ({ id: s.id, label: `${s.full_name} — ${roleLabel(s.role)}` }))} meId={me.id} todayStr={today()} initOrder={sp.order}

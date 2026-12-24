@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { guard } from "@/lib/auth";
 import { TICKET_STATUS } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
+import { cleanDrawing, cleanRich, richText } from "@/lib/rich";
 import type { FS } from "@/components/forms";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -39,7 +40,16 @@ export async function createTicket(_p: FS, fd: FormData): Promise<FS> {
       inWarranty = end.toISOString().slice(0, 10) >= t ? "yes" : "no";
     }
   }
+  const wsel = str(fd, "warranty");
+  if (wsel === "yes" || wsel === "no") inWarranty = wsel;
+  const mk = ["collect", "pay"].includes(str(fd, "money_kind")) ? str(fd, "money_kind") : "none";
+  const mamt = mk === "none" ? 0 : Math.max(0, Number(str(fd, "money_amount")) || 0);
+  if (mk !== "none" && !(mamt > 0)) return { error: "اكتب قيمة المبلغ" };
+  const det = str(fd, "details");
+  const drw = str(fd, "drawing");
   const { data, error } = await sb.from("kh_tickets").insert({
+    money_kind: mk, money_amount: mamt, money_note: orNull(str(fd, "money_note")),
+    details: richText(det) ? cleanRich(det) : null, drawing: cleanDrawing(drw),
     item: orNull(str(fd, "item")), in_warranty: inWarranty,
     title: str(fd, "title"), description: orNull(str(fd, "description")), category: str(fd, "category") || "other",
     priority: str(fd, "priority") || "n", customer_id: customer, order_id: order,
@@ -92,4 +102,20 @@ export async function addSupportNote(_p: FS, fd: FormData): Promise<FS> {
   revalidatePath("/dash", "layout");
   revalidatePath(`/orders/${order}`);
   return { ok: "انبعتت الملاحظة للمدير" };
+}
+
+/** تعديل الكفالة والمبلغ على طلبية دعم موجودة. */
+export async function setTicketMoney(_p: FS, fd: FormData): Promise<FS> {
+  const me = await guard("support", "e");
+  const id = str(fd, "id");
+  const mk = ["collect", "pay"].includes(str(fd, "money_kind")) ? str(fd, "money_kind") : "none";
+  const amt = mk === "none" ? 0 : Math.max(0, Number(str(fd, "money_amount")) || 0);
+  if (mk !== "none" && !(amt > 0)) return { error: "اكتب قيمة المبلغ" };
+  const w = str(fd, "in_warranty");
+  const sb = await db();
+  const { error } = await sb.from("kh_tickets").update({ money_kind: mk, money_amount: amt, money_note: orNull(str(fd, "money_note")), ...(["yes", "no"].includes(w) ? { in_warranty: w } : {}) }).eq("id", id);
+  if (error) return { error: "ما قدرت أحفظ" };
+  await sb.from("kh_ticket_updates").insert({ ticket_id: id, staff_name: me.name, text: `الكفالة/المبلغ: ${w === "yes" ? "داخل الكفالة" : w === "no" ? "خارج الكفالة" : "—"} · ${mk === "collect" ? `قبض ${amt} ₪` : mk === "pay" ? `دفع ${amt} ₪` : "بدون مبلغ"}` });
+  revalidatePath("/support", "layout");
+  return { ok: "انحفظ" };
 }

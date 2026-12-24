@@ -31,6 +31,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // مخزن المنجرة جزء من قسم المنجرة: أمين المخزن بيشوف القسم حتى لو ما عنده صلاحية الإنتاج.
   const items = MODULES.filter((m) => m.inSide !== false && (canView(me, m.key) || (m.key === "prod" && canView(me, "inv"))))
     .map((m) => ({ href: m.key === "prod" && !canView(me, "prod") ? "/production/stock" : m.href, label: m.label, icon: m.icon, count: counts[m.key] }));
+  // الرسائل الداخلية لكل الموظفين
+  const { data: unread } = await sb.rpc("kh_unread_count");
+  items.push({ href: "/messages", label: "الرسائل الداخلية", icon: "M4 5h16v11H8l-4 4V5z", count: Number(unread ?? 0) });
   return (
     <>
       <input type="checkbox" id="menu-tg" className="menu-tg" aria-label="فتح القائمة" />
