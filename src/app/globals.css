@@ -383,3 +383,9 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 .msg-hit { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: start; }
 .msg-hit:hover { background: var(--brs); }
 @media (max-width: 900px) { .chat { grid-template-columns: minmax(0, 1fr); } .chat-list { max-height: 200px; } .bubble { max-width: 90%; } }
+
+/* تبديل اللغة */
+.lang-sw{display:flex;gap:4px;background:var(--bg2,#f3efe8);border-radius:10px;padding:3px;margin-top:6px}
+.lang-sw button{flex:1;border:0;background:transparent;padding:5px 8px;border-radius:8px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--mut,#7a6f63)}
+.lang-sw button.on{background:#fff;color:var(--ink,#2b2420);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.msg-hit{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SideNav } from "@/components/nav";
+import { LangSwitch } from "@/components/lang";
+import { cookies } from "next/headers";
 import { canView, getMe } from "@/lib/auth";
 import { MODULES, roleLabel } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
@@ -34,6 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // الرسائل الداخلية لكل الموظفين
   const { data: unread } = await sb.rpc("kh_unread_count");
   items.push({ href: "/messages", label: "الرسائل الداخلية", icon: "M4 5h16v11H8l-4 4V5z", count: Number(unread ?? 0) });
+  const lang = (await cookies()).get("kh_lang")?.value === "he" ? "he" : "ar";
   return (
     <>
       <input type="checkbox" id="menu-tg" className="menu-tg" aria-label="فتح القائمة" />
@@ -51,6 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <Link href="/change-password" className="linkbtn">تغيير كلمة المرور</Link>
               <form action={signOut}><button className="linkbtn" style={{ color: "var(--er)" }}>خروج</button></form>
             </div>
+            <LangSwitch lang={lang} />
             <a className="credit" href="https://themanager101.com/ar" target="_blank" rel="noopener">تم تطوير النظام بواسطة <b>THE MANAGER</b></a>
           </div>
         </aside>

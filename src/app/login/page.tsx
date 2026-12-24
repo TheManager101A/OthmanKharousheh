@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/login-form";
+import { LangSwitch } from "@/components/lang";
 import { getMe, landing } from "@/lib/auth";
 import { LAST_COOKIE, readLast } from "@/lib/session";
 import { forgetLast, signIn } from "./actions";
@@ -32,6 +33,7 @@ export default async function LoginPage() {
           <h1>{greet} 👋</h1>
           <p className="lg-sub">{last ? "دخّل كلمة السر وكمّل شغلك." : "سجّل دخولك بإيميل الشغل وكلمة السر."}</p>
           <LoginForm action={signIn} last={last} forget={forgetLast} />
+          <LangSwitch lang={(await cookies()).get("kh_lang")?.value === "he" ? "he" : "ar"} />
         </section>
       </div>
       <footer className="lg-foot">

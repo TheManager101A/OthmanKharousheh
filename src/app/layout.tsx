@@ -6,6 +6,8 @@ import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
 import "@fontsource/ibm-plex-sans-arabic/latin-400.css";
 import "@fontsource/ibm-plex-sans-arabic/latin-700.css";
 import "./globals.css";
+import { cookies } from "next/headers";
+import { Translator } from "@/components/lang";
 
 export const metadata: Metadata = {
   title: "نظام إدارة — مفروشات عثمان خروشة",
@@ -14,10 +16,11 @@ export const metadata: Metadata = {
   openGraph: { title: "مفروشات عثمان خروشة — نظام الإدارة", description: "نظام إدارة الطلبيات والمنجرة والمخازن والمالية", siteName: "Kharoshah Furniture", locale: "ar", type: "website" },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = (await cookies()).get("kh_lang")?.value === "he" ? "he" : "ar";
   return (
-    <html lang="ar" dir="rtl">
-      <body>{children}</body>
+    <html lang={lang} dir="rtl">
+      <body>{children}<Translator lang={lang} /></body>
     </html>
   );
 }
