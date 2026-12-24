@@ -183,11 +183,13 @@ export async function updateOrder(_p: FS, fd: FormData): Promise<FS> {
   if (cust.error) return fail("اكتب اسم الوسيط");
   if (cust.id && str(fd, "phone")) await sb.from("kh_customers").update({ phone: str(fd, "phone") }).eq("id", cust.id);
   const f = orderFields(fd);
+  const reason = str(fd, "reason");
+  // السجل بينكتب قبل التعديل عشان تنحفظ القيم القديمة (للإرجاع إذا المدير رفض)
+  const { data: ed } = await sb.from("kh_order_edits").insert({ order_id: id, reason, by_name: me.name, by_role: me.role, ...(me.role === "gm" ? { status: "ok", decided_by: me.name, decided_at: new Date().toISOString() } : {}) }).select("id").single();
   const { error } = await sb.from("kh_orders").update({ ...f, customer_id: cust.id ?? cur.customer_id }).eq("id", id);
   if (error) return fail();
   await saveLines(sb, id, lines);
-  const reason = str(fd, "reason");
-  await sb.from("kh_order_edits").insert({ order_id: id, reason, by_name: me.name, by_role: me.role, ...(me.role === "gm" ? { status: "ok", decided_by: me.name, decided_at: new Date().toISOString() } : {}) });
+  if (ed) await sb.rpc("kh_edit_done", { p_edit: ed.id });
   await sb.from("kh_order_log").insert({ order_id: id, staff_name: me.name, text: `✎ تعديل على الطلبية — ${reason}` });
   refresh(id);
   redirect(`/orders/${id}?edited=1`);

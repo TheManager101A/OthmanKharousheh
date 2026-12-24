@@ -94,10 +94,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <thead><tr><th>التاريخ</th><th>سبب التعديل</th><th>عدّلها</th><th>موافقة المدير</th>{isGm ? <th></th> : null}</tr></thead>
             <tbody>{(edits.data ?? []).map((e) => (
               <tr key={e.id}><td className="num">{dtshow(e.created_at)}</td><td style={{ whiteSpace: "pre-wrap" }}>{e.reason}</td><td>{e.by_name ?? "—"}</td>
-                <td>{e.status === "pend" ? <Tag tone="wn">بانتظار</Tag> : e.status === "ok" ? <Tag tone="ok">وافق{e.decided_by ? ` — ${e.decided_by}` : ""}</Tag> : <Tag tone="er">ما وافق{e.decided_by ? ` — ${e.decided_by}` : ""}</Tag>}</td>
+                <td>{e.status === "pend" ? <Tag tone="wn">بانتظار</Tag> : e.status === "ok" ? <Tag tone="ok">وافق{e.decided_by ? ` — ${e.decided_by}` : ""}</Tag> : <><Tag tone="er">ما وافق{e.decided_by ? ` — ${e.decided_by}` : ""}</Tag>{e.revert_note ? <div className="sub">↩ {e.revert_note}</div> : null}</>}</td>
                 {isGm ? <td style={{ whiteSpace: "nowrap" }}>{e.status === "pend" ? <span className="acts">
                   <form action={decideEdit}><input type="hidden" name="id" value={id} /><input type="hidden" name="edit" value={e.id} /><input type="hidden" name="ok" value="1" /><button className="btn sm pri">موافقة</button></form>
-                  <form action={decideEdit}><input type="hidden" name="id" value={id} /><input type="hidden" name="edit" value={e.id} /><input type="hidden" name="ok" value="0" /><button className="btn sm dng">رفض</button></form>
+                  <form action={decideEdit}><input type="hidden" name="id" value={id} /><input type="hidden" name="edit" value={e.id} /><input type="hidden" name="ok" value="0" /><button className="btn sm dng" title="بيرجّع القيم القديمة للطلبية">رفض وإرجاع</button></form>
                 </span> : null}</td> : null}
               </tr>
             ))}</tbody>

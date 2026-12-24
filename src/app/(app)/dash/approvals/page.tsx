@@ -46,7 +46,7 @@ export default async function Approvals() {
                   <td style={{ whiteSpace: "pre-wrap" }}>{e.reason}</td><td>{e.by_name}</td><td className="sub">{dtshow(e.created_at)}</td>
                   {gm ? <td style={{ whiteSpace: "nowrap" }}><span className="acts">
                     <form action={decideEdit}><input type="hidden" name="id" value={e.order_id} /><input type="hidden" name="edit" value={e.id} /><input type="hidden" name="ok" value="1" /><button className="btn sm pri">✓ موافقة</button></form>
-                    <form action={decideEdit}><input type="hidden" name="id" value={e.order_id} /><input type="hidden" name="edit" value={e.id} /><input type="hidden" name="ok" value="0" /><button className="btn sm dng">رفض</button></form>
+                    <form action={decideEdit}><input type="hidden" name="id" value={e.order_id} /><input type="hidden" name="edit" value={e.id} /><input type="hidden" name="ok" value="0" /><button className="btn sm dng" title="بيرجّع القيم القديمة للطلبية">رفض وإرجاع</button></form>
                   </span></td> : null}</tr>
               );
             })}</tbody>
