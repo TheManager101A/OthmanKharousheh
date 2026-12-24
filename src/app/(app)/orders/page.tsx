@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { FlagCell, UrgentCell } from "@/components/order-cells";
 import { Empty, Money, Opts, PageHead, StageTag, Tag } from "@/components/ui";
-import { canEdit, requireModule } from "@/lib/auth";
+import { canEdit, isWh, requireModule } from "@/lib/auth";
+import { WhOrders } from "@/components/wh-orders";
 import type { OrderRow } from "@/lib/data";
 import { dshow } from "@/lib/format";
 import { FLAG_COLS, STAGES } from "@/lib/meta";
@@ -28,6 +29,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
   }
   const { data } = await q;
   const rows = (data ?? []) as OrderRow[];
+  if (isWh(me)) return <WhOrders rows={rows} q={sp.q} all={sp.all === "1"} />;
   const canLoad = ed || me.perms.inv === "e" || me.perms.inv === "m";
   const flag = (r: OrderRow, key: string) => {
     const c = FLAG_COLS.find((x) => x.key === key)!;

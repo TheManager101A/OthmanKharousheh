@@ -1,3 +1,4 @@
+import { withOrders } from "@/lib/ships";
 import { ShipmentForm } from "@/components/shipment-form";
 import { SHIP_SELECT, ShipmentsList, type Ship } from "@/components/shipments-list";
 import { PageHead } from "@/components/ui";
@@ -13,7 +14,7 @@ export default async function Deliveries() {
     sb.from("kh_shipments").select(SHIP_SELECT).eq("kind", "delivery").order("created_at", { ascending: false }).limit(60),
     sb.from("kh_orders_v").select("*").eq("location", "inside_wh").eq("cancelled", false).order("delivery_appt", { ascending: true, nullsFirst: false }),
   ]);
-  const list = (ships ?? []) as unknown as Ship[];
+  const list = await withOrders((ships ?? []) as unknown as Ship[]);
   const busy = new Set(list.filter((s) => s.status === "plan").flatMap((s) => s.kh_shipment_orders.map((x) => x.order_id)));
   const avail = ((stock ?? []) as OrderRow[]).filter((o) => !busy.has(o.id));
   return (

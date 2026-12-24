@@ -56,6 +56,6 @@ export async function setAppointment(fd: FormData) {
   const me = await getMe();
   if (!me || !(canEdit(me, "inv2") || canEdit(me, "deliv"))) return;
   const sb = await db();
-  await sb.from("kh_orders").update({ delivery_appt: str(fd, "appt") || null }).eq("id", str(fd, "id"));
+  await sb.rpc("kh_set_appt", { p_order: str(fd, "id"), p_appt: str(fd, "appt") || null });
   refresh();
 }

@@ -1,3 +1,4 @@
+import { blockWh } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/forms";
@@ -12,6 +13,7 @@ type SP = { lang?: string; stamp?: string; qr?: string; copies?: string; costs?:
 
 /** Invoice with every input of the order: customer, order data, carpenter & cutter details, fabric, delivery, price and payments. */
 export default async function PrintOrder({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
+  await blockWh();
   await requireModule("orders");
   const { id } = await params;
   const sp = await searchParams;

@@ -1,3 +1,4 @@
+import { blockWh } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { NewOrderForm } from "@/components/new-order-form";
 import { PageHead } from "@/components/ui";
@@ -7,6 +8,7 @@ import { db } from "@/lib/supabase/server";
 import { nextOrderCode } from "@/lib/data";
 
 export default async function NewOrder() {
+  await blockWh();
   const me = await requireModule("orders");
   if (!canEdit(me, "orders")) redirect("/orders");
   const sb = await db();

@@ -19,6 +19,7 @@ export type OrderRow = {
   dealer_ref: string | null; end_name: string | null; end_phone: string | null; end_phone2: string | null; end_city: string | null; end_address: string | null; end_location: string | null;
   on_hold: boolean; hold_reason: string | null; hold_at: string | null; hold_by: string | null; price_mode: string;
   ship_name: string | null; ship_phone: string | null; ship_city: string | null; ship_address: string | null; notes_unseen: number;
+  qty: number; driver_fee: number | null; approved: boolean; approved_by: string | null; approved_at: string | null; edits_pending: number;
 };
 
 export async function lookups() {
@@ -60,7 +61,7 @@ export async function orderFormInit(id: string) {
   const sb = await db();
   const [{ data: o }, { data: it }, { data: fb }] = await Promise.all([
     sb.from("kh_orders_v").select("*").eq("id", id).maybeSingle(),
-    sb.from("kh_order_items").select("kind, name, spec, price, sort").eq("order_id", id).order("sort"),
+    sb.from("kh_order_items").select("kind, name, spec, price, sort, qty").eq("order_id", id).order("sort"),
     sb.from("kh_order_fabrics").select("*").eq("order_id", id).order("sort"),
   ]);
   if (!o) return null;
@@ -69,7 +70,7 @@ export async function orderFormInit(id: string) {
   if (!fabrics.length && o.fabric_name) fabrics.push({ fabric_name: o.fabric_name, supplier_id: o.fabric_supplier_id ?? "", qty: "", cost: String(o.fabric_cost ?? ""), available: o.fabric_available === "no" ? "no" : "yes", order_date: o.fabric_order_date ?? "", expected_date: o.fabric_expected_date ?? "", received: ["yes", "exist"].includes(o.fabric_received) });
   return {
     ...o,
-    items: (it ?? []).filter((x) => x.kind === "item").map((x) => ({ name: x.name, spec: x.spec ?? "" })),
+    items: (it ?? []).filter((x) => x.kind === "item").map((x) => ({ name: x.name, spec: x.spec ?? "", qty: String(x.qty ?? 1) })),
     prices: (it ?? []).filter((x) => x.kind === "price").map((x) => ({ name: x.name, price: String(x.price ?? "") })),
     fabrics,
   };
@@ -85,7 +86,7 @@ export async function fabricLines(): Promise<FabricLine[]> {
   const sb = await db();
   const { data } = await sb.from("kh_order_fabrics")
     .select("id, order_id, supplier_id, fabric_name, qty, cost, order_date, expected_date, received, kh_suppliers(name), kh_orders!inner(code, statement, due_date, cancelled, sold, cutter_details, customer_name, kh_customers(name))")
-    .eq("available", "no").eq("kh_orders.cancelled", false).order("expected_date", { ascending: true, nullsFirst: false }).limit(2000);
+    .eq("available", "no").eq("kh_orders.cancelled", false).eq("kh_orders.approved", true).order("expected_date", { ascending: true, nullsFirst: false }).limit(2000);
   const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
   return (data ?? []).map((r) => {
     const o = r.kh_orders as unknown as { code: string | null; statement: string | null; due_date: string | null; sold: string; cutter_details: string | null; customer_name: string | null; kh_customers: { name: string } | null };

@@ -17,7 +17,7 @@ export async function proxy(request: NextRequest) {
     },
   });
   const { data } = await supabase.auth.getClaims();
-  const isLogin = request.nextUrl.pathname.startsWith("/login");
+  const isLogin = request.nextUrl.pathname.startsWith("/login") || request.nextUrl.pathname.startsWith("/draw/");
   if (!data?.claims && !isLogin) return NextResponse.redirect(new URL("/login", request.url));
   return response;
 }

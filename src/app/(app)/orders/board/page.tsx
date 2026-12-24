@@ -1,3 +1,4 @@
+import { blockWh } from "@/lib/auth";
 import Link from "next/link";
 import { StageMover } from "@/components/stage-mover";
 import { Empty, Money, PageHead, Tag } from "@/components/ui";
@@ -8,6 +9,7 @@ import { STAGES } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 
 export default async function Board({ searchParams }: { searchParams: Promise<{ stage?: string }> }) {
+  await blockWh();
   const me = await requireModule("orders");
   const ed = canEdit(me, "orders");
   const sp = await searchParams;

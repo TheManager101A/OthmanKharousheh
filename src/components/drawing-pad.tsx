@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import QRCode from "qrcode";
+import { drawGet, drawNew } from "@/app/draw/actions";
 
 const W = 900, H = 360;
 const COLORS = ["#1e1611", "#a33a3a", "#2f5f8a", "#2f7d5b", "#b8893f"];
@@ -16,6 +18,35 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
   const [eraser, setEraser] = useState(false);
   const [data, setData] = useState(initial ?? "");
   const [open, setOpen] = useState(!!initial);
+  const [tab, setTab] = useState<{ token: string; qr: string; url: string; at: string | null } | null>(null);
+
+  // الرسم من الجهاز اللوحي: كل ثانيتين بنجيب آخر رسمة وبنحطها بالمربع
+  useEffect(() => {
+    if (!tab) return;
+    const iv = setInterval(async () => {
+      const r = await drawGet(tab.token);
+      if (r.image && r.at && r.at !== tab.at) {
+        setTab((t) => (t ? { ...t, at: r.at } : t));
+        const ctx = cv.current?.getContext("2d");
+        if (!ctx) return;
+        const img = new Image();
+        img.onload = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); ctx.drawImage(img, 0, 0, W, H); setData(cv.current!.toDataURL("image/png")); };
+        img.src = r.image;
+      }
+    }, 2000);
+    return () => clearInterval(iv);
+  }, [tab]);
+  const startTablet = async () => {
+    const token = await drawNew();
+    if (!token) { alert("ما قدرت أبلّش جلسة الرسم"); return; }
+    const url = `${window.location.origin}/draw/${token}`;
+    setTab({ token, url, qr: await QRCode.toDataURL(url, { margin: 1, width: 240 }), at: null });
+  };
+  const closePad = () => {
+    if (data && !confirm("إغلاق مربع الرسم؟ الرسمة رح تنمسح من الطلبية.")) return;
+    if (!data && !confirm("إغلاق مربع الرسم؟")) return;
+    setData(""); setTab(null); setOpen(false); history.current = [];
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -57,8 +88,21 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
         <button type="button" className="rt-b" style={eraser ? { background: "var(--brs)" } : undefined} onClick={() => setEraser(!eraser)}>ممحاة</button>
         <button type="button" className="rt-b" onClick={undo}>↶ تراجع</button>
         <button type="button" className="rt-b" onClick={clear}>مسح الكل</button>
+        <button type="button" className="rt-b" onClick={startTablet}>📱 ارسم من الجهاز اللوحي</button>
+        <button type="button" className="rt-b" onClick={closePad} title="إغلاق مربع الرسم" style={{ marginInlineStart: "auto", color: "var(--er)", fontWeight: 700 }}>✕</button>
       </div>
-      <canvas ref={cv} width={W} height={H} className="pad-cv" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
+      {tab ? (
+        <div className="pad-tablet">
+          <img src={tab.qr} alt="QR" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <b>صوّر الرمز بالآيباد أو التابلت وارسم هناك</b>
+            <span className="sub" style={{ textAlign: "start" }}>الرسمة بتظهر هون لحالها أول بأول. الرابط شغال 3 ساعات.</span>
+            <a href={tab.url} target="_blank" rel="noopener" className="num" dir="ltr" style={{ fontSize: 12, color: "var(--br)", wordBreak: "break-all" }}>{tab.url}</a>
+            <button type="button" className="btn sm" style={{ alignSelf: "flex-start" }} onClick={() => setTab(null)}>إيقاف الربط</button>
+          </div>
+        </div>
+      ) : null}
+      <canvas ref={cv} width={W} height={H} className="pad-cv" style={{ touchAction: "none" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
       <input type="hidden" name={name} value={data} />
     </div>
   );

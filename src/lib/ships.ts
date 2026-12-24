@@ -1,0 +1,12 @@
+import type { Ship } from "@/components/shipments-list";
+import { db } from "@/lib/supabase/server";
+
+/** Attach order info to shipments from the orders view (works for warehouse roles that can't read the orders table directly). */
+export async function withOrders<T extends Pick<Ship, "kh_shipment_orders">>(ships: T[]): Promise<T[]> {
+  const ids = [...new Set(ships.flatMap((s) => (s.kh_shipment_orders ?? []).map((x) => x.order_id)))];
+  if (!ids.length) return ships;
+  const sb = await db();
+  const { data } = await sb.from("kh_orders_v").select("id, code, statement, customer_name, cust_name, cust_phone, cust_city, end_name, end_phone, end_city, end_address, end_location").in("id", ids);
+  const m = new Map((data ?? []).map((o) => [o.id, { code: o.code, statement: o.statement, customer_name: o.customer_name, end_name: o.end_name, end_phone: o.end_phone, end_city: o.end_city, end_address: o.end_address, end_location: o.end_location, kh_customers: { name: o.cust_name, phone: o.cust_phone, city: o.cust_city } }]));
+  return ships.map((s) => ({ ...s, kh_shipment_orders: (s.kh_shipment_orders ?? []).map((x) => ({ ...x, kh_orders: m.get(x.order_id) ?? null })) }));
+}

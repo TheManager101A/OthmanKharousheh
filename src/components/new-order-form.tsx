@@ -9,7 +9,7 @@ import { VAL_LABEL, YN_VALUES } from "@/lib/meta";
 
 type Opt = { id: string; name: string };
 type Cust = { id: string; name: string; phone: string | null; city: string | null; address?: string | null };
-export type ItemRow = { name: string; spec: string };
+export type ItemRow = { name: string; spec: string; qty?: string };
 export type PriceRow = { name: string; price: string };
 export type FabricRow = { fabric_name: string; supplier_id: string; qty: string; cost: string; available: "yes" | "no"; order_date: string; expected_date: string; received: boolean };
 export type OrderInit = {
@@ -17,7 +17,7 @@ export type OrderInit = {
   wood_ready: string; fabric_ready: string; mfg_ready: string; loaded: string; sold: string;
   load_date: string | null; sale_date: string | null; carpenter_details: string | null; cutter_details: string | null;
   carpenter_drawing?: string | null; cutter_drawing?: string | null; details?: string | null;
-  wood_cost: number; sale_price: number; due_date: string | null; notes: string | null;
+  wood_cost: number; sale_price: number; due_date: string | null; notes: string | null; qty?: number; driver_fee?: number | null;
   cust_name: string | null; cust_phone: string | null;
   dealer_ref: string | null; end_name: string | null; end_phone: string | null; end_phone2: string | null; end_city: string | null; end_address: string | null; end_location: string | null;
   price_mode: string; items: ItemRow[]; prices: PriceRow[]; fabrics: FabricRow[];
@@ -38,7 +38,7 @@ function Flag({ name, label, value, onChange }: { name: string; label: string; v
   );
 }
 const n = (v: string | number) => Math.round(Number(v) || 0).toLocaleString("en-US");
-const emptyFabric = (): FabricRow => ({ fabric_name: "", supplier_id: "", qty: "", cost: "", available: "yes", order_date: "", expected_date: "", received: false });
+const emptyFabric = (): FabricRow => ({ fabric_name: "", supplier_id: "", qty: "", cost: "", available: "no", order_date: "", expected_date: "", received: false });
 
 /** Order entry: dealer (account) → end customer (delivery & support) → order with extra options → fabrics → delivery → price lines. Used for new orders and edits. */
 export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextCode, init }: {
@@ -111,6 +111,7 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
         <div className="frm">
           <label className="fld">تاريخ الطلبية<input className="inp" type="date" name="order_date" defaultValue={init?.order_date ?? todayStr} required /></label>
           <label className="fld" style={{ gridColumn: "span 2" }}>البيان الرئيسي<input className="inp" name="statement" value={statement} onChange={(e) => setStatement(e.target.value)} placeholder="مثال: طقم كنب مخمل رمادي" required /></label>
+          <label className="fld">الكمية<input className="inp num" type="number" name="qty" min="0.25" step="0.25" defaultValue={init?.qty ?? 1} required /></label>
           <label className="chk" style={{ alignSelf: "end", paddingBottom: 9 }}><input type="checkbox" name="urgent" defaultChecked={init?.urgent} /> مستعجلة</label>
         </div>
         <div className="lines">
@@ -118,11 +119,12 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
             <div key={i} className="line">
               <span className="line-n">＋</span>
               <input className="inp" value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} placeholder="خيار إضافي، مثال: كرسي" />
+              <input className="inp num" type="number" min="0.25" step="0.25" value={it.qty ?? "1"} onChange={(e) => setItem(i, { qty: e.target.value })} title="الكمية (ربع ونص مسموحين)" style={{ flex: "0 0 86px" }} />
               <input className="inp" value={it.spec} onChange={(e) => setItem(i, { spec: e.target.value })} placeholder="المواصفات: اللون، القياس، الآلية…" style={{ flex: 2 }} />
               <button type="button" className="btn sm dng" onClick={() => setItems(items.filter((_, j) => j !== i))} aria-label="حذف">✕</button>
             </div>
           ))}
-          <button type="button" className="btn sm" onClick={() => setItems([...items, { name: "", spec: "" }])}>＋ إضافة خيار للطلبية</button>
+          <button type="button" className="btn sm" onClick={() => setItems([...items, { name: "", spec: "", qty: "1" }])}>＋ إضافة خيار للطلبية</button>
         </div>
         {edit ? (
           <div className="frm">
@@ -184,6 +186,7 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
           <h2>5 · التسليم والملاحظات</h2>
           <div className="frm">
             <label className="fld">موعد التسليم<input className="inp" type="date" name="due_date" defaultValue={init?.due_date ?? dueDefault} /></label>
+            <label className="fld">أجرة الشوفير ₪ (بتنقيّد مصروف عند التسليم)<input className="inp num" type="number" name="driver_fee" min="0" step="any" defaultValue={init?.driver_fee ?? ""} /></label>
             <label className="fld full">ملاحظات الطلبية (بتقدر تعدّلها بأي وقت)<textarea name="notes" defaultValue={init?.notes ?? ""} /></label>
           </div>
         </div>
@@ -218,7 +221,7 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
         </div>
       </div>
 
-      {edit ? <div className="card"><label className="fld">سبب التعديل (بيتسجّل بسجل الطلبية)<input className="inp" name="reason" placeholder="مثال: الزبون غيّر لون القماش" /></label></div> : null}
+      {edit ? <div className="card"><label className="fld">سبب التعديل (إجباري — بيتسجّل مع التاريخ واسمك وبيروح للمدير للموافقة)<textarea name="reason" required placeholder="مثال: الزبون غيّر لون القماش ل بيج" /></label></div> : null}
       {state.error ? <div className="msg-er">{state.error}</div> : null}
       <div className="acts"><Submit className="btn gold">{edit ? "✓ حفظ التعديلات" : "✓ حفظ وإنشاء الطلبية"}</Submit></div>
     </form>

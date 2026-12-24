@@ -13,7 +13,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const ed = canEdit(me, "prod") || canEdit(me, "orders");
   const sb = await db();
-  const { data } = await sb.from("kh_orders_v").select("*").eq("cancelled", false).in("location", ["factory", "company_wh"]).neq("sold", "yes").order("due_date", { ascending: true, nullsFirst: false });
+  const { data } = await sb.from("kh_orders_v").select("*").eq("cancelled", false).eq("approved", true).in("location", ["factory", "company_wh"]).neq("sold", "yes").order("due_date", { ascending: true, nullsFirst: false });
   const rows = (data ?? []) as OrderRow[];
   const shown = sp.dept ? DEPTS.filter((d) => d.key === sp.dept) : DEPTS;
   const pg = (o: OrderRow, k: string) => Number(o.depts?.[k] ?? 0);

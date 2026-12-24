@@ -5,13 +5,14 @@ import { FlagCell, UrgentCell } from "@/components/order-cells";
 import { PaymentForm } from "@/components/payment-form";
 import { StageMover } from "@/components/stage-mover";
 import { ChequeTag, Money, StageTag, Tag, TicketTag } from "@/components/ui";
-import { canAppr, canEdit, canView, requireModule } from "@/lib/auth";
+import { canAppr, canEdit, canView, isWh, requireModule } from "@/lib/auth";
+import { WhOrderView } from "@/components/wh-order-view";
 import type { OrderRow } from "@/lib/data";
 import { dshow, dtshow, today } from "@/lib/format";
 import { FLAG_COLS, LOCATIONS, MAIN_FLAGS, PAY_METHODS, STAGES } from "@/lib/meta";
 import { cleanRich } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
-import { addNote, deleteOrder, holdOrder, saveNotes, seeNotes, setField } from "../actions";
+import { addNote, approveOrder, decideEdit, deleteOrder, holdOrder, saveNotes, seeNotes, setField } from "../actions";
 
 const FLOW: string[] = ["new", "fabric_wait", "production", "ready", "loaded", "sold"];
 
@@ -24,13 +25,19 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const { data } = await sb.from("kh_orders_v").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
   const o = data as OrderRow;
-  const [pays, log, tickets, lines, fabrics, notes] = await Promise.all([
+  if (isWh(me)) {
+    const { data: it } = await sb.from("kh_order_items").select("name, spec, qty").eq("order_id", id).eq("kind", "item").order("sort");
+    return <WhOrderView o={o} options={(it ?? []) as { name: string; spec: string | null; qty: number }[]} />;
+  }
+  const isGm = me.role === "gm";
+  const [pays, log, tickets, lines, fabrics, notes, edits] = await Promise.all([
     sb.from("kh_payments").select("*").eq("order_id", id).order("paid_on"),
     sb.from("kh_order_log").select("*").eq("order_id", id).order("created_at", { ascending: false }).limit(100),
     canView(me, "support") ? sb.from("kh_tickets").select("id, no, title, status").eq("order_id", id).order("created_at", { ascending: false }) : Promise.resolve({ data: [] as { id: string; no: number; title: string; status: string }[] }),
-    sb.from("kh_order_items").select("kind, name, spec, price").eq("order_id", id).order("sort"),
+    sb.from("kh_order_items").select("kind, name, spec, price, qty").eq("order_id", id).order("sort"),
     sb.from("kh_order_fabrics").select("*, kh_suppliers(name)").eq("order_id", id).order("sort"),
     sb.from("kh_order_notes").select("*").eq("order_id", id).order("created_at", { ascending: false }),
+    sb.from("kh_order_edits").select("*").eq("order_id", id).order("created_at", { ascending: false }),
   ]);
   const options = (lines.data ?? []).filter((x) => x.kind === "item");
   const priceLines = (lines.data ?? []).filter((x) => x.kind === "price");
@@ -42,8 +49,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
   return (
     <>
-      {sp.created ? <div className="msg-ok">✓ أُنشئت الطلبية {o.code}. طلبية النجار والقصيص نزلت بسلة الطباعة الخاصة فيهم.</div> : null}
-      {sp.edited ? <div className="msg-ok">✓ تم حفظ التعديل وتسجيله بسجل الطلبية.</div> : null}
+      {sp.created ? <div className="msg-ok">✓ أُنشئت الطلبية {o.code}.{o.approved ? " طلبية النجار والقصيص نزلت بسلة الطباعة الخاصة فيهم." : " راحت للمدير للموافقة."}</div> : null}
+      {sp.edited ? <div className="msg-ok">✓ تم حفظ التعديل وتسجيله مع سببه{isGm ? "." : "، وراح إشعار للمدير للموافقة."}</div> : null}
       <div className="ph">
         <div>
           <h1 className="num" style={{ textAlign: "start" }}>{o.code}</h1>
@@ -58,6 +65,15 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </div>
       </div>
 
+      {!o.approved && !o.cancelled ? (
+        <div className="hold-box" style={{ background: "var(--wnb)", color: "var(--wn)", borderColor: "#e8d4a8" }}>
+          <div><b>⏳ الطلبية بانتظار موافقة المدير</b><div>ما بتنزل للمنجرة وطلبيات النجار والقصيص والقماش إلا بعد موافقته.</div></div>
+          {isGm ? <span className="acts">
+            <form action={approveOrder}><input type="hidden" name="id" value={id} /><input type="hidden" name="ok" value="1" /><button className="btn pri">✓ موافقة</button></form>
+            <form action={approveOrder}><input type="hidden" name="id" value={id} /><input type="hidden" name="ok" value="0" /><ConfirmButton className="btn dng" message="رفض الطلبية؟ رح تتحوّل لملغية.">✕ رفض</ConfirmButton></form>
+          </span> : null}
+        </div>
+      ) : null}
       {o.on_hold ? (
         <div className="hold-box">
           <div><b>⏸ الطلبية واقفة</b><div>السبب: {o.hold_reason ?? "—"}</div><div className="sub" style={{ textAlign: "start" }}>{o.hold_by ?? ""}{o.hold_at ? ` · ${dtshow(o.hold_at)}` : ""}</div></div>
@@ -69,6 +85,23 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <div className="hd"><h2>🎧 ملاحظات الدعم الفني {o.notes_unseen ? <Tag tone="er">{o.notes_unseen} جديدة</Tag> : null}</h2>
             {ed && o.notes_unseen ? <form action={seeNotes}><input type="hidden" name="id" value={id} /><button className="btn sm">✓ تمت المشاهدة</button></form> : null}</div>
           {(notes.data ?? []).map((n) => <div key={n.id} className={`note${n.seen_at ? "" : " new"}`}><div>{n.body}</div><span className="sub">{n.by_name ?? ""} · {dtshow(n.created_at)}{n.seen_at ? ` · شافها ${n.seen_by ?? ""}` : ""}</span></div>)}
+        </div>
+      ) : null}
+      {(edits.data ?? []).length ? (
+        <div className="card">
+          <div className="hd"><h2>✎ سجل التعديلات</h2>{o.edits_pending ? <Tag tone="wn">{o.edits_pending} بانتظار موافقة المدير</Tag> : null}</div>
+          <div className="tw"><table>
+            <thead><tr><th>التاريخ</th><th>سبب التعديل</th><th>عدّلها</th><th>موافقة المدير</th>{isGm ? <th></th> : null}</tr></thead>
+            <tbody>{(edits.data ?? []).map((e) => (
+              <tr key={e.id}><td className="num">{dtshow(e.created_at)}</td><td style={{ whiteSpace: "pre-wrap" }}>{e.reason}</td><td>{e.by_name ?? "—"}</td>
+                <td>{e.status === "pend" ? <Tag tone="wn">بانتظار</Tag> : e.status === "ok" ? <Tag tone="ok">وافق{e.decided_by ? ` — ${e.decided_by}` : ""}</Tag> : <Tag tone="er">ما وافق{e.decided_by ? ` — ${e.decided_by}` : ""}</Tag>}</td>
+                {isGm ? <td style={{ whiteSpace: "nowrap" }}>{e.status === "pend" ? <span className="acts">
+                  <form action={decideEdit}><input type="hidden" name="id" value={id} /><input type="hidden" name="edit" value={e.id} /><input type="hidden" name="ok" value="1" /><button className="btn sm pri">موافقة</button></form>
+                  <form action={decideEdit}><input type="hidden" name="id" value={id} /><input type="hidden" name="edit" value={e.id} /><input type="hidden" name="ok" value="0" /><button className="btn sm dng">رفض</button></form>
+                </span> : null}</td> : null}
+              </tr>
+            ))}</tbody>
+          </table></div>
         </div>
       ) : null}
       <div className="steps">{FLOW.map((k, i) => <span key={k} className={o.cancelled ? "" : i < si ? "done" : i === si ? "on" : ""}>{STAGES.find((s) => s.key === k)!.label}</span>)}</div>
@@ -113,6 +146,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <div className="frm">
               <Field l="تاريخ الطلبية" v={dshow(o.order_date)} cls="num" />
               <Field l="البيان الرئيسي" v={o.statement} />
+              <Field l="الكمية" v={o.qty} cls="num" />
               <Field l="موعد التسليم" v={dshow(o.due_date)} cls={`num${o.late ? " late" : ""}`} />
               <Field l="تاريخ التحميل" v={dshow(o.load_date)} cls="num" />
               <Field l="تاريخ البيع" v={dshow(o.sale_date)} cls="num" />
@@ -128,8 +162,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               </div>
             ) : null}
             {options.length ? (
-              <div className="tw"><table><thead><tr><th>خيارات إضافية مع الطلبية</th><th>المواصفات</th></tr></thead>
-                <tbody>{options.map((x, i) => <tr key={i}><td><b>＋ {x.name}</b></td><td>{x.spec ?? "—"}</td></tr>)}</tbody></table></div>
+              <div className="tw"><table><thead><tr><th>خيارات إضافية مع الطلبية</th><th>الكمية</th><th>المواصفات</th></tr></thead>
+                <tbody>{options.map((x, i) => <tr key={i}><td><b>＋ {x.name}</b></td><td className="num">{x.qty ?? 1}</td><td>{x.spec ?? "—"}</td></tr>)}</tbody></table></div>
             ) : null}
             <div className="grid g2">
               <div style={{ border: "1px solid var(--bd)", borderRadius: 12, padding: 12, background: "#fff" }}>
@@ -186,6 +220,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           <div className="card" style={{ background: "var(--side)" }}>
             <h2>تفاصيل السعر</h2>
+            {Number(o.driver_fee) ? <div className="rowb"><span className="sub">أجرة الشوفير (مصروف)</span><Money v={o.driver_fee ?? 0} /></div> : null}
             {priceLines.map((p, i) => <div key={i} className="rowb"><span>{p.name}</span><Money v={p.price} /></div>)}
             <div className="rowb"><b>{priceLines.length ? "المجموع (Total)" : "سعر بيع الطلبية"}</b><b><Money v={o.sale_price} /></b></div>
             {Number(o.wood_cost) ? <div className="rowb"><span className="sub">تكلفة الخشب المتوقعة</span><Money v={o.wood_cost} /></div> : null}

@@ -1,3 +1,4 @@
+import { withOrders } from "@/lib/ships";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/forms";
@@ -14,7 +15,7 @@ export default async function ShipTicket({ params }: { params: Promise<{ id: str
   const sb = await db();
   const [{ data }, co] = await Promise.all([sb.from("kh_shipments").select(SHIP_SELECT).eq("id", id).maybeSingle(), company()]);
   if (!data) notFound();
-  const s = data as unknown as Ship;
+  const [s] = await withOrders([data as unknown as Ship]);
   const tr = s.kind === "transfer";
   const box: React.CSSProperties = { background: "#F6F1E9", borderRadius: 10, padding: 10 };
   return (

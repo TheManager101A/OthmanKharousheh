@@ -1,9 +1,9 @@
 import { ModuleTop } from "@/components/nav";
-import { canEdit, requireModule } from "@/lib/auth";
+import { canEdit, isWh, requireModule } from "@/lib/auth";
 
 export default async function OrdersLayout({ children }: { children: React.ReactNode }) {
   const me = await requireModule("orders");
-  const tabs = [
+  const tabs = isWh(me) ? [{ href: "/orders", label: "الطلبيات", exact: true }] : [
     { href: "/orders", label: "سجل الطلبيات", exact: true },
     { href: "/orders/board", label: "لوحة المراحل" },
     { href: "/orders/fabric", label: "🧵 طلبيات القماش" },

@@ -1,3 +1,4 @@
+import { blockWh } from "@/lib/auth";
 import Link from "next/link";
 import { PrintButton } from "@/components/forms";
 import { requireModule } from "@/lib/auth";
@@ -8,6 +9,7 @@ import { db } from "@/lib/supabase/server";
 
 /** Printable fabric order for one supplier. */
 export default async function FabricOrderSheet({ searchParams }: { searchParams: Promise<{ supplier?: string; tab?: string }> }) {
+  await blockWh();
   await requireModule("orders");
   const sp = await searchParams;
   const sb = await db();

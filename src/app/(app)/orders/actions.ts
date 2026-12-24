@@ -101,6 +101,8 @@ function orderFields(fd: FormData) {
     details: richText(str(fd, "details")) ? cleanRich(str(fd, "details")) : null,
     ...(fd.has("wood_cost") ? { wood_cost: num(fd, "wood_cost") } : {}),
     sale_price: num(fd, "sale_price"),
+    qty: Math.max(0.25, Math.round(num(fd, "qty") * 4) / 4 || 1),
+    driver_fee: Math.max(0, num(fd, "driver_fee")),
     price_mode: str(fd, "price_mode") === "lines" ? "lines" : "total",
     due_date: orNull(str(fd, "due_date")),
     load_date: orNull(str(fd, "load_date")),
@@ -110,14 +112,14 @@ function orderFields(fd: FormData) {
   };
 }
 
-type Lines = { items: { name: string; spec: string | null }[]; prices: { name: string; price: number }[]; fabrics: { fabric_name: string; supplier_id: string | null; qty: string | null; cost: number; available: "yes" | "no"; order_date: string | null; expected_date: string | null; received: boolean }[] };
+type Lines = { items: { name: string; spec: string | null; qty: number }[]; prices: { name: string; price: number }[]; fabrics: { fabric_name: string; supplier_id: string | null; qty: string | null; cost: number; available: "yes" | "no"; order_date: string | null; expected_date: string | null; received: boolean }[] };
 function parseLines(fd: FormData): Lines | null {
   try {
     const j = (k: string) => { const v = JSON.parse(str(fd, k) || "[]"); return Array.isArray(v) ? v.slice(0, 50) : []; };
     const t = (v: unknown, max = 300) => String(v ?? "").trim().slice(0, max);
     const d = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : null);
     return {
-      items: j("items_json").map((x) => ({ name: t(x.name, 200), spec: t(x.spec, 1000) || null })).filter((x) => x.name),
+      items: j("items_json").map((x) => ({ name: t(x.name, 200), spec: t(x.spec, 1000) || null, qty: Math.max(0.25, Math.round((Number(x.qty) || 1) * 4) / 4) })).filter((x) => x.name),
       prices: j("prices_json").map((x) => ({ name: t(x.name, 200) || "سعر", price: Math.max(0, Number(x.price) || 0) })),
       fabrics: j("fabrics_json").map((x) => ({
         fabric_name: t(x.fabric_name, 200), supplier_id: /^[0-9a-f-]{36}$/.test(String(x.supplier_id ?? "")) ? String(x.supplier_id) : null, qty: t(x.qty, 60) || null,
@@ -132,7 +134,7 @@ function parseLines(fd: FormData): Lines | null {
 async function saveLines(sb: Awaited<ReturnType<typeof db>>, orderId: string, l: Lines) {
   await sb.from("kh_order_items").delete().eq("order_id", orderId);
   const rows = [
-    ...l.items.map((x, i) => ({ order_id: orderId, kind: "item", name: x.name, spec: x.spec, qty: 1, price: 0, sort: i })),
+    ...l.items.map((x, i) => ({ order_id: orderId, kind: "item", name: x.name, spec: x.spec, qty: x.qty, price: 0, sort: i })),
     ...l.prices.map((x, i) => ({ order_id: orderId, kind: "price", name: x.name, spec: null, qty: 1, price: x.price, sort: i })),
   ];
   if (rows.length) await sb.from("kh_order_items").insert(rows);
@@ -170,6 +172,7 @@ export async function updateOrder(_p: FS, fd: FormData): Promise<FS> {
   const me = await guard("orders", "e");
   const id = str(fd, "id");
   if (!str(fd, "statement")) return fail("اكتب البيان الرئيسي");
+  if (!str(fd, "reason")) return fail("اكتب سبب التعديل — بيتسجّل وبيروح للمدير للموافقة");
   const lines = parseLines(fd);
   if (!lines) return fail("في مشكلة ببيانات البنود أو القماش");
   const sb = await db();
@@ -184,7 +187,8 @@ export async function updateOrder(_p: FS, fd: FormData): Promise<FS> {
   if (error) return fail();
   await saveLines(sb, id, lines);
   const reason = str(fd, "reason");
-  await sb.from("kh_order_log").insert({ order_id: id, staff_name: me.name, text: `✎ تعديل على الطلبية${reason ? " — " + reason : ""}` });
+  await sb.from("kh_order_edits").insert({ order_id: id, reason, by_name: me.name, by_role: me.role, ...(me.role === "gm" ? { status: "ok", decided_by: me.name, decided_at: new Date().toISOString() } : {}) });
+  await sb.from("kh_order_log").insert({ order_id: id, staff_name: me.name, text: `✎ تعديل على الطلبية — ${reason}` });
   refresh(id);
   redirect(`/orders/${id}?edited=1`);
 }
@@ -431,4 +435,33 @@ export async function fabricStep(fd: FormData) {
   if (step === "undo") await sb.from("kh_order_fabrics").update({ received: false }).eq("id", fid);
   const { data } = await sb.from("kh_order_fabrics").select("order_id").eq("id", fid).maybeSingle();
   refresh(data?.order_id);
+}
+
+/** ملاحظة على الطلبية بتوصل للدعم الفني والمدير (مثلاً من أمين المخزن). ما بتكشف سجل الملاحظات. */
+export async function sendOrderNote(_p: FS, fd: FormData): Promise<FS> {
+  const me = await getMe();
+  if (!me || !(canEdit(me, "orders") || canEdit(me, "inv") || canEdit(me, "inv2") || canEdit(me, "support"))) return fail("ما عندك صلاحية");
+  const body = str(fd, "body"), id = str(fd, "id");
+  if (!body) return fail("اكتب الملاحظة");
+  const sb = await db();
+  const { error } = await sb.from("kh_order_notes").insert({ order_id: id, body: body.slice(0, 2000), by_name: me.name, by_role: me.role });
+  if (error) return fail();
+  revalidatePath("/dash", "layout"); revalidatePath("/support", "layout");
+  return { ok: "انبعتت الملاحظة للدعم الفني والمدير" };
+}
+
+/** موافقة المدير على طلبية جديدة أو رفضها. */
+export async function approveOrder(fd: FormData) {
+  await guard("orders", "v");
+  const sb = await db();
+  await sb.rpc("kh_approve_order", { p_order: str(fd, "id"), p_ok: str(fd, "ok") === "1", p_note: str(fd, "note") || null });
+  refresh(str(fd, "id")); revalidatePath("/", "layout");
+}
+
+/** موافقة المدير على تعديل. */
+export async function decideEdit(fd: FormData) {
+  await guard("orders", "v");
+  const sb = await db();
+  await sb.rpc("kh_decide_edit", { p_edit: str(fd, "edit"), p_ok: str(fd, "ok") === "1", p_note: str(fd, "note") || null });
+  refresh(str(fd, "id")); revalidatePath("/", "layout");
 }

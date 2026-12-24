@@ -23,6 +23,7 @@ export const dashOrders = cache(async () => {
     // تذكير: موعد التسليم خلال 15 يوم ولسا ما بلّش التصنيع
     remind: active.filter((o) => o.due_date && o.due_date >= t && o.due_date <= addDays(t, 15) && ["new", "fabric_wait"].includes(o.stage)),
     hold: all.filter((o) => o.stage === "hold"),
+    pending: all.filter((o) => o.stage === "pending" || Number(o.edits_pending) > 0),
     notes: all.filter((o) => Number(o.notes_unseen) > 0),
   };
 });

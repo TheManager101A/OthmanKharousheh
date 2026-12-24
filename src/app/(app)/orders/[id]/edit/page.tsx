@@ -1,3 +1,4 @@
+import { blockWh } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import { NewOrderForm, type OrderInit } from "@/components/new-order-form";
 import { PageHead } from "@/components/ui";
@@ -8,6 +9,7 @@ import { orderFormInit } from "@/lib/data";
 
 /** Edit an order after the customer asks for a change. */
 export default async function EditOrder({ params }: { params: Promise<{ id: string }> }) {
+  await blockWh();
   const me = await requireModule("orders");
   const { id } = await params;
   if (!canEdit(me, "orders")) redirect(`/orders/${id}`);

@@ -353,3 +353,10 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 .lg-logo-img { width: 120px; height: auto; filter: drop-shadow(0 8px 18px rgba(42, 31, 23, 0.12)); }
 .logo-img { width: 46px; height: 46px; object-fit: contain; border-radius: 50%; background: #fff; border: 1px solid var(--bd); padding: 2px; flex: none; }
 @media (max-width: 900px) { .lg-logo-img { width: 92px; } .lg-mark { background-size: 140vw auto; background-position: center 40%; } }
+/* tablet drawing */
+.tab-wrap { min-height: 100vh; padding: 14px; display: flex; flex-direction: column; gap: 12px; background: var(--bg); }
+.tab-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--cd); border: 1px solid var(--bd); border-radius: 14px; padding: 10px 12px; }
+.tab-c { width: 34px !important; height: 34px !important; }
+.tab-cv { width: 100%; height: auto; aspect-ratio: 900 / 360; background: #fff; border: 1px solid var(--bd); border-radius: 14px; touch-action: none; }
+.pad-tablet { display: flex; gap: 12px; align-items: center; background: var(--bg); border: 1px dashed var(--br2); border-radius: 12px; padding: 10px; }
+.pad-tablet img { width: 120px; height: 120px; background: #fff; border-radius: 8px; }

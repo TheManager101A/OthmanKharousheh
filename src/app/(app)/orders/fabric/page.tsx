@@ -1,3 +1,4 @@
+import { blockWh } from "@/lib/auth";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/forms";
 import { Empty, Money, PageHead, SubNav, Tag } from "@/components/ui";
@@ -12,6 +13,7 @@ const TABS: [Tab, string][] = [["todo", "بانتظار الطلب من المو
 
 /** Fabric orders: every fabric marked «بدنا نطلبه» on an order shows here, grouped by its supplier, until it arrives. */
 export default async function FabricOrders({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  await blockWh();
   const me = await requireModule("orders");
   const ed = canEdit(me, "orders");
   const sp = await searchParams;

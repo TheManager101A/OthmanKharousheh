@@ -63,6 +63,7 @@ export const STAGES: { key: string; label: string; tone: string }[] = [
   { key: "production", label: "قيد التصنيع", tone: "wn" },
   { key: "ready", label: "جاهزة", tone: "ok" },
   { key: "hold", label: "واقفة", tone: "er" },
+  { key: "pending", label: "بانتظار موافقة المدير", tone: "wn" },
   { key: "loaded", label: "مُحمّلة", tone: "in" },
   { key: "sold", label: "مباعة", tone: "mu" },
   { key: "cancelled", label: "ملغاة", tone: "er" },

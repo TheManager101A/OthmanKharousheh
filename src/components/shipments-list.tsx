@@ -9,7 +9,7 @@ export type Ship = {
   status: string; received_at: string | null; received_by: string | null; note: string | null;
   kh_shipment_orders: { order_id: string; transport_price: number; kh_orders: { code: string | null; statement: string | null; customer_name: string | null; end_name: string | null; end_phone: string | null; end_city: string | null; end_address: string | null; end_location: string | null; kh_customers: { name: string; phone: string | null; city: string | null } | null } | null }[];
 };
-export const SHIP_SELECT = "*, kh_shipment_orders(order_id, transport_price, kh_orders(code, statement, customer_name, end_name, end_phone, end_city, end_address, end_location, kh_customers(name, phone, city)))";
+export const SHIP_SELECT = "*, kh_shipment_orders(order_id, transport_price)";
 
 const ST: Record<string, Record<string, [string, string]>> = {
   transfer: { plan: ["مخططة", "wn"], road: ["طلعت — بالطريق لمخزن الداخل", "in"], received: ["استلمها مخزن الداخل", "ok"] },

@@ -1,3 +1,4 @@
+import { withOrders } from "@/lib/ships";
 import { SHIP_SELECT, ShipmentsList, type Ship } from "@/components/shipments-list";
 import { Kpi, PageHead } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
@@ -7,7 +8,7 @@ export default async function InsideIncoming() {
   const me = await requireModule("inv2");
   const sb = await db();
   const { data } = await sb.from("kh_shipments").select(SHIP_SELECT).eq("kind", "transfer").in("status", ["plan", "road"]).order("depart_at", { ascending: true, nullsFirst: false });
-  const ships = (data ?? []) as unknown as Ship[];
+  const ships = await withOrders((data ?? []) as unknown as Ship[]);
   const road = ships.filter((s) => s.status === "road");
   return (
     <>

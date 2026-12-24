@@ -45,3 +45,12 @@ export async function guard(m: Module, need: "v" | "e" | "m" = "e"): Promise<Me>
   if (!ok) throw new Error("forbidden");
   return me;
 }
+
+/** أمين مخزن المنجرة أو الداخل: بيشوف بيانات الطلبية بس (بدون أسعار وتفاصيل نجار/قصيص وسجل ملاحظات). */
+export const isWh = (me: Pick<Me, "role">) => me.role === "warehouse" || me.role === "warehouse_in";
+export async function blockWh(): Promise<Me> {
+  const me = await getMe();
+  if (!me) redirect("/login");
+  if (isWh(me)) redirect("/orders");
+  return me;
+}
