@@ -130,15 +130,15 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               </div>
             </div>
             <div className="card">
-              <h2>الزبون (التوصيل والدعم)</h2>
+              <h2>الزبون (التوصيل)</h2>
               <div className="frm">
                 <Field l="الاسم" v={o.end_name} />
                 <Field l="الهاتف" v={o.end_phone ? <a href={`tel:${o.end_phone}`} className="num">{o.end_phone}</a> : "—"} />
                 {o.end_phone2 ? <Field l="هاتف ثاني" v={<a href={`tel:${o.end_phone2}`} className="num">{o.end_phone2}</a>} /> : null}
-                <Field l="المدينة" v={o.end_city} />
-                <Field l="العنوان" v={o.end_address} />
-                <Field l="الموقع" v={o.end_location ? (/^https?:/.test(o.end_location) ? <a href={o.end_location} target="_blank" rel="noopener" style={{ color: "var(--br)" }}>📍 فتح الموقع</a> : o.end_location) : "—"} />
+                <Field l="أجرة الشوفير" v={o.driver_fee ? <Money v={o.driver_fee} /> : "—"} />
+                <div className="fld full">العنوان<b style={{ color: "var(--tx)", fontWeight: 600, whiteSpace: "pre-wrap" }}>{[o.end_city, o.end_address].filter(Boolean).join("\n") || "—"}{o.end_location ? <> {/^https?:/.test(o.end_location) ? <a href={o.end_location} target="_blank" rel="noopener" style={{ color: "var(--br)", display: "block" }}>📍 فتح الموقع</a> : o.end_location}</> : null}</b></div>
               </div>
+              {o.delivery_notes ? <div style={{ background: "#f8ebd0", borderRadius: 10, padding: "8px 12px", whiteSpace: "pre-wrap" }}><b>🚚 ملاحظات للشوفير ومخزن الداخل:</b> {o.delivery_notes}</div> : null}
             </div>
           </div>
           <div className="card">
@@ -193,13 +193,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 {o.cutter_drawing ? <img src={o.cutter_drawing} alt="رسم القصيص" className="drawing" style={{ marginTop: 8 }} /> : null}
               </div>
             </div>
-            {ed ? (
+            {isGm ? (
               <ActionForm action={saveNotes}>
                 <input type="hidden" name="id" value={id} />
-                <label className="fld">ملاحظات الطلبية<textarea name="notes" defaultValue={o.notes ?? ""} placeholder="بتقدر تعدّلها بأي وقت" /></label>
+                <label className="fld">ملاحظات الطلبية (للمدير)<textarea name="notes" rows={8} style={{ minHeight: 180 }} defaultValue={o.notes ?? ""} placeholder="بتقدر تعدّلها بأي وقت" /></label>
                 <Submit className="btn">حفظ الملاحظات</Submit>
               </ActionForm>
-            ) : o.notes ? <div className="sub" style={{ textAlign: "start" }}>ملاحظات: {o.notes}</div> : null}
+            ) : null}
           </div>
           <div className="card">
             <h2>القماش</h2>

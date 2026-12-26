@@ -7,7 +7,7 @@ import { deleteShipment, shipStatus } from "@/app/(app)/delivery/actions";
 export type Ship = {
   id: string; no: number; kind: string; driver_name: string; driver_phone: string | null; vehicle: string | null; depart_at: string | null;
   status: string; received_at: string | null; received_by: string | null; note: string | null;
-  kh_shipment_orders: { order_id: string; transport_price: number; kh_orders: { code: string | null; statement: string | null; customer_name: string | null; end_name: string | null; end_phone: string | null; end_city: string | null; end_address: string | null; end_location: string | null; kh_customers: { name: string; phone: string | null; city: string | null } | null } | null }[];
+  kh_shipment_orders: { order_id: string; transport_price: number; kh_orders: { code: string | null; statement: string | null; customer_name: string | null; end_name: string | null; end_phone: string | null; end_city: string | null; end_address: string | null; end_location: string | null; delivery_notes?: string | null; kh_customers: { name: string; phone: string | null; city: string | null } | null } | null }[];
 };
 export const SHIP_SELECT = "*, kh_shipment_orders(order_id, transport_price)";
 

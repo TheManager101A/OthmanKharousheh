@@ -2,7 +2,7 @@ import { db } from "@/lib/supabase/server";
 
 export type OrderRow = {
   id: string; no: number; code: string | null; order_date: string; customer_id: string | null; customer_name: string | null;
-  statement: string | null; details: string | null; details_he: string | null; urgent: boolean;
+  statement: string | null; details: string | null; details_he: string | null; delivery_notes: string | null; urgent: boolean;
   wood_ready: string; fabric_ready: string; mfg_ready: string; fabric_needed: string; fabric_name: string | null;
   fabric_supplier_id: string | null; fabric_order_date: string | null; fabric_received: string; workshop_id: string | null;
   fabric_got: string; fabric_returned: string; loaded: string; sold: string; sale_price: number; region: string;

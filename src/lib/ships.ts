@@ -6,7 +6,7 @@ export async function withOrders<T extends Pick<Ship, "kh_shipment_orders">>(shi
   const ids = [...new Set(ships.flatMap((s) => (s.kh_shipment_orders ?? []).map((x) => x.order_id)))];
   if (!ids.length) return ships;
   const sb = await db();
-  const { data } = await sb.from("kh_orders_v").select("id, code, statement, customer_name, cust_name, cust_phone, cust_city, end_name, end_phone, end_city, end_address, end_location").in("id", ids);
-  const m = new Map((data ?? []).map((o) => [o.id, { code: o.code, statement: o.statement, customer_name: o.customer_name, end_name: o.end_name, end_phone: o.end_phone, end_city: o.end_city, end_address: o.end_address, end_location: o.end_location, kh_customers: { name: o.cust_name, phone: o.cust_phone, city: o.cust_city } }]));
+  const { data } = await sb.from("kh_orders_v").select("id, code, statement, customer_name, cust_name, cust_phone, cust_city, end_name, end_phone, end_city, end_address, end_location, delivery_notes").in("id", ids);
+  const m = new Map((data ?? []).map((o) => [o.id, { code: o.code, statement: o.statement, customer_name: o.customer_name, end_name: o.end_name, end_phone: o.end_phone, end_city: o.end_city, end_address: o.end_address, end_location: o.end_location, delivery_notes: o.delivery_notes, kh_customers: { name: o.cust_name, phone: o.cust_phone, city: o.cust_city } }]));
   return ships.map((s) => ({ ...s, kh_shipment_orders: (s.kh_shipment_orders ?? []).map((x) => ({ ...x, kh_orders: m.get(x.order_id) ?? null })) }));
 }

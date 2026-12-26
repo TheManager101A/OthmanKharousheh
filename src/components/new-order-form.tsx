@@ -17,7 +17,7 @@ export type OrderInit = {
   wood_ready: string; fabric_ready: string; mfg_ready: string; loaded: string; sold: string;
   load_date: string | null; sale_date: string | null; carpenter_details: string | null; cutter_details: string | null;
   carpenter_drawing?: string | null; cutter_drawing?: string | null; details?: string | null; details_he?: string | null;
-  approved?: boolean; approved_by?: string | null; approved_at?: string | null; cancelled?: boolean;
+  approved?: boolean; approved_by?: string | null; approved_at?: string | null; cancelled?: boolean; delivery_notes?: string | null;
   wood_cost: number; sale_price: number; due_date: string | null; notes: string | null; qty?: number; driver_fee?: number | null;
   cust_name: string | null; cust_phone: string | null;
   dealer_ref: string | null; end_name: string | null; end_phone: string | null; end_phone2: string | null; end_city: string | null; end_address: string | null; end_location: string | null;
@@ -96,15 +96,17 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
           {!edit && dealer.name.trim() ? <span className="sub">{known ? "✓ وسيط موجود — الطلبية بتنضاف لحسابه" : "وسيط جديد — بيتضاف لقائمة التجار"}</span> : null}
         </div>
         <div className="card">
-          <h2>2 · الزبون (للتوصيل والدعم الفني)</h2>
-          <span className="sub" style={{ textAlign: "start" }}>صاحب البيت اللي بتوصله الطلبية. بياناته بتظهر للسائق والدعم الفني.</span>
+          <h2>2 · الزبون (للتوصيل)</h2>
+          <span className="sub" style={{ textAlign: "start" }}>صاحب البيت اللي بتوصله الطلبية. هاد المربع بيوصل للشوفير.</span>
           <div className="frm">
             <label className="fld">اسم الزبون<input className="inp" name="end_name" defaultValue={init?.end_name ?? ""} /></label>
             <label className="fld">الهاتف<input className="inp" name="end_phone" dir="ltr" defaultValue={init?.end_phone ?? ""} /></label>
             <label className="fld">هاتف ثاني<input className="inp" name="end_phone2" dir="ltr" defaultValue={init?.end_phone2 ?? ""} /></label>
-            <label className="fld">المدينة<input className="inp" name="end_city" defaultValue={init?.end_city ?? ""} /></label>
-            <label className="fld">العنوان بالتفصيل<input className="inp" name="end_address" defaultValue={init?.end_address ?? ""} /></label>
-            <label className="fld">رابط الموقع (خرائط جوجل)<input className="inp" name="end_location" dir="ltr" defaultValue={init?.end_location ?? ""} placeholder="https://maps.google.com/…" /></label>
+            <label className="fld">أجرة الشوفير ₪ (بتنقيّد مصروف عند التسليم)<input className="inp num" type="number" name="driver_fee" min="0" step="any" defaultValue={init?.driver_fee ?? ""} /></label>
+            <label className="fld full">العنوان كامل — المدينة، العنوان بالتفصيل، ورابط الموقع على خرائط جوجل
+              <textarea name="end_address_full" rows={3} defaultValue={[init?.end_city, init?.end_address, init?.end_location].filter(Boolean).join("\n")} placeholder={"مثال: رام الله — الطيرة، شارع المدارس، عمارة 5 ط2\nhttps://maps.google.com/…"} />
+            </label>
+            <label className="fld full">🚚 ملاحظات للشوفير وأمين مخزن الداخل<textarea name="delivery_notes" rows={3} defaultValue={init?.delivery_notes ?? ""} placeholder="مثال: الطابق الثالث بدون مصعد، اتصل قبل بنص ساعة" /></label>
           </div>
         </div>
       </div>
@@ -191,14 +193,15 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
       </div>
 
       <div className="grid g2">
-        <div className="card">
-          <h2>5 · التسليم والملاحظات</h2>
-          <div className="frm">
-            <label className="fld">موعد التسليم<input className="inp" type="date" name="due_date" defaultValue={init?.due_date ?? dueDefault} /></label>
-            <label className="fld">أجرة الشوفير ₪ (بتنقيّد مصروف عند التسليم)<input className="inp num" type="number" name="driver_fee" min="0" step="any" defaultValue={init?.driver_fee ?? ""} /></label>
-            <label className="fld full">ملاحظات الطلبية (بتقدر تعدّلها بأي وقت)<textarea name="notes" defaultValue={init?.notes ?? ""} /></label>
+        {isGm ? (
+          <div className="card">
+            <h2>5 · التسليم والملاحظات <span className="sub">(للمدير بس)</span></h2>
+            <div className="frm">
+              <label className="fld full">موعد التسليم<input className="inp" type="date" name="due_date" defaultValue={init?.due_date ?? dueDefault} /></label>
+              <label className="fld full">ملاحظات الطلبية (بتقدر تعدّلها بأي وقت)<textarea name="notes" rows={9} style={{ minHeight: 200 }} defaultValue={init?.notes ?? ""} /></label>
+            </div>
           </div>
-        </div>
+        ) : null}
         <div className="card">
           <h2>6 · السعر</h2>
           <div className="seg" role="radiogroup">

@@ -21,7 +21,7 @@ export default async function NewOrder() {
   return (
     <>
       <PageHead title="طلبية جديدة" />
-      <NewOrderForm customers={c.data ?? []} suppliers={s.data ?? []} todayStr={t} dueDefault={addDays(t, 21)} nextCode={last} />
+      <NewOrderForm customers={c.data ?? []} suppliers={s.data ?? []} todayStr={t} dueDefault={addDays(t, 21)} nextCode={last} isGm={me.role === "gm"} />
     </>
   );
 }

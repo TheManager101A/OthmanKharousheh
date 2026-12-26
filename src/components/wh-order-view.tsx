@@ -27,9 +27,10 @@ export function WhOrderView({ o, options }: { o: OrderRow; options: { name: stri
         <div className="card"><h2>الزبون (التوصيل)</h2>
           <div className="frm">
             <F l="الاسم" v={o.end_name} /><F l="الهاتف" v={o.end_phone ? <a href={`tel:${o.end_phone}`} className="num">{o.end_phone}</a> : "—"} />
-            <F l="المدينة" v={o.end_city} /><F l="العنوان" v={o.end_address} />
+            <F l="العنوان" v={<span style={{ whiteSpace: "pre-wrap" }}>{[o.end_city, o.end_address].filter(Boolean).join("\n") || "—"}</span>} />
             <F l="الموقع" v={o.end_location && /^https?:/.test(o.end_location) ? <a href={o.end_location} target="_blank" rel="noopener" style={{ color: "var(--br)" }}>📍 فتح الموقع</a> : o.end_location} />
           </div>
+          {o.delivery_notes ? <div style={{ background: "#f8ebd0", borderRadius: 10, padding: "8px 12px", whiteSpace: "pre-wrap" }}><b>🚚 ملاحظات التوصيل:</b> {o.delivery_notes}</div> : null}
         </div>
       </div>
       <div className="card" style={{ maxWidth: 760 }}>

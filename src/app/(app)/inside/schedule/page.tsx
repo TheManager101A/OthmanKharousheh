@@ -34,7 +34,7 @@ export default async function InsideSchedule() {
               <tr key={o.id}>
                 <td><Link href={`/orders/${o.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{o.code}</Link><div className="sub">{o.statement}</div></td>
                 <td>{o.ship_name}</td>
-                <td><span className="num">{o.ship_phone ? <a href={`tel:${o.ship_phone}`}>{o.ship_phone}</a> : "—"}</span><div className="sub">{[o.ship_city, o.ship_address].filter(Boolean).join(" · ")}</div></td>
+                <td><span className="num">{o.ship_phone ? <a href={`tel:${o.ship_phone}`}>{o.ship_phone}</a> : "—"}</span><div className="sub">{[o.ship_city, o.ship_address].filter(Boolean).join(" · ")}</div>{o.delivery_notes ? <div className="sub" style={{ color: "var(--wn)", fontWeight: 600 }}>🚚 {o.delivery_notes}</div> : null}</td>
                 <td className="num">{dshow(o.due_date)}</td>
                 <td>{ed ? (
                   <form action={setAppointment} className="fl" style={{ flexWrap: "nowrap" }}>

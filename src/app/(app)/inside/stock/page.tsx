@@ -26,6 +26,7 @@ export default async function InsideStock() {
               <div className="fld">موعد التسليم<b className="num" style={{ color: "var(--tx)" }}>{dshow(o.delivery_appt ?? o.due_date)}</b></div>
               <div className="fld">الباقي على الزبون<b style={{ color: o.remaining > 0 ? "var(--er)" : "var(--ok)" }}><Money v={o.remaining} /></b></div>
             </div>
+            {o.delivery_notes ? <div style={{ background: "#f8ebd0", borderRadius: 10, padding: "6px 10px", whiteSpace: "pre-wrap" }}><b>🚚 ملاحظات التوصيل:</b> {o.delivery_notes}</div> : null}
             {o.carpenter_details || o.cutter_details ? <div className="sub">{richText(o.carpenter_details).slice(0, 80)} {richText(o.cutter_details).slice(0, 80)}</div> : null}
           </div>
         ))}</div>

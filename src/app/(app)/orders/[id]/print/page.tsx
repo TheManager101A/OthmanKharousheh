@@ -14,7 +14,7 @@ type SP = { lang?: string; stamp?: string; qr?: string; copies?: string; costs?:
 /** Invoice with every input of the order: customer, order data, carpenter & cutter details, fabric, delivery, price and payments. */
 export default async function PrintOrder({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
   await blockWh();
-  await requireModule("orders");
+  const me = await requireModule("orders");
   const { id } = await params;
   const sp = await searchParams;
   const sb = await db();
@@ -111,7 +111,7 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
         </div>
       </div>
 
-      {o.notes ? <div style={{ marginTop: 12 }}><span className="sub">{L("ملاحظات", "Notes", "הערות")}: </span>{o.notes}</div> : null}
+      {o.notes && me.role === "gm" ? <div style={{ marginTop: 12 }}><span className="sub">{L("ملاحظات", "Notes", "הערות")}: </span>{o.notes}</div> : null}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 34, gap: 16, flexWrap: "wrap" }}>
         {qr ? <div style={{ width: 80, height: 80, border: "1.5px solid #2a1f17", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 12, textAlign: "center" }}>QR<br />{o.code}</div> : <span />}
         <div style={{ display: "flex", flexDirection: "column", gap: 22, fontSize: 13 }}>

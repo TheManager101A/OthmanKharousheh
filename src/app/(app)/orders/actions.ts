@@ -6,6 +6,7 @@ import { canEdit, getMe, guard } from "@/lib/auth";
 import { DEPTS, FAB_VALUES, FLAG_COLS, YN_VALUES } from "@/lib/meta";
 import { cleanDrawing, cleanRich, richText } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
+import { addDays, today } from "@/lib/format";
 import type { FS } from "@/components/forms";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -84,6 +85,15 @@ async function resolveCustomer(fd: FormData): Promise<{ id: string | null; name:
   return { id: data.id, name };
 }
 
+/** العنوان بمربع واحد: رابط الخرائط بينفصل لحاله (للشوفير يفتحه)، والباقي (المدينة والعنوان) بينحفظ كعنوان. */
+function addressFields(fd: FormData) {
+  if (!fd.has("end_address_full")) return {};
+  const full = str(fd, "end_address_full").slice(0, 2000);
+  const url = full.match(/https?:\/\/\S+/i)?.[0] ?? null;
+  const rest = (url ? full.replace(url, "") : full).split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
+  return { end_city: null, end_address: orNull(rest), end_location: url };
+}
+
 /** Order fields from the order form (new and edit share it). */
 function orderFields(fd: FormData) {
   return {
@@ -92,8 +102,8 @@ function orderFields(fd: FormData) {
     urgent: fd.get("urgent") === "on",
     dealer_ref: orNull(str(fd, "dealer_ref")),
     end_name: orNull(str(fd, "end_name")), end_phone: orNull(str(fd, "end_phone")), end_phone2: orNull(str(fd, "end_phone2")),
-    end_city: orNull(str(fd, "end_city")), end_address: orNull(str(fd, "end_address")),
-    end_location: /^https?:\/\//i.test(str(fd, "end_location")) ? str(fd, "end_location") : orNull(str(fd, "end_location")),
+    ...addressFields(fd),
+    delivery_notes: orNull(str(fd, "delivery_notes").slice(0, 2000)),
     carpenter_details: richText(str(fd, "carpenter_details")) || cleanDrawing(str(fd, "carpenter_drawing")) ? cleanRich(str(fd, "carpenter_details")) : null,
     cutter_details: richText(str(fd, "cutter_details")) || cleanDrawing(str(fd, "cutter_drawing")) ? cleanRich(str(fd, "cutter_details")) : null,
     carpenter_drawing: cleanDrawing(str(fd, "carpenter_drawing")),
@@ -105,12 +115,20 @@ function orderFields(fd: FormData) {
     qty: Math.max(0.25, Math.round(num(fd, "qty") * 4) / 4 || 1),
     driver_fee: Math.max(0, num(fd, "driver_fee")),
     price_mode: str(fd, "price_mode") === "lines" ? "lines" : "total",
-    due_date: orNull(str(fd, "due_date")),
+    ...(fd.has("due_date") ? { due_date: orNull(str(fd, "due_date")) } : {}),
     load_date: orNull(str(fd, "load_date")),
     sale_date: orNull(str(fd, "sale_date")),
-    notes: orNull(str(fd, "notes")),
+    ...(fd.has("notes") ? { notes: orNull(str(fd, "notes")) } : {}),
     ...flagValues(fd),
   };
+}
+
+/** موعد التسليم وملاحظات الطلبية للمدير بس. */
+function managerOnly<T extends { due_date?: string | null; notes?: string | null }>(f: T, role: string): T {
+  if (role === "gm") return f;
+  const { due_date: _d, notes: _n, ...rest } = f;
+  void _d; void _n;
+  return rest as T;
 }
 
 type Lines = { items: { name: string; spec: string | null; qty: number }[]; prices: { name: string; price: number }[]; fabrics: { fabric_name: string; supplier_id: string | null; qty: string | null; cost: number; available: "yes" | "no"; order_date: string | null; expected_date: string | null; received: boolean }[] };
@@ -153,7 +171,8 @@ export async function createOrder(_p: FS, fd: FormData): Promise<FS> {
   const cust = await resolveCustomer(fd);
   if (cust.error) return fail(cust.error === "اكتب اسم العميل" ? "اكتب اسم الوسيط" : cust.error);
   const sb = await db();
-  const f = orderFields(fd);
+  const f = managerOnly(orderFields(fd), me.role);
+  if (me.role !== "gm") f.due_date = addDays(f.order_date ?? today(), 21);
   const { data: o, error } = await sb.from("kh_orders").insert({ ...f, customer_id: cust.id, created_by: me.id }).select("id, code").single();
   if (error || !o) return fail();
   await saveLines(sb, o.id, lines);
@@ -185,7 +204,7 @@ export async function updateOrder(_p: FS, fd: FormData): Promise<FS> {
   const cust = await resolveCustomer(fd);
   if (cust.error) return fail("اكتب اسم الوسيط");
   if (cust.id && str(fd, "phone")) await sb.from("kh_customers").update({ phone: str(fd, "phone") }).eq("id", cust.id);
-  const f = orderFields(fd);
+  const f = managerOnly(orderFields(fd), me.role);
   const reason = str(fd, "reason") || "ترجمة الطلبية وإكمال تفاصيل النجار والقصيص";
   // السجل بينكتب قبل التعديل عشان تنحفظ القيم القديمة (للإرجاع إذا المدير رفض)
   const { data: ed } = await sb.from("kh_order_edits").insert({ order_id: id, reason, by_name: me.name, by_role: me.role, ...(me.role === "gm" ? { status: "ok", decided_by: me.name, decided_at: new Date().toISOString() } : {}) }).select("id").single();
@@ -202,7 +221,8 @@ export async function updateOrder(_p: FS, fd: FormData): Promise<FS> {
 
 /** Notes can be changed at any time after the order is saved. */
 export async function saveNotes(_p: FS, fd: FormData): Promise<FS> {
-  await guard("orders", "e");
+  const me = await guard("orders", "e");
+  if (me.role !== "gm") return fail("ملاحظات الطلبية للمدير بس");
   const id = str(fd, "id");
   const sb = await db();
   const { error } = await sb.from("kh_orders").update({ notes: orNull(str(fd, "notes")) }).eq("id", id);
