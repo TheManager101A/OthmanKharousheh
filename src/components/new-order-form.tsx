@@ -58,10 +58,8 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
   const [prices, setPrices] = useState<PriceRow[]>(init?.prices?.length ? init.prices : []);
   const [loaded, setLoaded] = useState(init?.loaded ?? "none");
   const [sold, setSold] = useState(init?.sold ?? "none");
-  const known = customers.find((c) => c.name === dealer.name.trim());
   const linesTotal = prices.reduce((a, p) => a + (Number(p.price) || 0), 0);
   const sale = mode === "lines" ? linesTotal : Number(total) || 0;
-  const waiting = fabrics.some((f) => f.fabric_name.trim() && f.available === "no" && !f.received);
 
   const setItem = (i: number, p: Partial<ItemRow>) => setItems(items.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const setFab = (i: number, p: Partial<FabricRow>) => setFabrics(fabrics.map((x, j) => (j === i ? { ...x, ...p } : x)));
@@ -82,8 +80,7 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
 
       <div className="grid g2">
         <div className="card">
-          <h2>1 · الوسيط (التاجر / صاحب المعرض)</h2>
-          <span className="sub" style={{ textAlign: "start" }}>الطلبية وحسابها بينجمعوا على اسم الوسيط.</span>
+          <h2>1 · الوسيط</h2>
           <div className="frm">
             <label className="fld">اسم الوسيط
               <input className="inp" name="customer_name" list="kh-custs" value={dealer.name} required placeholder="اكتب أو اختر من التجار"
@@ -93,26 +90,24 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
             <label className="fld">هاتف الوسيط<input className="inp" name="phone" dir="ltr" value={dealer.phone} onChange={(e) => setDealer({ ...dealer, phone: e.target.value })} /></label>
             <label className="fld full">رقم الطلبية حسب المصدر<input className="inp" name="dealer_ref" dir="ltr" defaultValue={init?.dealer_ref ?? ""} placeholder="رقم الطلبية عند المصدر (التاجر أو المعرض)" /></label>
           </div>
-          {!edit && dealer.name.trim() ? <span className="sub">{known ? "✓ وسيط موجود — الطلبية بتنضاف لحسابه" : "وسيط جديد — بيتضاف لقائمة التجار"}</span> : null}
         </div>
         <div className="card">
           <h2>2 · الزبون (للتوصيل)</h2>
-          <span className="sub" style={{ textAlign: "start" }}>صاحب البيت اللي بتوصله الطلبية. هاد المربع بيوصل للشوفير.</span>
           <div className="frm">
             <label className="fld">اسم الزبون<input className="inp" name="end_name" defaultValue={init?.end_name ?? ""} /></label>
             <label className="fld">الهاتف<input className="inp" name="end_phone" dir="ltr" defaultValue={init?.end_phone ?? ""} /></label>
             <label className="fld">هاتف ثاني<input className="inp" name="end_phone2" dir="ltr" defaultValue={init?.end_phone2 ?? ""} /></label>
-            <label className="fld">أجرة الشوفير ₪ (بتنقيّد مصروف عند التسليم)<input className="inp num" type="number" name="driver_fee" min="0" step="any" defaultValue={init?.driver_fee ?? ""} /></label>
-            <label className="fld full">العنوان كامل — المدينة، العنوان بالتفصيل، ورابط الموقع على خرائط جوجل
-              <textarea name="end_address_full" rows={3} defaultValue={[init?.end_city, init?.end_address, init?.end_location].filter(Boolean).join("\n")} placeholder={"مثال: رام الله — الطيرة، شارع المدارس، عمارة 5 ط2\nhttps://maps.google.com/…"} />
+            <label className="fld">أجرة الشوفير<input className="inp num" type="number" name="driver_fee" min="0" step="any" defaultValue={init?.driver_fee ?? ""} /></label>
+            <label className="fld full">العنوان الكامل
+              <textarea name="end_address_full" rows={3} defaultValue={[init?.end_city, init?.end_address, init?.end_location].filter(Boolean).join("\n")} />
             </label>
-            <label className="fld full">🚚 ملاحظات للشوفير وأمين مخزن الداخل<textarea name="delivery_notes" rows={3} defaultValue={init?.delivery_notes ?? ""} placeholder="مثال: الطابق الثالث بدون مصعد، اتصل قبل بنص ساعة" /></label>
+            <label className="fld full">ملاحظات التوصيل<textarea name="delivery_notes" rows={3} defaultValue={init?.delivery_notes ?? ""} /></label>
           </div>
         </div>
       </div>
 
       <div className="card">
-        <div className="hd"><h2>3 · الطلبية</h2><span className="sub">رمز الطلبية: <b className="num">{edit ? init!.code : `${nextCode} (تلقائي)`}</b></span></div>
+        <div className="hd"><h2>3 · الطلبية</h2><span className="sub">رمز الطلبية: <b className="num">{edit ? init!.code : nextCode}</b></span></div>
         <div className="frm">
           <label className="fld">تاريخ الطلبية<input className="inp" type="date" name="order_date" defaultValue={init?.order_date ?? todayStr} required /></label>
           <label className="fld" style={{ gridColumn: "span 2" }}>البيان الرئيسي<input className="inp" name="statement" value={statement} onChange={(e) => setStatement(e.target.value)} placeholder="مثال: طقم كنب مخمل رمادي" required /></label>
@@ -144,29 +139,27 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
         ) : null}
         <ApprovalBox init={init} />
         <div className="grid g2">
-          <div className="fld" lang="he">📝 الطلبية بالعبري — الموظفة بتكتب الطلبية كاملة بالعبري هون
+          <div className="fld" lang="he">الطلبية بالعبري
             <RichEditor name="details_he" initial={init?.details_he} placeholder="כל מה שהלקוח הזמין: פריטים, מידות, צבעים, חומרים, הערות…" />
           </div>
-          <div className="fld">🌐 ترجمة الطلبية — المدير بيترجمها هون، وبعدين بيفصّلها للنجار والقصيص تحت
+          <div className="fld">ترجمة الطلبية
             <RichEditor name="details" initial={init?.details} placeholder="ترجمة الطلبية: القطع، القياسات، الألوان، الخامات، الملاحظات…" />
           </div>
         </div>
         <div className="grid g2">
-          <div className="fld">🪚 طلبية النجار — كل اللي بهمّ النجار بهالطلبية
+          <div className="fld">طلبية النجار
             <RichEditor name="carpenter_details" initial={init?.carpenter_details} placeholder="القطع، الأبعاد، نوع الخشب، اللون، الملاحظات…" />
             <DrawingPad name="carpenter_drawing" initial={init?.carpenter_drawing} />
           </div>
-          <div className="fld">✂️ طلبية القصيص — كل اللي بهمّ القصيص بهالطلبية
+          <div className="fld">طلبية القصيص
             <RichEditor name="cutter_details" initial={init?.cutter_details} placeholder="القماش، القياسات، عدد القطع، الملاحظات…" />
             <DrawingPad name="cutter_drawing" initial={init?.cutter_drawing} />
           </div>
         </div>
-        <span className="sub">بعد الحفظ، كل وحدة فيهم بتنتقل لسلة الطباعة الخاصة فيها (طلبيات النجار / طلبيات القصيص).</span>
       </div>
 
       <div className="card">
-        <div className="hd"><h2>4 · القماش</h2><span className="sub">كل نوع قماش مع مورده وسعره — بيطلع بكشف حساب المورد · <a href="/finance/suppliers?v=new" target="_blank" style={{ color: "var(--br)", fontWeight: 700 }}>＋ مورد جديد</a></span></div>
-        {fabrics.length === 0 ? <span className="sub" style={{ textAlign: "start" }}>ما في قماش لهالطلبية. اكبس «إضافة قماش» إذا الطلبية بدها قماش.</span> : null}
+        <div className="hd"><h2>4 · القماش</h2><a href="/finance/suppliers?v=new" target="_blank" className="btn sm">＋ مورد جديد</a></div>
         {fabrics.map((f, i) => (
           <div key={i} className="fab-row">
             <div className="frm">
@@ -180,7 +173,7 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
                 </select>
               </label>
               {f.available === "no" ? (<>
-                <label className="fld">تاريخ طلبه (فارغ = لسا ما انطلب)<input className="inp" type="date" value={f.order_date} onChange={(e) => setFab(i, { order_date: e.target.value })} /></label>
+                <label className="fld">تاريخ الطلب<input className="inp" type="date" value={f.order_date} onChange={(e) => setFab(i, { order_date: e.target.value })} /></label>
                 <label className="fld">متى بيوصل؟<input className="inp" type="date" value={f.expected_date} onChange={(e) => setFab(i, { expected_date: e.target.value })} /></label>
                 <label className="chk" style={{ alignSelf: "end", paddingBottom: 9 }}><input type="checkbox" checked={f.received} onChange={(e) => setFab(i, { received: e.target.checked })} /> وصل القماش</label>
               </>) : null}
@@ -189,16 +182,15 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
           </div>
         ))}
         <button type="button" className="btn sm" style={{ alignSelf: "start" }} onClick={() => setFabrics([...fabrics, emptyFabric()])}>＋ إضافة قماش</button>
-        {waiting ? <span className="sub" style={{ color: "var(--wn)", fontWeight: 600, textAlign: "start" }}>⚠ الطلبية رح تتحول لطلبية قماش في «طلبيات القماش» لحد ما يوصل كل القماش المطلوب.</span> : null}
       </div>
 
       <div className="grid g2">
         {isGm ? (
           <div className="card">
-            <h2>5 · التسليم والملاحظات <span className="sub">(للمدير بس)</span></h2>
+            <h2>5 · التسليم والملاحظات</h2>
             <div className="frm">
               <label className="fld full">موعد التسليم<input className="inp" type="date" name="due_date" defaultValue={init?.due_date ?? dueDefault} /></label>
-              <label className="fld full">ملاحظات الطلبية (بتقدر تعدّلها بأي وقت)<textarea name="notes" rows={9} style={{ minHeight: 200 }} defaultValue={init?.notes ?? ""} /></label>
+              <label className="fld full">ملاحظات الطلبية<textarea name="notes" rows={9} style={{ minHeight: 200 }} defaultValue={init?.notes ?? ""} /></label>
             </div>
           </div>
         ) : null}
@@ -223,7 +215,7 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
               <button type="button" className="btn sm" onClick={() => setPrices([...prices, { name: "", price: "" }])}>＋ إضافة خانة سعر</button>
             </div>
           )}
-          <div className="rowb" style={{ background: "var(--side)", borderRadius: 10, padding: "8px 12px" }}><b>المجموع (Total)</b><b className="num">{n(sale)} ₪</b></div>
+          <div className="rowb" style={{ background: "var(--side)", borderRadius: 10, padding: "8px 12px" }}><b>المجموع</b><b className="num">{n(sale)} ₪</b></div>
           {!edit ? (
             <div className="frm">
               <label className="fld">العربون ₪<input className="inp" type="number" min="0" step="any" name="deposit" defaultValue={0} /></label>
@@ -233,9 +225,8 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
         </div>
       </div>
 
-      {edit && !translating ? <div className="card"><label className="fld">سبب التعديل (إجباري — بيتسجّل مع التاريخ واسمك وبيروح للمدير للموافقة)<textarea name="reason" required placeholder="مثال: الزبون غيّر لون القماش ل بيج" /></label></div> : null}
+      {edit && !translating ? <div className="card"><label className="fld">سبب التعديل<textarea name="reason" required placeholder="مثال: الزبون غيّر لون القماش ل بيج" /></label></div> : null}
       {state.error ? <div className="msg-er">{state.error}</div> : null}
-      {!edit ? <span className="sub" style={{ textAlign: "start" }}>بعد الحفظ، الطلبية بتروح للمدير عشان يترجمها ويكمّل طلبية النجار والقصيص ويوافق عليها.</span> : null}
       <div className="acts">
         <Submit className="btn gold">{translating ? "✓ حفظ الترجمة بدون موافقة" : edit ? "✓ حفظ التعديلات" : "✓ حفظ وإنشاء الطلبية"}</Submit>
         {translating ? <button type="submit" name="approve" value="1" className="btn pri">✓ حفظ الترجمة والموافقة على الطلبية</button> : null}
@@ -248,15 +239,14 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
 function ApprovalBox({ init }: { init?: OrderInit }) {
   const st = !init ? "new" : init.cancelled && !init.approved ? "no" : init.approved ? "ok" : "wait";
   const look: Record<string, [string, string, string]> = {
-    new: ["#efe6d6", "#6b5a48", "⏳ بعد الحفظ، الطلبية بتستنى موافقة المدير — ما بتنزل للمنجرة قبل ما يترجمها ويوافق عليها"],
-    wait: ["#f8ebd0", "#9a6a15", "⏳ بانتظار موافقة المدير — المدير لسا ما ترجم الطلبية ولا وافق عليها"],
+    new: ["#efe6d6", "#6b5a48", "⏳ بانتظار موافقة المدير"],
+    wait: ["#f8ebd0", "#9a6a15", "⏳ بانتظار موافقة المدير"],
     ok: ["#e3f1ea", "#2f7d5b", `✓ وافق المدير على الطلبية${init?.approved_by ? ` — ${init.approved_by}` : ""}${init?.approved_at ? ` · ${init.approved_at.slice(0, 10)}` : ""}`],
-    no: ["#f6e3e3", "#a33a3a", "✕ المدير رفض الطلبية — صارت ملغية"],
+    no: ["#f6e3e3", "#a33a3a", "✕ المدير رفض الطلبية"],
   };
   const [bg, fg, text] = look[st];
   return (
     <div role="status" style={{ background: bg, color: fg, border: `1px solid ${fg}33`, borderRadius: 12, padding: "10px 14px", fontWeight: 700 }}>
-      <span className="sub" style={{ color: fg, display: "block", fontWeight: 600, textAlign: "start" }}>موافقة المدير</span>
       {text}
     </div>
   );
