@@ -93,3 +93,28 @@ export async function deletePayment(fd: FormData) {
   await sb.from("kh_payments").delete().eq("id", str(fd, "id"));
   refresh();
 }
+
+/** تعديل سعر / كمية / تاريخ طلب قماش من كشف حساب المورد. بيتسجّل بسجل الطلبية. */
+export async function setFabricLine(_p: FS, fd: FormData): Promise<FS> {
+  const me = await guard("fin", "e");
+  const id = str(fd, "id");
+  const cost = num(fd, "cost");
+  if (!(cost >= 0)) return { error: "السعر غير صحيح" };
+  const date = str(fd, "order_date");
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "التاريخ غير صحيح" };
+  const sb = await db();
+  const { data: cur } = await sb.from("kh_order_fabrics").select("order_id, fabric_name, cost, qty, order_date").eq("id", id).maybeSingle();
+  if (!cur) return { error: "السطر غير موجود" };
+  const upd = { cost, qty: orNull(str(fd, "qty").slice(0, 60)), ...(date ? { order_date: date } : {}) };
+  const { error } = await sb.from("kh_order_fabrics").update(upd).eq("id", id);
+  if (error) return { error: "ما قدرت أحفظ" };
+  const changes = [
+    Number(cur.cost) !== cost ? `السعر ${Number(cur.cost)} ← ${cost} ₪` : "",
+    (cur.qty ?? "") !== (upd.qty ?? "") ? `الكمية ${cur.qty ?? "—"} ← ${upd.qty ?? "—"}` : "",
+    date && date !== cur.order_date ? `تاريخ الطلب ← ${date}` : "",
+  ].filter(Boolean).join("، ");
+  if (changes) await sb.from("kh_order_log").insert({ order_id: cur.order_id, staff_name: me.name, text: `🧵 تعديل قماش «${cur.fabric_name}» من كشف المورد — ${changes}` });
+  refresh();
+  return { ok: "انحفظ" };
+}
+export async function saveFabricLine(fd: FormData) { await setFabricLine({}, fd); }

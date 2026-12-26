@@ -163,7 +163,7 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
       </div>
 
       <div className="card">
-        <div className="hd"><h2>4 · القماش</h2><span className="sub">كل نوع قماش مع مورده</span></div>
+        <div className="hd"><h2>4 · القماش</h2><span className="sub">كل نوع قماش مع مورده وسعره — بيطلع بكشف حساب المورد · <a href="/finance/suppliers?v=new" target="_blank" style={{ color: "var(--br)", fontWeight: 700 }}>＋ مورد جديد</a></span></div>
         {fabrics.length === 0 ? <span className="sub" style={{ textAlign: "start" }}>ما في قماش لهالطلبية. اكبس «إضافة قماش» إذا الطلبية بدها قماش.</span> : null}
         {fabrics.map((f, i) => (
           <div key={i} className="fab-row">

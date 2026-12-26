@@ -98,3 +98,24 @@ export async function fabricLines(): Promise<FabricLine[]> {
     };
   });
 }
+
+export type SupplierFabricLine = {
+  id: string; order_id: string; date: string; code: string | null; statement: string | null; cust_name: string | null;
+  fabric_name: string; qty: string | null; cost: number; received: boolean; available: string; cancelled: boolean;
+};
+/** كل طلبيات القماش من مورد (سطر لكل قماش بطلبية)، بتاريخ طلبه — أو تاريخ إضافته إذا لسا ما انطلب — بين تاريخين. */
+export async function supplierFabricLines(supplierId: string, from?: string, to?: string): Promise<SupplierFabricLine[]> {
+  const sb = await db();
+  const { data } = await sb.from("kh_order_fabrics")
+    .select("id, order_id, fabric_name, qty, cost, received, available, order_date, created_at, kh_orders!inner(code, statement, cancelled, customer_name, kh_customers(name))")
+    .eq("supplier_id", supplierId).limit(5000);
+  return (data ?? []).map((r) => {
+    const o = r.kh_orders as unknown as { code: string | null; statement: string | null; cancelled: boolean; customer_name: string | null; kh_customers: { name: string } | null };
+    return {
+      id: r.id, order_id: r.order_id, date: r.order_date ?? String(r.created_at).slice(0, 10), code: o.code, statement: o.statement,
+      cust_name: o.kh_customers?.name ?? o.customer_name, fabric_name: r.fabric_name, qty: r.qty, cost: Number(r.cost) || 0,
+      received: !!r.received, available: r.available, cancelled: !!o.cancelled,
+    };
+  }).filter((l) => (!from || l.date >= from) && (!to || l.date <= to))
+    .sort((a, b) => (a.date === b.date ? (a.code ?? "").localeCompare(b.code ?? "") : a.date < b.date ? -1 : 1));
+}
