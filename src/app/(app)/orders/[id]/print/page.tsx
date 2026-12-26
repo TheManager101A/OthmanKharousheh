@@ -11,7 +11,7 @@ import { db } from "@/lib/supabase/server";
 
 type SP = { lang?: string; stamp?: string; qr?: string; copies?: string; costs?: string };
 
-/** Invoice with every input of the order: customer, order data, carpenter & cutter details, fabric, delivery, price and payments. */
+/** Invoice of the order: customer, order data, the order as entered in Hebrew (no carpenter/cutter details), fabric, price and payments. */
 export default async function PrintOrder({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
   await blockWh();
   const me = await requireModule("orders");
@@ -73,13 +73,7 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
         </div>
       </div>
 
-      {o.details ? <div style={{ border: "1px solid #E4D9C7", borderRadius: 10, padding: 10, marginBottom: 12 }}><b>{L("تفاصيل الطلبية", "Order details", "פרטי הזמנה")}</b><div className="rich" style={{ marginTop: 6, fontSize: 13 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.details) }} /></div> : null}
-      {o.carpenter_details || o.cutter_details || o.carpenter_drawing || o.cutter_drawing ? (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-          <div style={{ border: "1px solid #E4D9C7", borderRadius: 10, padding: 10 }}><b>{L("أعمال النجارة", "Carpentry", "נגרות")}</b><div className="rich" style={{ marginTop: 6, fontSize: 13 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.carpenter_details) || "—" }} />{o.carpenter_drawing ? <img src={o.carpenter_drawing} alt="" className="drawing" style={{ marginTop: 6 }} /> : null}</div>
-          <div style={{ border: "1px solid #E4D9C7", borderRadius: 10, padding: 10 }}><b>{L("أعمال القص والتنجيد", "Cutting & upholstery", "גזירה וריפוד")}</b><div className="rich" style={{ marginTop: 6, fontSize: 13 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.cutter_details) || "—" }} />{o.cutter_drawing ? <img src={o.cutter_drawing} alt="" className="drawing" style={{ marginTop: 6 }} /> : null}</div>
-        </div>
-      ) : null}
+      {o.details_he || o.details ? <div style={{ border: "1px solid #E4D9C7", borderRadius: 10, padding: 10, marginBottom: 12 }}><b>{L("تفاصيل الطلبية", "Order details", "פרטי הזמנה")}</b><div className="rich" lang={o.details_he ? "he" : undefined} dir="rtl" style={{ marginTop: 6, fontSize: 13 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.details_he || o.details) }} /></div> : null}
 
       <div style={{ ...box, marginBottom: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
         <b style={{ gridColumn: "1 / -1" }}>{L("القماش", "Fabric", "בד")}</b>
