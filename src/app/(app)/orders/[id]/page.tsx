@@ -155,10 +155,26 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <Field l="تاريخ التسليم للزبون" v={dshow(o.delivered_at)} cls="num" />
               <Field l="الكفالة حتى" v={dshow(o.warranty_until)} cls="num" />
             </div>
-            {o.details ? (
-              <div style={{ border: "1px solid var(--bd)", borderRadius: 12, padding: 12, background: "#fff" }}>
-                <b>📝 تفاصيل الطلبية كاملة</b>
-                <div className="rich" style={{ marginTop: 8 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.details) }} />
+            {(() => {
+              const st = o.cancelled && !o.approved ? "no" : o.approved ? "ok" : "wait";
+              const [bg, fg] = { ok: ["#e3f1ea", "#2f7d5b"], wait: ["#f8ebd0", "#9a6a15"], no: ["#f6e3e3", "#a33a3a"] }[st];
+              return (
+                <div role="status" className="rowb" style={{ background: bg, color: fg, border: `1px solid ${fg}33`, borderRadius: 12, padding: "10px 14px", fontWeight: 700, flexWrap: "wrap", gap: 8 }}>
+                  <span>موافقة المدير: {st === "ok" ? `✓ تمت الموافقة${o.approved_by ? ` — ${o.approved_by}` : ""}${o.approved_at ? ` · ${dtshow(o.approved_at)}` : ""}` : st === "wait" ? "⏳ بانتظار موافقة المدير" : "✕ المدير رفض الطلبية"}</span>
+                  {st === "wait" && isGm && ed ? <Link href={`/orders/${id}/edit`} className="btn sm pri">🌐 ترجمة وإكمال الطلبية</Link> : null}
+                </div>
+              );
+            })()}
+            {o.details_he || o.details ? (
+              <div className="grid g2">
+                <div lang="he" style={{ border: "1px solid var(--bd)", borderRadius: 12, padding: 12, background: "#fff" }}>
+                  <b>📝 الطلبية بالعبري</b>
+                  {o.details_he ? <div className="rich" style={{ marginTop: 8 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.details_he) }} /> : <div className="sub">—</div>}
+                </div>
+                <div style={{ border: "1px solid var(--bd)", borderRadius: 12, padding: 12, background: "#fff" }}>
+                  <b>🌐 ترجمة الطلبية</b>
+                  {o.details ? <div className="rich" style={{ marginTop: 8 }} dangerouslySetInnerHTML={{ __html: cleanRich(o.details) }} /> : <div className="sub">لسا ما انترجمت</div>}
+                </div>
               </div>
             ) : null}
             {options.length ? (

@@ -16,7 +16,8 @@ export type OrderInit = {
   id: string; code: string | null; order_date: string; statement: string | null; urgent: boolean;
   wood_ready: string; fabric_ready: string; mfg_ready: string; loaded: string; sold: string;
   load_date: string | null; sale_date: string | null; carpenter_details: string | null; cutter_details: string | null;
-  carpenter_drawing?: string | null; cutter_drawing?: string | null; details?: string | null;
+  carpenter_drawing?: string | null; cutter_drawing?: string | null; details?: string | null; details_he?: string | null;
+  approved?: boolean; approved_by?: string | null; approved_at?: string | null; cancelled?: boolean;
   wood_cost: number; sale_price: number; due_date: string | null; notes: string | null; qty?: number; driver_fee?: number | null;
   cust_name: string | null; cust_phone: string | null;
   dealer_ref: string | null; end_name: string | null; end_phone: string | null; end_phone2: string | null; end_city: string | null; end_address: string | null; end_location: string | null;
@@ -41,10 +42,12 @@ const n = (v: string | number) => Math.round(Number(v) || 0).toLocaleString("en-
 const emptyFabric = (): FabricRow => ({ fabric_name: "", supplier_id: "", qty: "", cost: "", available: "no", order_date: "", expected_date: "", received: false });
 
 /** Order entry: dealer (account) → end customer (delivery & support) → order with extra options → fabrics → delivery → price lines. Used for new orders and edits. */
-export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextCode, init }: {
-  customers: Cust[]; suppliers: Opt[]; todayStr: string; dueDefault: string; nextCode: string; init?: OrderInit;
+export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextCode, init, isGm = false }: {
+  customers: Cust[]; suppliers: Opt[]; todayStr: string; dueDefault: string; nextCode: string; init?: OrderInit; isGm?: boolean;
 }) {
   const edit = !!init;
+  // المدير بيترجم طلبية لسا ما انوافق عليها
+  const translating = edit && isGm && !init?.approved && !init?.cancelled;
   const [state, run] = useActionState(edit ? updateOrder : createOrder, {} as FS);
   const [dealer, setDealer] = useState({ name: init?.cust_name ?? "", phone: init?.cust_phone ?? "" });
   const [statement, setStatement] = useState(init?.statement ?? "");
@@ -137,8 +140,14 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
             <label className="fld">تاريخ البيع<input className="inp" type="date" name="sale_date" defaultValue={init?.sale_date ?? (sold === "yes" ? todayStr : "")} key={"s" + sold} /></label>
           </div>
         ) : null}
-        <div className="fld">📝 تفاصيل الطلبية كاملة — اكتب كل تفاصيل الطلبية هون، وبعدين فصّلها للنجار والقصيص تحت
-          <RichEditor name="details" initial={init?.details} placeholder="كل اللي طلبه الزبون: القطع، القياسات، الألوان، الخامات، الملاحظات…" />
+        <ApprovalBox init={init} />
+        <div className="grid g2">
+          <div className="fld" lang="he">📝 الطلبية بالعبري — الموظفة بتكتب الطلبية كاملة بالعبري هون
+            <RichEditor name="details_he" initial={init?.details_he} placeholder="כל מה שהלקוח הזמין: פריטים, מידות, צבעים, חומרים, הערות…" />
+          </div>
+          <div className="fld">🌐 ترجمة الطلبية — المدير بيترجمها هون، وبعدين بيفصّلها للنجار والقصيص تحت
+            <RichEditor name="details" initial={init?.details} placeholder="ترجمة الطلبية: القطع، القياسات، الألوان، الخامات، الملاحظات…" />
+          </div>
         </div>
         <div className="grid g2">
           <div className="fld">🪚 طلبية النجار — كل اللي بهمّ النجار بهالطلبية
@@ -221,9 +230,31 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
         </div>
       </div>
 
-      {edit ? <div className="card"><label className="fld">سبب التعديل (إجباري — بيتسجّل مع التاريخ واسمك وبيروح للمدير للموافقة)<textarea name="reason" required placeholder="مثال: الزبون غيّر لون القماش ل بيج" /></label></div> : null}
+      {edit && !translating ? <div className="card"><label className="fld">سبب التعديل (إجباري — بيتسجّل مع التاريخ واسمك وبيروح للمدير للموافقة)<textarea name="reason" required placeholder="مثال: الزبون غيّر لون القماش ل بيج" /></label></div> : null}
       {state.error ? <div className="msg-er">{state.error}</div> : null}
-      <div className="acts"><Submit className="btn gold">{edit ? "✓ حفظ التعديلات" : "✓ حفظ وإنشاء الطلبية"}</Submit></div>
+      {!edit ? <span className="sub" style={{ textAlign: "start" }}>بعد الحفظ، الطلبية بتروح للمدير عشان يترجمها ويكمّل طلبية النجار والقصيص ويوافق عليها.</span> : null}
+      <div className="acts">
+        <Submit className="btn gold">{translating ? "✓ حفظ الترجمة بدون موافقة" : edit ? "✓ حفظ التعديلات" : "✓ حفظ وإنشاء الطلبية"}</Submit>
+        {translating ? <button type="submit" name="approve" value="1" className="btn pri">✓ حفظ الترجمة والموافقة على الطلبية</button> : null}
+      </div>
     </form>
+  );
+}
+
+/** مربع حالة موافقة المدير على الطلبية (بانتظار / وافق / رفض). */
+function ApprovalBox({ init }: { init?: OrderInit }) {
+  const st = !init ? "new" : init.cancelled && !init.approved ? "no" : init.approved ? "ok" : "wait";
+  const look: Record<string, [string, string, string]> = {
+    new: ["#efe6d6", "#6b5a48", "⏳ بعد الحفظ، الطلبية بتستنى موافقة المدير — ما بتنزل للمنجرة قبل ما يترجمها ويوافق عليها"],
+    wait: ["#f8ebd0", "#9a6a15", "⏳ بانتظار موافقة المدير — المدير لسا ما ترجم الطلبية ولا وافق عليها"],
+    ok: ["#e3f1ea", "#2f7d5b", `✓ وافق المدير على الطلبية${init?.approved_by ? ` — ${init.approved_by}` : ""}${init?.approved_at ? ` · ${init.approved_at.slice(0, 10)}` : ""}`],
+    no: ["#f6e3e3", "#a33a3a", "✕ المدير رفض الطلبية — صارت ملغية"],
+  };
+  const [bg, fg, text] = look[st];
+  return (
+    <div role="status" style={{ background: bg, color: fg, border: `1px solid ${fg}33`, borderRadius: 12, padding: "10px 14px", fontWeight: 700 }}>
+      <span className="sub" style={{ color: fg, display: "block", fontWeight: 600, textAlign: "start" }}>موافقة المدير</span>
+      {text}
+    </div>
   );
 }

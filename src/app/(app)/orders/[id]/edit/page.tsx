@@ -23,8 +23,8 @@ export default async function EditOrder({ params }: { params: Promise<{ id: stri
   const t = today();
   return (
     <>
-      <PageHead title={`تعديل الطلبية ${o.code ?? ""}`} sub="أي تعديل بيتسجّل بسجل الطلبية باسمك وسببه. إذا تغيّرت تفاصيل النجار أو القصيص، بترجع الطلبية لسلة الطباعة الخاصة فيهم." />
-      <NewOrderForm customers={c.data ?? []} suppliers={s.data ?? []} todayStr={t} dueDefault={addDays(t, 21)} nextCode={o.code ?? ""} init={o as unknown as OrderInit} />
+      <PageHead title={me.role === "gm" && !o.approved && !o.cancelled ? `ترجمة وإكمال الطلبية ${o.code ?? ""}` : `تعديل الطلبية ${o.code ?? ""}`} sub="أي تعديل بيتسجّل بسجل الطلبية باسمك وسببه. إذا تغيّرت تفاصيل النجار أو القصيص، بترجع الطلبية لسلة الطباعة الخاصة فيهم." />
+      <NewOrderForm customers={c.data ?? []} suppliers={s.data ?? []} todayStr={t} dueDefault={addDays(t, 21)} nextCode={o.code ?? ""} init={o as unknown as OrderInit} isGm={me.role === "gm"} />
     </>
   );
 }

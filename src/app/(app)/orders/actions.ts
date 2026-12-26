@@ -99,6 +99,7 @@ function orderFields(fd: FormData) {
     carpenter_drawing: cleanDrawing(str(fd, "carpenter_drawing")),
     cutter_drawing: cleanDrawing(str(fd, "cutter_drawing")),
     details: richText(str(fd, "details")) ? cleanRich(str(fd, "details")) : null,
+    details_he: richText(str(fd, "details_he")) ? cleanRich(str(fd, "details_he")) : null,
     ...(fd.has("wood_cost") ? { wood_cost: num(fd, "wood_cost") } : {}),
     sale_price: num(fd, "sale_price"),
     qty: Math.max(0.25, Math.round(num(fd, "qty") * 4) / 4 || 1),
@@ -172,18 +173,20 @@ export async function updateOrder(_p: FS, fd: FormData): Promise<FS> {
   const me = await guard("orders", "e");
   const id = str(fd, "id");
   if (!str(fd, "statement")) return fail("اكتب البيان الرئيسي");
-  if (!str(fd, "reason")) return fail("اكتب سبب التعديل — بيتسجّل وبيروح للمدير للموافقة");
   const lines = parseLines(fd);
   if (!lines) return fail("في مشكلة ببيانات البنود أو القماش");
   const sb = await db();
-  const { data: cur } = await sb.from("kh_orders").select("customer_id").eq("id", id).maybeSingle();
+  const { data: cur } = await sb.from("kh_orders").select("customer_id, approved").eq("id", id).maybeSingle();
   if (!cur) return fail("الطلبية غير موجودة");
+  // المدير وهو بيترجم ويكمّل طلبية لسا ما انوافق عليها: السبب مش إجباري
+  const translating = me.role === "gm" && !cur.approved;
+  if (!str(fd, "reason") && !translating) return fail("اكتب سبب التعديل — بيتسجّل وبيروح للمدير للموافقة");
   // الوسيط: لو تغيّر الاسم بنربط الطلبية بالوسيط الجديد
   const cust = await resolveCustomer(fd);
   if (cust.error) return fail("اكتب اسم الوسيط");
   if (cust.id && str(fd, "phone")) await sb.from("kh_customers").update({ phone: str(fd, "phone") }).eq("id", cust.id);
   const f = orderFields(fd);
-  const reason = str(fd, "reason");
+  const reason = str(fd, "reason") || "ترجمة الطلبية وإكمال تفاصيل النجار والقصيص";
   // السجل بينكتب قبل التعديل عشان تنحفظ القيم القديمة (للإرجاع إذا المدير رفض)
   const { data: ed } = await sb.from("kh_order_edits").insert({ order_id: id, reason, by_name: me.name, by_role: me.role, ...(me.role === "gm" ? { status: "ok", decided_by: me.name, decided_at: new Date().toISOString() } : {}) }).select("id").single();
   const { error } = await sb.from("kh_orders").update({ ...f, customer_id: cust.id ?? cur.customer_id }).eq("id", id);
@@ -191,7 +194,9 @@ export async function updateOrder(_p: FS, fd: FormData): Promise<FS> {
   await saveLines(sb, id, lines);
   if (ed) await sb.rpc("kh_edit_done", { p_edit: ed.id });
   await sb.from("kh_order_log").insert({ order_id: id, staff_name: me.name, text: `✎ تعديل على الطلبية — ${reason}` });
-  refresh(id);
+  // «حفظ الترجمة والموافقة» من المدير: الطلبية بتنزل للمنجرة بنفس الخطوة
+  if (translating && str(fd, "approve") === "1") await sb.rpc("kh_approve_order", { p_order: id, p_ok: true, p_note: null });
+  refresh(id); revalidatePath("/", "layout");
   redirect(`/orders/${id}?edited=1`);
 }
 
