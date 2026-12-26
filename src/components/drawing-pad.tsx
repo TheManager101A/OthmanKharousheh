@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { drawGet, drawNew } from "@/app/draw/actions";
 
-const W = 900, H = 360;
+const W0 = 900, H0 = 360, MAXW = 1600;
 const COLORS = ["#1e1611", "#a33a3a", "#2f5f8a", "#2f7d5b", "#b8893f"];
 
 /** Free drawing pad (sketches, measurements). Saves a PNG into a hidden field; empty when nothing is drawn. */
@@ -13,6 +13,19 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
   const drawing = useRef(false);
   const last = useRef<{ x: number; y: number } | null>(null);
   const history = useRef<ImageData[]>([]);
+  // مقاس اللوحة بيتبع مقاس الرسمة (رسمة الآيباد بتيجي على قد شاشته)
+  const [dim, setDim] = useState({ w: W0, h: H0 });
+  const dimRef = useRef(dim);
+  const paint = (img: HTMLImageElement, after?: () => void) => {
+    const k = img.naturalWidth > MAXW ? MAXW / img.naturalWidth : 1;
+    const w = Math.round(img.naturalWidth * k) || W0, h = Math.round(img.naturalHeight * k) || H0;
+    const c = cv.current; if (!c) return;
+    c.width = w; c.height = h; dimRef.current = { w, h }; setDim({ w, h });
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+    history.current = [];
+    after?.();
+  };
   const [color, setColor] = useState(COLORS[0]);
   const [size, setSize] = useState(3);
   const [eraser, setEraser] = useState(false);
@@ -30,7 +43,7 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
         const ctx = cv.current?.getContext("2d");
         if (!ctx) return;
         const img = new Image();
-        img.onload = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); ctx.drawImage(img, 0, 0, W, H); setData(cv.current!.toDataURL("image/png")); };
+        img.onload = () => paint(img, () => setData(cv.current!.toDataURL("image/png")));
         img.src = r.image;
       }
     }, 2000);
@@ -51,18 +64,18 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
   useEffect(() => {
     if (!open) return;
     const c = cv.current!, ctx = c.getContext("2d")!;
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
-    if (initial) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, W, H); img.src = initial; }
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    if (initial) { const img = new Image(); img.onload = () => paint(img); img.src = initial; }
   }, [open, initial]);
 
   const pos = (e: React.PointerEvent) => {
     const r = cv.current!.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+    return { x: ((e.clientX - r.left) / r.width) * dimRef.current.w, y: ((e.clientY - r.top) / r.height) * dimRef.current.h };
   };
   const save = () => setData(cv.current!.toDataURL("image/png"));
   const down = (e: React.PointerEvent) => {
     const ctx = cv.current!.getContext("2d")!;
-    history.current.push(ctx.getImageData(0, 0, W, H));
+    history.current.push(ctx.getImageData(0, 0, dimRef.current.w, dimRef.current.h));
     if (history.current.length > 30) history.current.shift();
     drawing.current = true; last.current = pos(e);
     cv.current!.setPointerCapture(e.pointerId);
@@ -76,7 +89,7 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
   };
   const up = () => { if (drawing.current) { drawing.current = false; save(); } };
   const undo = () => { const h = history.current.pop(); if (h) { cv.current!.getContext("2d")!.putImageData(h, 0, 0); save(); } };
-  const clear = () => { const ctx = cv.current!.getContext("2d")!; history.current.push(ctx.getImageData(0, 0, W, H)); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); setData(""); };
+  const clear = () => { const ctx = cv.current!.getContext("2d")!; history.current.push(ctx.getImageData(0, 0, dimRef.current.w, dimRef.current.h)); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, dimRef.current.w, dimRef.current.h); setData(""); };
 
   if (!open) return <button type="button" className="btn sm" onClick={() => setOpen(true)}>✏️ رسم حر</button>;
   return (
@@ -102,7 +115,7 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
           </div>
         </div>
       ) : null}
-      <canvas ref={cv} width={W} height={H} className="pad-cv" style={{ touchAction: "none" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
+      <canvas ref={cv} width={dim.w} height={dim.h} className="pad-cv" style={{ touchAction: "none", aspectRatio: `${dim.w} / ${dim.h}`, width: `min(100%, calc(70vh * ${dim.w / dim.h}))`, margin: "0 auto" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
       <input type="hidden" name={name} value={data} />
     </div>
   );
