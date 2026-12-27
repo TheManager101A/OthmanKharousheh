@@ -22,8 +22,8 @@ export async function createShipment(_p: FS, fd: FormData): Promise<FS> {
   if (!me || !ok) return { error: "لا تملك صلاحية" };
   const orders = fd.getAll("order").map(String).filter(Boolean);
   if (!orders.length) return { error: "اختر طلبية واحدة على الأقل" };
-  if (!str(fd, "driver_name")) return { error: kind === "transfer" ? "اكتب اسم السائق" : "اكتب اسم صاحب سيارة النقل" };
-  const totalCost = kind === "transfer" ? Math.max(0, Number(str(fd, "total_cost")) || 0) : 0;
+  if (!str(fd, "driver_name")) return { error: "اكتب اسم السائق" };
+  const totalCost = Math.max(0, Number(str(fd, "total_cost")) || 0);
   const sb = await db();
   const depart = str(fd, "depart_at");
   const { data, error } = await sb.from("kh_shipments").insert({
@@ -31,7 +31,7 @@ export async function createShipment(_p: FS, fd: FormData): Promise<FS> {
     depart_at: depart ? jerusalemToIso(depart) : null, note: str(fd, "note") || null, created_by: me.id, total_cost: totalCost,
   }).select("id").single();
   if (error || !data) return { error: "ما قدرت أنشئ النقلة" };
-  const { error: e2 } = await sb.from("kh_shipment_orders").insert(orders.map((o) => ({ shipment_id: data.id, order_id: o, transport_price: kind === "transfer" ? 0 : Number(fd.get(`price_${o}`) || 0) || 0 })));
+  const { error: e2 } = await sb.from("kh_shipment_orders").insert(orders.map((o) => ({ shipment_id: data.id, order_id: o, transport_price: 0 })));
   if (e2) return { error: "انعملت النقلة بس ما قدرت أضيف الطلبيات" };
   refresh();
   return { ok: "انعملت النقلة — اطبع التيكت من القائمة" };

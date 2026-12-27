@@ -23,7 +23,9 @@ export function ShipmentsList({ ships, canMove, canReceive }: { ships: Ship[]; c
     <>{ships.map((s) => {
       const st = ST[s.kind][s.status];
       const tr = s.kind === "transfer";
-      const total = tr ? Number(s.total_cost ?? 0) + s.kh_shipment_orders.reduce((a, x) => a + Number(x.transport_price), 0) : s.kh_shipment_orders.reduce((a, x) => a + Number(x.transport_price), 0);
+      // نقلات قديمة كان إلها سعر لكل طلبية (مقاصة) — بنضل نعرضه إلها
+      const per = s.kh_shipment_orders.some((x) => Number(x.transport_price) > 0);
+      const total = Number(s.total_cost ?? 0) + s.kh_shipment_orders.reduce((a, x) => a + Number(x.transport_price), 0);
       return (
         <div key={s.id} className="card">
           <div className="hd">
@@ -36,14 +38,14 @@ export function ShipmentsList({ ships, canMove, canReceive }: { ships: Ship[]; c
               {canMove && s.status === "plan" ? <form action={deleteShipment}><input type="hidden" name="id" value={s.id} /><ConfirmButton message="حذف النقلة؟">✕</ConfirmButton></form> : null}
             </span>
           </div>
-          <div className="sub">{tr ? <>{s.kh_shipment_orders.length} طلبية</> : <>موعد الطلوع: <span className="num">{dtshow(s.depart_at)}</span></>}{s.received_at ? <> · {s.kind === "transfer" ? "استلمها" : "سلّمها"}: {s.received_by} <span className="num">{dtshow(s.received_at)}</span></> : null}{s.note ? ` · ${s.note}` : ""}</div>
+          <div className="sub">{s.kh_shipment_orders.length} طلبية{s.depart_at ? <> · موعد الطلوع: <span className="num">{dtshow(s.depart_at)}</span></> : null}{s.received_at ? <> · {s.kind === "transfer" ? "استلمها" : "سلّمها"}: {s.received_by} <span className="num">{dtshow(s.received_at)}</span></> : null}{s.note ? ` · ${s.note}` : ""}</div>
           <div className="tw"><table>
-            <thead><tr><th>الطلبية</th><th>البيان</th><th>العميل</th><th>الهاتف</th>{tr ? null : <th>سعر النقلة</th>}</tr></thead>
+            <thead><tr><th>الطلبية</th><th>البيان</th><th>العميل</th><th>الهاتف</th>{per ? <th>سعر النقلة</th> : null}</tr></thead>
             <tbody>{s.kh_shipment_orders.map((x) => (
               <tr key={x.order_id}><td><Link href={`/orders/${x.order_id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{x.kh_orders?.code}</Link></td><td>{x.kh_orders?.statement}</td>
-                <td>{x.kh_orders?.end_name ?? x.kh_orders?.kh_customers?.name ?? x.kh_orders?.customer_name}</td><td className="num">{x.kh_orders?.end_phone ?? x.kh_orders?.kh_customers?.phone ?? "—"}</td>{tr ? null : <td><Money v={x.transport_price} /></td>}</tr>
+                <td>{x.kh_orders?.end_name ?? x.kh_orders?.kh_customers?.name ?? x.kh_orders?.customer_name}</td><td className="num">{x.kh_orders?.end_phone ?? x.kh_orders?.kh_customers?.phone ?? "—"}</td>{per ? <td><Money v={x.transport_price} /></td> : null}</tr>
             ))}</tbody>
-            <tfoot><tr style={{ fontWeight: 700 }}>{tr ? <><td colSpan={3}>تكلفة النقلة كاملة (من المنجرة لمخزن الداخل)</td><td><Money v={total} /></td></> : <><td colSpan={4}>مجموع النقل</td><td><Money v={total} /></td></>}</tr></tfoot>
+            <tfoot><tr style={{ fontWeight: 700 }}><td colSpan={per ? 4 : 3}>تكلفة النقلة كاملة ({tr ? "من المنجرة لمخزن الداخل" : "من مخزن الداخل للزبائن"})</td><td><Money v={total} /></td></tr></tfoot>
           </table></div>
         </div>
       );
