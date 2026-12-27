@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { createOrder, updateOrder } from "@/app/(app)/orders/actions";
-import { Submit, type FS } from "@/components/forms";
+import { PendingProvider, Submit, type FS } from "@/components/forms";
 import { DrawingPad } from "@/components/drawing-pad";
 import { RichEditor } from "@/components/rich-editor";
 import { VAL_LABEL, YN_VALUES } from "@/lib/meta";
@@ -41,23 +41,134 @@ function Flag({ name, label, value, onChange }: { name: string; label: string; v
 const n = (v: string | number) => Math.round(Number(v) || 0).toLocaleString("en-US");
 const emptyFabric = (): FabricRow => ({ fabric_name: "", supplier_id: "", qty: "", cost: "", available: "no", order_date: "", expected_date: "", received: false });
 
+type Props = { customers: Cust[]; suppliers: Opt[]; todayStr: string; dueDefault: string; nextCode: string; init?: OrderInit; isGm?: boolean };
+
+type Draft = { at: number; f: Record<string, string> };
+const DRAFT_FIELDS = ["customer_name", "phone", "dealer_ref", "end_name", "end_phone", "end_phone2", "driver_fee", "end_address_full", "delivery_notes", "order_date", "statement", "qty", "urgent",
+  "details_he", "details", "carpenter_details", "cutter_details", "carpenter_drawing", "cutter_drawing", "due_date", "notes", "items_json", "fabrics_json", "prices_json", "price_mode", "sale_price",
+  "wood_ready", "fabric_ready", "mfg_ready", "loaded", "sold", "load_date", "sale_date", "reason", "deposit", "deposit_method"];
+const pj = <T,>(v: string | undefined, def: T): T => { try { return v ? (JSON.parse(v) as T) : def; } catch { return def; } };
+/** يحوّل المسودة المحفوظة لقيم أولية للنموذج. */
+function draftToSeed(f: Record<string, string>, base?: OrderInit): Partial<OrderInit> {
+  const items = pj<ItemRow[]>(f.items_json, []).map((x) => ({ name: x.name, spec: x.spec ?? "", qty: String(x.qty ?? "1") }));
+  return {
+    ...(base ?? {}),
+    cust_name: f.customer_name ?? "", cust_phone: f.phone ?? "", dealer_ref: f.dealer_ref ?? "", end_name: f.end_name ?? "", end_phone: f.end_phone ?? "", end_phone2: f.end_phone2 ?? "",
+    driver_fee: f.driver_fee ? Number(f.driver_fee) : null, end_city: null, end_address: f.end_address_full ?? "", end_location: null, delivery_notes: f.delivery_notes ?? "",
+    order_date: f.order_date || base?.order_date || "", statement: f.statement ?? "", qty: Number(f.qty) || 1, urgent: f.urgent === "on",
+    details_he: f.details_he ?? "", details: f.details ?? "", carpenter_details: f.carpenter_details ?? "", cutter_details: f.cutter_details ?? "",
+    carpenter_drawing: f.carpenter_drawing || null, cutter_drawing: f.cutter_drawing || null,
+    due_date: f.due_date || base?.due_date || null, notes: f.notes ?? base?.notes ?? "",
+    items, fabrics: pj<FabricRow[]>(f.fabrics_json, []), prices: pj<PriceRow[]>(f.prices_json, []).map((x) => ({ name: x.name, price: String(x.price ?? "") })),
+    price_mode: f.price_mode || "total", sale_price: Number(f.sale_price) || 0,
+    ...(f.wood_ready ? { wood_ready: f.wood_ready, fabric_ready: f.fabric_ready, mfg_ready: f.mfg_ready, loaded: f.loaded, sold: f.sold, load_date: f.load_date || null, sale_date: f.sale_date || null } : {}),
+  };
+}
+const ago = (t: number) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? "هلأ" : m < 60 ? `قبل ${m} دقيقة` : m < 1440 ? `قبل ${Math.round(m / 60)} ساعة` : new Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(t));
+};
+
+/**
+ * النموذج مع حفظ تلقائي: كل اللي بينكتب (التفاصيل والرسومات والأقمشة والأسعار) بينحفظ على الجهاز كل ثانيتين.
+ * إذا انسكّرت الصفحة أو صار إشي، لما ترجع بتلاقي كل إشي زي ما تركته. المسودة بتنمسح لما تنحفظ الطلبية.
+ */
+export function NewOrderForm(props: Props) {
+  const key = props.init ? `kh_order_draft_${props.init.id}` : "kh_order_draft_new";
+  const formRef = useRef<HTMLFormElement>(null);
+  const last = useRef("");
+  const sent = useRef(false);
+  const [ver, setVer] = useState(0);
+  const [seed, setSeed] = useState<Partial<OrderInit> | undefined>(undefined);
+  const [banner, setBanner] = useState<{ kind: "restored" | "ask"; at: number; f?: Record<string, string> } | null>(null);
+  const [warn, setWarn] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return;
+      const dr = JSON.parse(raw) as Draft;
+      if (!dr?.f || Date.now() - dr.at > 30 * 86400000) { localStorage.removeItem(key); return; }
+      last.current = JSON.stringify(dr.f);
+      if (props.init) setBanner({ kind: "ask", at: dr.at, f: dr.f });
+      else { setSeed(draftToSeed(dr.f)); setVer((v) => v + 1); setBanner({ kind: "restored", at: dr.at }); }
+    } catch { /* المتصفح ما بيسمح بالتخزين */ }
+  }, [key, props.init]);
+
+  const save = useCallback(() => {
+    const f = formRef.current;
+    if (!f || sent.current) return;
+    const fd = new FormData(f);
+    const o: Record<string, string> = {};
+    for (const k of DRAFT_FIELDS) { const v = fd.get(k); if (typeof v === "string" && v !== "") o[k] = v; }
+    const js = JSON.stringify(o);
+    if (js === last.current) return;
+    last.current = js;
+    try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), f: o } satisfies Draft)); setWarn(""); }
+    catch {
+      // المساحة ما كفّت (رسومات كبيرة): بنحفظ بدون الرسومات
+      try { const { carpenter_drawing: _a, cutter_drawing: _b, ...rest } = o; localStorage.setItem(key, JSON.stringify({ at: Date.now(), f: rest })); setWarn("انحفظت المسودة بدون الرسومات لأنها كبيرة على ذاكرة الجهاز"); } catch { setWarn("ما قدرت أحفظ مسودة على هالجهاز"); }
+    }
+  }, [key]);
+
+  useEffect(() => {
+    const t = setInterval(save, 2000);
+    const h = () => save();
+    window.addEventListener("beforeunload", h);
+    document.addEventListener("visibilitychange", h);
+    return () => { clearInterval(t); window.removeEventListener("beforeunload", h); document.removeEventListener("visibilitychange", h); };
+  }, [save]);
+
+  const discard = () => { try { localStorage.removeItem(key); } catch { /* */ } last.current = ""; setSeed(undefined); setVer((v) => v + 1); setBanner(null); };
+  const restore = () => { if (banner?.f) { setSeed(draftToSeed(banner.f, props.init)); setVer((v) => v + 1); setBanner({ kind: "restored", at: banner.at }); } };
+  // بعد الإرسال: المسودة بتضل لحد ما تنحفظ الطلبية وتنتقل الصفحة؛ إذا رجع خطأ بيرجع الحفظ التلقائي
+  const submitted = () => { save(); sent.current = true; };
+  const failed = useCallback(() => { sent.current = false; }, []);
+  // انحفظت الطلبية والصفحة انتقلت: المسودة بتنمسح
+  useEffect(() => () => { if (sent.current) { try { localStorage.removeItem(key); } catch { /* */ } } }, [key]);
+
+  return (
+    <>
+      {banner ? (
+        <div className="draft-bar" role="status">
+          {banner.kind === "restored"
+            ? <><span>📝 رجّعتلك اللي كنت كاتبه ({ago(banner.at)}) — الرسومات والتفاصيل زي ما تركتها.</span><button type="button" className="btn sm" onClick={discard}>بدء من جديد</button></>
+            : <><span>📝 في تعديلات ما انحفظت على هالطلبية ({ago(banner.at)}).</span><button type="button" className="btn sm gold" onClick={restore}>استرجاعها</button><button type="button" className="btn sm" onClick={discard}>تجاهلها</button></>}
+        </div>
+      ) : null}
+      {warn ? <div className="msg-er">{warn}</div> : null}
+      <OrderFormInner key={ver} {...props} seed={seed} formRef={formRef} onSubmitted={submitted} onFailed={failed} />
+    </>
+  );
+}
+
 /** Order entry: dealer (account) → end customer (delivery & support) → order with extra options → fabrics → delivery → price lines. Used for new orders and edits. */
-export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextCode, init, isGm = false }: {
-  customers: Cust[]; suppliers: Opt[]; todayStr: string; dueDefault: string; nextCode: string; init?: OrderInit; isGm?: boolean;
-}) {
+function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, init, seed, isGm = false, formRef, onSubmitted, onFailed }: Props & { seed?: Partial<OrderInit>; formRef: React.RefObject<HTMLFormElement | null>; onSubmitted: () => void; onFailed: () => void }) {
   const edit = !!init;
+  const d = (seed ?? init) as OrderInit | undefined;
   // المدير بيترجم طلبية لسا ما انوافق عليها
   const translating = edit && isGm && !init?.approved && !init?.cancelled;
-  const [state, run] = useActionState(edit ? updateOrder : createOrder, {} as FS);
-  const [dealer, setDealer] = useState({ name: init?.cust_name ?? "", phone: init?.cust_phone ?? "" });
-  const [statement, setStatement] = useState(init?.statement ?? "");
-  const [items, setItems] = useState<ItemRow[]>(init?.items ?? []);
-  const [fabrics, setFabrics] = useState<FabricRow[]>(init?.fabrics?.length ? init.fabrics : []);
-  const [mode, setMode] = useState<"total" | "lines">(init?.price_mode === "lines" ? "lines" : "total");
-  const [total, setTotal] = useState(String(init?.sale_price ?? ""));
-  const [prices, setPrices] = useState<PriceRow[]>(init?.prices?.length ? init.prices : []);
-  const [loaded, setLoaded] = useState(init?.loaded ?? "none");
-  const [sold, setSold] = useState(init?.sold ?? "none");
+  const [state, run, pending] = useActionState(edit ? updateOrder : createOrder, {} as FS);
+  const [, start] = useTransition();
+  useEffect(() => { if (state.error) onFailed(); }, [state, onFailed]);
+  // الإرسال بدون ما ينمسح النموذج: إذا رجع خطأ بيضل كل اللي انكتب
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    if (!f.reportValidity()) return;
+    const fd = new FormData(f, (e.nativeEvent as SubmitEvent).submitter ?? undefined);
+    onSubmitted();
+    start(() => run(fd));
+  };
+  const [dealer, setDealer] = useState({ name: d?.cust_name ?? "", phone: d?.cust_phone ?? "" });
+  const [statement, setStatement] = useState(d?.statement ?? "");
+  const [items, setItems] = useState<ItemRow[]>(d?.items ?? []);
+  const [fabrics, setFabrics] = useState<FabricRow[]>(d?.fabrics?.length ? d!.fabrics : []);
+  const [mode, setMode] = useState<"total" | "lines">(d?.price_mode === "lines" ? "lines" : "total");
+  const [total, setTotal] = useState(String(d?.sale_price ?? ""));
+  const [prices, setPrices] = useState<PriceRow[]>(d?.prices?.length ? d!.prices : []);
+  const [loaded, setLoaded] = useState(d?.loaded ?? "none");
+  const [sold, setSold] = useState(d?.sold ?? "none");
   const linesTotal = prices.reduce((a, p) => a + (Number(p.price) || 0), 0);
   const sale = mode === "lines" ? linesTotal : Number(total) || 0;
 
@@ -70,7 +181,7 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
   };
 
   return (
-    <form action={run} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <PendingProvider value={pending}><form ref={formRef} onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {edit ? <input type="hidden" name="id" value={init!.id} /> : null}
       <input type="hidden" name="items_json" value={JSON.stringify(items.filter((x) => x.name.trim()))} />
       <input type="hidden" name="fabrics_json" value={JSON.stringify(fabrics.filter((x) => x.fabric_name.trim()))} />
@@ -88,20 +199,20 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
               <datalist id="kh-custs">{customers.map((c) => <option key={c.id} value={c.name}>{c.phone ?? ""}</option>)}</datalist>
             </label>
             <label className="fld">هاتف الوسيط<input className="inp" name="phone" dir="ltr" value={dealer.phone} onChange={(e) => setDealer({ ...dealer, phone: e.target.value })} /></label>
-            <label className="fld full">رقم الطلبية حسب المصدر<input className="inp" name="dealer_ref" dir="ltr" defaultValue={init?.dealer_ref ?? ""} placeholder="رقم الطلبية عند المصدر (التاجر أو المعرض)" /></label>
+            <label className="fld full">رقم الطلبية حسب المصدر<input className="inp" name="dealer_ref" dir="ltr" defaultValue={d?.dealer_ref ?? ""} placeholder="رقم الطلبية عند المصدر (التاجر أو المعرض)" /></label>
           </div>
         </div>
         <div className="card">
           <h2>2 · الزبون (للتوصيل)</h2>
           <div className="frm">
-            <label className="fld">اسم الزبون<input className="inp" name="end_name" defaultValue={init?.end_name ?? ""} /></label>
-            <label className="fld">الهاتف<input className="inp" name="end_phone" dir="ltr" defaultValue={init?.end_phone ?? ""} /></label>
-            <label className="fld">هاتف ثاني<input className="inp" name="end_phone2" dir="ltr" defaultValue={init?.end_phone2 ?? ""} /></label>
-            <label className="fld">أجرة الشوفير<input className="inp num" type="number" name="driver_fee" min="0" step="any" defaultValue={init?.driver_fee ?? ""} /></label>
+            <label className="fld">اسم الزبون<input className="inp" name="end_name" defaultValue={d?.end_name ?? ""} /></label>
+            <label className="fld">الهاتف<input className="inp" name="end_phone" dir="ltr" defaultValue={d?.end_phone ?? ""} /></label>
+            <label className="fld">هاتف ثاني<input className="inp" name="end_phone2" dir="ltr" defaultValue={d?.end_phone2 ?? ""} /></label>
+            <label className="fld">أجرة الشوفير<input className="inp num" type="number" name="driver_fee" min="0" step="any" defaultValue={d?.driver_fee ?? ""} /></label>
             <label className="fld full">العنوان الكامل
-              <textarea name="end_address_full" rows={3} defaultValue={[init?.end_city, init?.end_address, init?.end_location].filter(Boolean).join("\n")} />
+              <textarea name="end_address_full" rows={3} defaultValue={[d?.end_city, d?.end_address, d?.end_location].filter(Boolean).join("\n")} />
             </label>
-            <label className="fld full">ملاحظات التوصيل<textarea name="delivery_notes" rows={3} defaultValue={init?.delivery_notes ?? ""} /></label>
+            <label className="fld full">ملاحظات التوصيل<textarea name="delivery_notes" rows={3} defaultValue={d?.delivery_notes ?? ""} /></label>
           </div>
         </div>
       </div>
@@ -109,10 +220,10 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
       <div className="card">
         <div className="hd"><h2>3 · الطلبية</h2><span className="sub">رمز الطلبية: <b className="num">{edit ? init!.code : nextCode}</b></span></div>
         <div className="frm">
-          <label className="fld">تاريخ الطلبية<input className="inp" type="date" name="order_date" defaultValue={init?.order_date ?? todayStr} required /></label>
+          <label className="fld">تاريخ الطلبية<input className="inp" type="date" name="order_date" defaultValue={d?.order_date ?? todayStr} required /></label>
           <label className="fld" style={{ gridColumn: "span 2" }}>البيان الرئيسي<input className="inp" name="statement" value={statement} onChange={(e) => setStatement(e.target.value)} placeholder="مثال: طقم كنب مخمل رمادي" required /></label>
-          <label className="fld">الكمية<input className="inp num" type="number" name="qty" min="0.25" step="0.25" defaultValue={init?.qty ?? 1} required /></label>
-          <label className="chk" style={{ alignSelf: "end", paddingBottom: 9 }}><input type="checkbox" name="urgent" defaultChecked={init?.urgent} /> مستعجلة</label>
+          <label className="fld">الكمية<input className="inp num" type="number" name="qty" min="0.25" step="0.25" defaultValue={d?.qty ?? 1} required /></label>
+          <label className="chk" style={{ alignSelf: "end", paddingBottom: 9 }}><input type="checkbox" name="urgent" defaultChecked={d?.urgent} /> مستعجلة</label>
         </div>
         <div className="lines">
           {items.map((it, i) => (
@@ -128,32 +239,32 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
         </div>
         {edit ? (
           <div className="frm">
-            <Flag name="wood_ready" label="جاهزة الخشب" value={init?.wood_ready} />
-            <Flag name="fabric_ready" label="جاهزة القماش" value={init?.fabric_ready} />
-            <Flag name="mfg_ready" label="جاهزة التصنيع" value={init?.mfg_ready} />
-            <Flag name="loaded" label="تحميل الطلبية" value={init?.loaded} onChange={setLoaded} />
-            <Flag name="sold" label="بيع الطلبية" value={init?.sold} onChange={setSold} />
-            <label className="fld">تاريخ التحميل<input className="inp" type="date" name="load_date" defaultValue={init?.load_date ?? (loaded === "yes" ? todayStr : "")} key={"l" + loaded} /></label>
-            <label className="fld">تاريخ البيع<input className="inp" type="date" name="sale_date" defaultValue={init?.sale_date ?? (sold === "yes" ? todayStr : "")} key={"s" + sold} /></label>
+            <Flag name="wood_ready" label="جاهزة الخشب" value={d?.wood_ready} />
+            <Flag name="fabric_ready" label="جاهزة القماش" value={d?.fabric_ready} />
+            <Flag name="mfg_ready" label="جاهزة التصنيع" value={d?.mfg_ready} />
+            <Flag name="loaded" label="تحميل الطلبية" value={d?.loaded} onChange={setLoaded} />
+            <Flag name="sold" label="بيع الطلبية" value={d?.sold} onChange={setSold} />
+            <label className="fld">تاريخ التحميل<input className="inp" type="date" name="load_date" defaultValue={d?.load_date ?? (loaded === "yes" ? todayStr : "")} key={"l" + loaded} /></label>
+            <label className="fld">تاريخ البيع<input className="inp" type="date" name="sale_date" defaultValue={d?.sale_date ?? (sold === "yes" ? todayStr : "")} key={"s" + sold} /></label>
           </div>
         ) : null}
         <ApprovalBox init={init} />
         <div className="grid g2">
           <div className="fld" lang="he">الطلبية بالعبري
-            <RichEditor name="details_he" initial={init?.details_he} placeholder="כל מה שהלקוח הזמין: פריטים, מידות, צבעים, חומרים, הערות…" />
+            <RichEditor name="details_he" initial={d?.details_he} placeholder="כל מה שהלקוח הזמין: פריטים, מידות, צבעים, חומרים, הערות…" />
           </div>
           <div className="fld">ترجمة الطلبية
-            <RichEditor name="details" initial={init?.details} placeholder="ترجمة الطلبية: القطع، القياسات، الألوان، الخامات، الملاحظات…" />
+            <RichEditor name="details" initial={d?.details} placeholder="ترجمة الطلبية: القطع، القياسات، الألوان، الخامات، الملاحظات…" />
           </div>
         </div>
         <div className="grid g2">
           <div className="fld">طلبية النجار
-            <RichEditor name="carpenter_details" initial={init?.carpenter_details} placeholder="القطع، الأبعاد، نوع الخشب، اللون، الملاحظات…" />
-            <DrawingPad name="carpenter_drawing" initial={init?.carpenter_drawing} />
+            <RichEditor name="carpenter_details" initial={d?.carpenter_details} placeholder="القطع، الأبعاد، نوع الخشب، اللون، الملاحظات…" />
+            <DrawingPad name="carpenter_drawing" initial={d?.carpenter_drawing} />
           </div>
           <div className="fld">طلبية القصيص
-            <RichEditor name="cutter_details" initial={init?.cutter_details} placeholder="القماش، القياسات، عدد القطع، الملاحظات…" />
-            <DrawingPad name="cutter_drawing" initial={init?.cutter_drawing} />
+            <RichEditor name="cutter_details" initial={d?.cutter_details} placeholder="القماش، القياسات، عدد القطع، الملاحظات…" />
+            <DrawingPad name="cutter_drawing" initial={d?.cutter_drawing} />
           </div>
         </div>
       </div>
@@ -189,8 +300,8 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
           <div className="card">
             <h2>5 · التسليم والملاحظات</h2>
             <div className="frm">
-              <label className="fld full">موعد التسليم<input className="inp" type="date" name="due_date" defaultValue={init?.due_date ?? dueDefault} /></label>
-              <label className="fld full">ملاحظات الطلبية<textarea name="notes" rows={9} style={{ minHeight: 200 }} defaultValue={init?.notes ?? ""} /></label>
+              <label className="fld full">موعد التسليم<input className="inp" type="date" name="due_date" defaultValue={d?.due_date ?? dueDefault} /></label>
+              <label className="fld full">ملاحظات الطلبية<textarea name="notes" rows={9} style={{ minHeight: 200 }} defaultValue={d?.notes ?? ""} /></label>
             </div>
           </div>
         ) : null}
@@ -231,7 +342,7 @@ export function NewOrderForm({ customers, suppliers, todayStr, dueDefault, nextC
         <Submit className="btn gold">{translating ? "✓ حفظ الترجمة بدون موافقة" : edit ? "✓ حفظ التعديلات" : "✓ حفظ وإنشاء الطلبية"}</Submit>
         {translating ? <button type="submit" name="approve" value="1" className="btn pri">✓ حفظ الترجمة والموافقة على الطلبية</button> : null}
       </div>
-    </form>
+    </form></PendingProvider>
   );
 }
 

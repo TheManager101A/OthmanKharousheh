@@ -440,3 +440,5 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 .emp-edit{border-color:var(--br2);box-shadow:0 0 0 3px var(--brs)}
 .fh[id]{scroll-margin-top:80px}
 .bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--br),var(--ok,#2e7d4f));border-radius:99px}
+.draft-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff8e8;border:1px solid #e8cf94;color:#7a5a12;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-weight:600}
+.draft-bar span{flex:1}

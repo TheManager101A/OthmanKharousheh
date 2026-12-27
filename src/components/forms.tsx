@@ -7,6 +7,8 @@ export type FS = { error?: string; ok?: string; reset?: number; field?: string }
 type Action = (prev: FS, fd: FormData) => Promise<FS>;
 
 const Pending = createContext(false);
+/** لنماذج بتدير الإرسال بنفسها: بيخلّي زر Submit يعرف إنه في حفظ شغّال. */
+export const PendingProvider = Pending.Provider;
 
 export function Submit({ children, className = "btn pri" }: { children: React.ReactNode; className?: string }) {
   const { pending } = useFormStatus();
