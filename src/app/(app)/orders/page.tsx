@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FlagCell, UrgentCell } from "@/components/order-cells";
-import { Empty, Money, Opts, PageHead, StageTag, Tag } from "@/components/ui";
+import { Empty, Money, PageHead, StageTag, Tag } from "@/components/ui";
 import { canEdit, isWh, requireModule } from "@/lib/auth";
 import { WhOrders } from "@/components/wh-orders";
 import type { OrderRow } from "@/lib/data";
@@ -17,8 +17,22 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
   const ed = canEdit(me, "orders");
   const sb = await db();
   let q = sb.from("kh_orders_v").select("*").order("no", { ascending: false }).limit(600);
-  if (sp.stage) q = q.eq("stage", sp.stage);
+  const st = sp.stage ?? "";
+  if (st && !st.startsWith("x:")) q = q.eq("stage", st);
   else if (sp.all !== "1") q = q.not("stage", "in", "(sold,cancelled)");
+  if (st === "x:urgent") q = q.eq("urgent", true);
+  if (st === "x:wood") q = q.eq("wood_ready", "yes");
+  if (st === "x:fabric") q = q.eq("fabric_ready", "yes");
+  if (st === "x:mfg") q = q.eq("mfg_ready", "yes");
+  if (st.startsWith("x:fab_")) {
+    // حالة القماش من طلبيات القماش: لسا ما انطلب / انطلب وبالطريق / وصل
+    const { data: fl } = await sb.from("kh_order_fabrics").select("order_id, order_date, received").eq("available", "no").limit(5000);
+    const by = new Map<string, { order_date: string | null; received: boolean }[]>();
+    (fl ?? []).forEach((x) => by.set(x.order_id, [...(by.get(x.order_id) ?? []), x]));
+    const want = st.slice(6);
+    const ids = [...by.entries()].filter(([, l]) => (l.some((x) => !x.received && !x.order_date) ? "todo" : l.some((x) => !x.received) ? "ordered" : "arrived") === want).map(([id]) => id);
+    q = q.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  }
   if (sp.urgent === "1") q = q.eq("urgent", true);
   if (sp.late === "1") q = q.eq("late", true);
   if (sp.from) q = q.gte("order_date", sp.from);
@@ -47,7 +61,16 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
       <form className="card" method="get">
         <div className="fl">
           <input className="inp" style={{ flex: "1 1 220px" }} name="q" defaultValue={sp.q} placeholder="بحث: رقم، بيان، عميل، هاتف، قماش، تفاصيل النجار/القصيص…" />
-          <select className="sel" name="stage" defaultValue={sp.stage ?? ""}><Opts empty="المرحلة: الكل (النشطة)" list={STAGES.map((s) => [s.key, s.label])} /></select>
+          <select className="sel" name="stage" defaultValue={sp.stage ?? ""}>
+            <option value="">المرحلة: الكل (النشطة)</option>
+            <optgroup label="المرحلة">{STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</optgroup>
+            <optgroup label="حالة الطلبية">
+              <option value="x:urgent">⚠ مستعجلة</option><option value="x:wood">جاهزة الخشب</option><option value="x:fabric">جاهزة القماش</option><option value="x:mfg">جاهزة التصنيع</option>
+            </optgroup>
+            <optgroup label="القماش">
+              <option value="x:fab_todo">لسا ما تم طلب القماش</option><option value="x:fab_ordered">تم طلب القماش (بالطريق)</option><option value="x:fab_arrived">وصل القماش</option>
+            </optgroup>
+          </select>
           <label className="fld" style={{ flexDirection: "row", alignItems: "center" }}>من<input className="inp" type="date" name="from" defaultValue={sp.from} /></label>
           <label className="fld" style={{ flexDirection: "row", alignItems: "center" }}>إلى<input className="inp" type="date" name="to" defaultValue={sp.to} /></label>
           <label className="chk"><input type="checkbox" name="urgent" value="1" defaultChecked={sp.urgent === "1"} /> مستعجلة</label>
