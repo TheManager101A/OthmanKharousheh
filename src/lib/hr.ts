@@ -65,7 +65,7 @@ export function monthDays(e: Employee, month: string, punches: Punch[], att: Att
     byDay.set(d, [...(byDay.get(d) ?? []), m]);
   });
   const attBy = new Map(att.filter((a) => a.employee_id === e.id).map((a) => [a.day, a]));
-  const start = toMin(e.work_start) ?? 420, end = toMin(e.work_end) ?? 960;
+  const start = toMin(e.work_start) ?? 480, end = toMin(e.work_end) ?? 1020;
   const out: DayRec[] = [];
   for (let d = from; d <= to; d = next(d)) {
     const wd = new Date(d + "T12:00:00Z").getUTCDay();

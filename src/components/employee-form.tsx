@@ -45,9 +45,9 @@ export function EmployeeForm({ init, managers, depts, types, roles, canGrant, to
       <div className="frm">
         <label className="fld">الراتب الأساسي الشهري ₪<input className="inp" type="number" name="base_salary" min="0" step="any" required defaultValue={v(init, "base_salary")} /></label>
         <label className="fld">بدلات شهرية ₪<input className="inp" type="number" name="allowance" min="0" step="any" defaultValue={v(init, "allowance", 0)} /></label>
-        <label className="fld">بداية الدوام<input className="inp" type="time" name="work_start" defaultValue={String(v(init, "work_start", "07:00")).slice(0, 5)} /></label>
-        <label className="fld">نهاية الدوام<input className="inp" type="time" name="work_end" defaultValue={String(v(init, "work_end", "16:00")).slice(0, 5)} /></label>
-        <label className="fld">ساعات الدوام باليوم<input className="inp" type="number" name="daily_hours" min="1" max="16" step="0.5" defaultValue={v(init, "daily_hours", 8)} /></label>
+        <label className="fld">بداية الدوام<input className="inp" type="time" name="work_start" defaultValue={String(v(init, "work_start", "08:00")).slice(0, 5)} /></label>
+        <label className="fld">نهاية الدوام<input className="inp" type="time" name="work_end" defaultValue={String(v(init, "work_end", "17:00")).slice(0, 5)} /></label>
+        <label className="fld">ساعات الدوام باليوم<input className="inp" type="number" name="daily_hours" min="1" max="16" step="0.5" defaultValue={v(init, "daily_hours", 9)} /></label>
         <label className="fld">أيام العمل بالشهر<input className="inp" type="number" name="work_days" min="1" max="31" defaultValue={v(init, "work_days", 26)} /></label>
         <label className="fld">يوم العطلة الأسبوعية<select className="sel" name="weekly_off" defaultValue={String(v(init, "weekly_off", 5))}>{WD.map((d, i) => <option key={i} value={i}>{d}</option>)}</select></label>
         <label className="fld">سماحية التأخير (دقائق)<input className="inp" type="number" name="late_grace" min="0" max="120" defaultValue={v(init, "late_grace", 10)} /></label>

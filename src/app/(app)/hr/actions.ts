@@ -21,7 +21,7 @@ function employeeRow(fd: FormData) {
     job: orNull(str(fd, "job")), dept: orNull(str(fd, "dept")), manager_id: orNull(str(fd, "manager_id")), employment_type: str(fd, "employment_type") || "full",
     hire_date: orNull(str(fd, "hire_date")), probation, probation_months: probation ? Math.max(1, Math.round(num(fd, "probation_months")) || 3) : null,
     base_salary: num(fd, "base_salary"), allowance: num(fd, "allowance"),
-    work_start: str(fd, "work_start") || "07:00", work_end: str(fd, "work_end") || "16:00", daily_hours: num(fd, "daily_hours") || 8,
+    work_start: str(fd, "work_start") || "08:00", work_end: str(fd, "work_end") || "17:00", daily_hours: num(fd, "daily_hours") || 9,
     work_days: Math.round(num(fd, "work_days")) || 26, weekly_off: Number(str(fd, "weekly_off") || 5), late_grace: Math.round(num(fd, "late_grace")),
     annual_leave: num(fd, "annual_leave"), sick_leave: num(fd, "sick_leave"),
     fingerprint_id: orNull(str(fd, "fingerprint_id")), notes: orNull(str(fd, "notes")),
