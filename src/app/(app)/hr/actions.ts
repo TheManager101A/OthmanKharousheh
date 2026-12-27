@@ -78,8 +78,7 @@ export async function saveEmployee(_p: FS, fd: FormData): Promise<FS> {
   }
   refresh();
   revalidatePath("/settings", "layout");
-  if (!id) redirect(`/hr/employees/${empId}?created=1`);
-  return { ok: "تم حفظ التعديل" };
+  redirect(id ? `/hr/employees/${empId}?saved=1` : `/hr/employees/${empId}?created=1`);
 }
 
 export async function toggleEmployee(fd: FormData) {

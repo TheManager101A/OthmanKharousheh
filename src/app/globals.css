@@ -437,3 +437,5 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 /* حقل فيه غلط */
 .is-err{border-color:var(--er)!important;box-shadow:0 0 0 3px rgba(190,50,40,.12)!important;background:#fff8f7}
 .fld[data-err]::after{content:"⚠ " attr(data-err);color:var(--er);font-size:12px;font-weight:500;line-height:1.4}
+.emp-edit{border-color:var(--br2);box-shadow:0 0 0 3px var(--brs)}
+.fh[id]{scroll-margin-top:80px}

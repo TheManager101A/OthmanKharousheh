@@ -9,8 +9,8 @@ const v = (e: E | undefined, k: string, d: string | number = "") => (e?.[k] ?? d
 const WD = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
 /** Full employee record: identity, job, contract, probation, work hours, leave entitlement, fingerprint and optional system login. */
-export function EmployeeForm({ init, managers, depts, types, roles, canGrant, todayStr }: {
-  init?: E; managers: { id: string; name: string }[]; depts: string[]; types: Record<string, string>; roles: { key: string; label: string }[]; canGrant: boolean; todayStr: string;
+export function EmployeeForm({ init, managers, depts, types, roles, canGrant, todayStr, cancelHref }: {
+  cancelHref?: string; init?: E; managers: { id: string; name: string }[]; depts: string[]; types: Record<string, string>; roles: { key: string; label: string }[]; canGrant: boolean; todayStr: string;
 }) {
   const [prob, setProb] = useState(Boolean(init?.probation));
   const [access, setAccess] = useState(false);
@@ -19,7 +19,7 @@ export function EmployeeForm({ init, managers, depts, types, roles, canGrant, to
     <ActionForm action={saveEmployee}>
       {init?.id ? <input type="hidden" name="id" value={init.id} /> : null}
 
-      <h3 className="fh">البيانات الشخصية</h3>
+      <h3 className="fh" id="sec-personal">البيانات الشخصية</h3>
       <div className="frm">
         <label className="fld full">الاسم الرباعي<input className="inp" name="name" required pattern="\s*\S+(\s+\S+)+\s*" title="اكتب الاسم كامل (الاسم الرباعي): الاسم الأول، الأب، الجد، العائلة" defaultValue={v(init, "name")} placeholder="الاسم الأول، الأب، الجد، العائلة" /></label>
         <label className="fld">رقم الهوية<input className="inp" name="national_id" dir="ltr" inputMode="numeric" pattern="\d{9}" title="رقم الهوية لازم يكون 9 أرقام" placeholder="9 أرقام" defaultValue={v(init, "national_id")} /></label>
@@ -30,7 +30,7 @@ export function EmployeeForm({ init, managers, depts, types, roles, canGrant, to
         <label className="fld">العنوان<input className="inp" name="address" defaultValue={v(init, "address")} /></label>
       </div>
 
-      <h3 className="fh">الوظيفة</h3>
+      <h3 className="fh" id="sec-job">الوظيفة</h3>
       <div className="frm">
         <label className="fld">المسمى الوظيفي (شو شغله بالضبط)<input className="inp" name="job" required defaultValue={v(init, "job")} placeholder="مثال: نجار تجميع، خياط، سائق" /></label>
         <label className="fld">القسم<input className="inp" name="dept" list="depts" defaultValue={v(init, "dept")} /><datalist id="depts">{depts.map((d) => <option key={d} value={d} />)}</datalist></label>
@@ -41,7 +41,7 @@ export function EmployeeForm({ init, managers, depts, types, roles, canGrant, to
         {prob ? <label className="fld">مدة الفترة التجريبية (أشهر)<input className="inp" type="number" name="probation_months" min="1" max="12" defaultValue={v(init, "probation_months", 3)} /></label> : null}
       </div>
 
-      <h3 className="fh">الراتب والدوام</h3>
+      <h3 className="fh" id="sec-salary">الراتب والدوام</h3>
       <div className="frm">
         <label className="fld">الراتب الأساسي الشهري ₪<input className="inp" type="number" name="base_salary" min="0" step="any" required defaultValue={v(init, "base_salary")} /></label>
         <label className="fld">بدلات شهرية ₪<input className="inp" type="number" name="allowance" min="0" step="any" defaultValue={v(init, "allowance", 0)} /></label>
@@ -55,7 +55,7 @@ export function EmployeeForm({ init, managers, depts, types, roles, canGrant, to
         <label className="fld">رصيد الإجازة المرضية (أيام/سنة)<input className="inp" type="number" name="sick_leave" min="0" step="0.5" defaultValue={v(init, "sick_leave", 14)} /></label>
       </div>
 
-      <h3 className="fh">جهاز البصمة</h3>
+      <h3 className="fh" id="sec-finger">جهاز البصمة</h3>
       <div className="frm">
         <label className="fld">رقم الموظف على جهاز البصمة<input className="inp" name="fingerprint_id" dir="ltr" defaultValue={v(init, "fingerprint_id")} placeholder="نفس الرقم المسجّل بالجهاز" /></label>
         <label className="fld full">ملاحظات<input className="inp" name="notes" defaultValue={v(init, "notes")} /></label>
@@ -76,7 +76,7 @@ export function EmployeeForm({ init, managers, depts, types, roles, canGrant, to
           ) : null}
         </>
       )}
-      <Submit>{init?.id ? "حفظ التعديلات" : "إضافة الموظف"}</Submit>
+      <div className="acts"><Submit className="btn gold">{init?.id ? "✓ حفظ التعديلات" : "إضافة الموظف"}</Submit>{cancelHref ? <a href={cancelHref} className="btn">إلغاء</a> : null}</div>
     </ActionForm>
   );
 }

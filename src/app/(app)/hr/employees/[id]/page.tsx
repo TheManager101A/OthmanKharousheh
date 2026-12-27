@@ -10,7 +10,7 @@ import { ROLES, roleLabel } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 import { toggleEmployee } from "../../actions";
 
-export default async function EmployeeView({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
+export default async function EmployeeView({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string; edit?: string; saved?: string }> }) {
   const me = await requireModule("hr");
   const { id } = await params;
   const sp = await searchParams;
@@ -31,18 +31,30 @@ export default async function EmployeeView({ params, searchParams }: { params: P
   const pe = probationEnd(e);
   const bal = leaveBalance(e, (lv ?? []) as LeaveRow[]);
   const ed = canEdit(me, "hr");
+  const editing = ed && sp.edit === "1";
+  const EditBtn = ({ to }: { to: string }) => (ed && !editing ? <Link href={`/hr/employees/${e.id}?edit=1#${to}`} className="btn sm">✎ تعديل</Link> : null);
   return (
     <>
       <PageHead title={e.name} sub={`${e.job ?? ""}${e.dept ? ` — ${e.dept}` : ""}`}>
         <div className="fl">
           <Link href="/hr" className="btn">→ كل الموظفين</Link>
+          {ed && !editing ? <Link href={`/hr/employees/${e.id}?edit=1`} className="btn gold">✎ تعديل البيانات</Link> : null}
           <Link href={`/hr/attendance/${e.id}`} className="btn">🕘 دوامه وراتبه هالشهر</Link>
           {ed ? <form action={toggleEmployee}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="active" value={String(!e.active)} /><button className={`btn ${e.active ? "dng" : ""}`}>{e.active ? "إيقاف / ترك العمل" : "إرجاعه على رأس عمله"}</button></form> : null}
         </div>
       </PageHead>
       {sp.created ? <div className="msg-ok" style={{ marginBottom: 12 }}>انضاف الموظف ✓</div> : null}
+      {sp.saved ? <div className="msg-ok" style={{ marginBottom: 12 }}>انحفظت التعديلات ✓</div> : null}
+      {editing ? (
+        <div className="card emp-edit">
+          <div className="hd"><h2>✎ تعديل بيانات الموظف</h2><Link href={`/hr/employees/${e.id}`} className="btn sm">✕ إلغاء</Link></div>
+          <EmployeeForm init={e as unknown as Record<string, unknown> & { id: string }} managers={emps.filter((x) => x.active).map((x) => ({ id: x.id, name: x.name }))}
+            depts={[...new Set([...DEPARTMENTS, ...emps.map((x) => x.dept).filter(Boolean) as string[]])]} types={EMP_TYPES} roles={ROLES} canGrant={canAppr(me, "settings")} todayStr={t}
+            cancelHref={`/hr/employees/${e.id}`} />
+        </div>
+      ) : <>
       <div className="card">
-        <h2>معلومات الموظف</h2>
+        <div className="hd"><h2>معلومات الموظف</h2><EditBtn to="sec-personal" /></div>
         <InfoList rows={[
           ["الاسم الرباعي", e.name], ["رقم الهوية", <span key="n" className="num">{e.national_id ?? "—"}</span>], ["تاريخ الميلاد", dshow(e.birth_date)],
           ["الجوال", <span key="p" className="num">{e.phone ?? "—"}</span>], ["رقم للطوارئ", <span key="ep" className="num">{e.emergency_phone ?? "—"}</span>], ["العنوان", e.address],
@@ -54,7 +66,7 @@ export default async function EmployeeView({ params, searchParams }: { params: P
       </div>
       <div className="grid g2">
         <div className="card">
-          <h2>الراتب والدوام</h2>
+          <div className="hd"><h2>الراتب والدوام</h2><EditBtn to="sec-salary" /></div>
           <InfoList rows={[
             ["الراتب الأساسي", <Money key="b" v={e.base_salary} />], ["البدلات", <Money key="a" v={e.allowance} />], ["المجموع الشهري", <Money key="t" v={Number(e.base_salary) + Number(e.allowance)} />],
             ["الدوام", <span key="w" className="num">{String(e.work_start).slice(0, 5)} — {String(e.work_end).slice(0, 5)}</span>], ["ساعات اليوم", `${e.daily_hours} ساعات`],
@@ -62,7 +74,7 @@ export default async function EmployeeView({ params, searchParams }: { params: P
           ]} />
         </div>
         <div className="card">
-          <h2>الإجازات ({t.slice(0, 4)}) والبصمة والنظام</h2>
+          <div className="hd"><h2>الإجازات ({t.slice(0, 4)}) والبصمة والنظام</h2><EditBtn to="sec-finger" /></div>
           <InfoList rows={[
             ["الإجازة السنوية", `أخذ ${bal.usedAnnual} من ${bal.annual} — ضايل ${bal.leftAnnual} يوم`],
             ["الإجازة المرضية", `أخذ ${bal.usedSick} من ${bal.sick} — ضايل ${bal.leftSick} يوم`],
@@ -73,14 +85,8 @@ export default async function EmployeeView({ params, searchParams }: { params: P
           ]} />
         </div>
       </div>
+      </>}
       <GratuityPanel empId={e.id} g={gratuityOf(e, (gr ?? []) as GratRow[], (ad ?? []) as AdvRow[])} adv={(ad ?? []) as AdvRow[]} ed={ed} appr={canAppr(me, "hr")} todayStr={t} />
-      {ed ? (
-        <details className="card">
-          <summary style={{ cursor: "pointer", fontWeight: 700 }}>✎ تعديل بيانات الموظف</summary>
-          <EmployeeForm init={e as unknown as Record<string, unknown> & { id: string }} managers={emps.filter((x) => x.active).map((x) => ({ id: x.id, name: x.name }))}
-            depts={[...new Set([...DEPARTMENTS, ...emps.map((x) => x.dept).filter(Boolean) as string[]])]} types={EMP_TYPES} roles={ROLES} canGrant={canAppr(me, "settings")} todayStr={t} />
-        </details>
-      ) : null}
     </>
   );
 }
