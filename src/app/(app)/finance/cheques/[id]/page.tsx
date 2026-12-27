@@ -30,7 +30,7 @@ export default async function ChequePage({ params }: { params: Promise<{ id: str
           <div className="rowb"><span>المبلغ</span><b><Money v={c.amount} /></b></div>
           <div className="rowb"><span>الحالة</span><Tag tone={st?.tone ?? "mu"}>{st?.label ?? c.status}</Tag></div>
           <div className="rowb"><span>{c.dir === "in" ? "من حساب" : "لحساب"}</span>{party ? <Link href={`/finance/ledger?r=statement&acc=${party.id}`}>{party.code} — {party.name}</Link> : "—"}</div>
-          {c.holder ? <div className="rowb"><span>مجيّر لـ</span><b>{(c.holder as { name: string }).name}</b></div> : null}
+          {c.status === "endorsed" && (c.holder_name || c.holder) ? <div className="rowb"><span>مجيّر لـ</span><b>{c.holder_name ?? (c.holder as { name: string }).name}</b></div> : null}
           <div className="rowb"><span>تاريخ الاستلام/الإصدار</span><span className="num">{dshow(c.received_on)}</span></div>
           {c.journal_id ? <div className="rowb"><span>سند القبض/الصرف</span><Link href={`/finance/vouchers/${c.journal_id}`} className="btn sm">عرض السند</Link></div> : null}
           {c.payment_id ? <div className="rowb"><span>دفعة الزبون</span><Link href={`/finance/payments/${c.payment_id}`} className="btn sm">عرض الدفعة</Link></div> : null}

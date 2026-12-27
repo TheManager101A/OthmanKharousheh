@@ -54,7 +54,16 @@ export async function savePaymentVoucher(_p: FS, fd: FormData): Promise<FS> {
 export async function chequeMove(_p: FS, fd: FormData): Promise<FS> {
   await guard("fin", "e");
   const sb = await db();
-  const { error } = await sb.rpc("kh_cheque_move", { p_cheque: str(fd, "id"), p_kind: str(fd, "kind"), p_date: str(fd, "date") || null, p_account: orNull(str(fd, "account")), p_note: orNull(str(fd, "note")), p_due: orNull(str(fd, "due")) });
+  // التجيير: لحساب مسجّل (اختار من القائمة) أو لأي اسم مش موجود بالنظام
+  let account = orNull(str(fd, "account"));
+  let holder: string | null = null;
+  const h = str(fd, "holder");
+  if (!account && h) {
+    const code = h.match(/^(\d{2,12})\s*—/)?.[1];
+    const { data: a } = code ? await sb.from("kh_accounts").select("id").eq("code", code).eq("is_group", false).maybeSingle() : { data: null };
+    if (a) account = a.id; else holder = h;
+  }
+  const { error } = await sb.rpc("kh_cheque_move", { p_cheque: str(fd, "id"), p_kind: str(fd, "kind"), p_date: str(fd, "date") || null, p_account: account, p_note: orNull(str(fd, "note")), p_due: orNull(str(fd, "due")), p_holder: holder });
   if (error) return { error: err(error.message) };
   refresh();
   return { ok: "انسجّلت الحركة وانعمل قيدها ✓" };
