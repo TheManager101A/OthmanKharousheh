@@ -21,11 +21,11 @@ export function EmployeeForm({ init, managers, depts, types, roles, canGrant, to
 
       <h3 className="fh">البيانات الشخصية</h3>
       <div className="frm">
-        <label className="fld full">الاسم الرباعي<input className="inp" name="name" required defaultValue={v(init, "name")} placeholder="الاسم الأول، الأب، الجد، العائلة" /></label>
-        <label className="fld">رقم الهوية<input className="inp" name="national_id" dir="ltr" inputMode="numeric" defaultValue={v(init, "national_id")} /></label>
+        <label className="fld full">الاسم الرباعي<input className="inp" name="name" required pattern="\s*\S+(\s+\S+)+\s*" title="اكتب الاسم كامل (الاسم الرباعي): الاسم الأول، الأب، الجد، العائلة" defaultValue={v(init, "name")} placeholder="الاسم الأول، الأب، الجد، العائلة" /></label>
+        <label className="fld">رقم الهوية<input className="inp" name="national_id" dir="ltr" inputMode="numeric" pattern="\d{9}" title="رقم الهوية لازم يكون 9 أرقام" placeholder="9 أرقام" defaultValue={v(init, "national_id")} /></label>
         <label className="fld">تاريخ الميلاد<input className="inp" type="date" name="birth_date" defaultValue={v(init, "birth_date")} /></label>
-        <label className="fld">رقم الجوال<input className="inp" name="phone" dir="ltr" defaultValue={v(init, "phone")} /></label>
-        <label className="fld">رقم للطوارئ<input className="inp" name="emergency_phone" dir="ltr" defaultValue={v(init, "emergency_phone")} /></label>
+        <label className="fld">رقم الجوال<input className="inp" name="phone" type="tel" dir="ltr" pattern="\+?[\d\s\-]{9,15}" title="رقم الجوال غير صحيح، مثال: 0599123456" placeholder="0599123456" defaultValue={v(init, "phone")} /></label>
+        <label className="fld">رقم للطوارئ<input className="inp" name="emergency_phone" type="tel" dir="ltr" pattern="\+?[\d\s\-]{9,15}" title="رقم الطوارئ غير صحيح، مثال: 0599123456" defaultValue={v(init, "emergency_phone")} /></label>
         <label className="fld">الإيميل<input className="inp" type="email" name="email" dir="ltr" defaultValue={v(init, "email")} /></label>
         <label className="fld">العنوان<input className="inp" name="address" defaultValue={v(init, "address")} /></label>
       </div>
@@ -70,7 +70,7 @@ export function EmployeeForm({ init, managers, depts, types, roles, canGrant, to
             <div className="frm">
               <label className="fld">إيميل الدخول<input className="inp" type="email" name="login_email" dir="ltr" required placeholder="name@kharousheh.ps" /></label>
               <label className="fld">الدور بالنظام<select className="sel" name="role">{roles.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}</select></label>
-              <label className="fld">كلمة مرور مؤقتة<input className="inp" name="password" minLength={8} required dir="ltr" autoComplete="new-password" /></label>
+              <label className="fld">كلمة مرور مؤقتة<input className="inp" name="password" minLength={8} required  dir="ltr" autoComplete="new-password" /></label>
               <div className="sub" style={{ textAlign: "start", alignSelf: "end" }}>الموظف بيغيّرها أول ما يدخل.</div>
             </div>
           ) : null}

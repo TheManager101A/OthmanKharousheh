@@ -31,26 +31,50 @@ function employeeRow(fd: FormData) {
 export async function saveEmployee(_p: FS, fd: FormData): Promise<FS> {
   const me = await guard("hr", "e");
   const row = employeeRow(fd);
-  if (row.name.split(/\s+/).length < 2) return { error: "اكتب اسم الموظف كامل (الاسم الرباعي)" };
-  if (!(row.base_salary >= 0)) return { error: "الراتب غير صحيح" };
+  const bad = (field: string, error: string): FS => ({ error, field });
+  if (row.name.split(/\s+/).filter(Boolean).length < 2) return bad("name", "اكتب اسم الموظف كامل (الاسم الرباعي): الاسم الأول، الأب، الجد، العائلة");
+  if (row.national_id && !/^\d{9}$/.test(row.national_id)) return bad("national_id", "رقم الهوية لازم يكون 9 أرقام");
+  if (row.phone && !/^\+?[\d\s-]{9,15}$/.test(row.phone)) return bad("phone", "رقم الجوال غير صحيح، مثال: 0599123456");
+  if (row.emergency_phone && !/^\+?[\d\s-]{9,15}$/.test(row.emergency_phone)) return bad("emergency_phone", "رقم الطوارئ غير صحيح، مثال: 0599123456");
+  if (row.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) return bad("email", "اكتب إيميل صحيح، مثال: name@kharousheh.ps");
+  if (!(row.base_salary >= 0)) return bad("base_salary", "الراتب لازم يكون رقم 0 أو أكثر");
+  if (row.work_start >= row.work_end) return bad("work_end", "نهاية الدوام لازم تكون بعد بدايته");
   const sb = await db();
   const id = str(fd, "id");
-  if (id && row.manager_id === id) return { error: "الموظف ما بصير يكون تابع لحاله" };
-  const res = id ? await sb.from("kh_employees").update(row).eq("id", id).select("id").single() : await sb.from("kh_employees").insert(row).select("id").single();
-  if (res.error || !res.data) return { error: res.error?.code === "23505" ? "رقم البصمة مستخدم لموظف ثاني" : "ما قدرت أحفظ بيانات الموظف" };
-  const empId = res.data.id as string;
+  if (id && row.manager_id === id) return bad("manager_id", "الموظف ما بصير يكون تابع لحاله");
+  if (row.fingerprint_id) {
+    let q = sb.from("kh_employees").select("id, name").eq("fingerprint_id", row.fingerprint_id);
+    if (id) q = q.neq("id", id);
+    const { data: dup } = await q.maybeSingle();
+    if (dup) return bad("fingerprint_id", `رقم البصمة هاد مسجّل للموظف «${dup.name}» — اكتب رقم ثاني`);
+  }
 
-  // صلاحية دخول على النظام — بس المدير العام (صلاحية اعتماد الإعدادات)
+  // صلاحية دخول على النظام — بس المدير العام. الحساب بينعمل قبل حفظ الموظف، عشان لو صار غلط ما ينحفظ الموظف مرتين
+  let uid: string | null = null;
   if (str(fd, "access") === "on") {
-    if (!canAppr(me, "settings")) return { error: "انحفظ الموظف، بس إعطاء صلاحية دخول على النظام بس للمدير العام" };
+    if (!canAppr(me, "settings")) return bad("access", "إعطاء صلاحية دخول على النظام بس للمدير العام");
     const email = str(fd, "login_email") || row.email || "";
-    const { data: uid, error } = await sb.rpc("kh_create_staff", { p_email: email, p_name: row.name, p_role: str(fd, "role") || "factory", p_password: str(fd, "password"), p_phone: row.phone ?? "" });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad("login_email", "اكتب إيميل دخول صحيح، مثال: name@kharousheh.ps");
+    if (str(fd, "password").length < 8) return bad("password", "كلمة المرور لازم 8 أحرف على الأقل");
+    const { data, error } = await sb.rpc("kh_create_staff", { p_email: email, p_name: row.name, p_role: str(fd, "role") || "factory", p_password: str(fd, "password"), p_phone: row.phone ?? "" });
     if (error) {
-      const m = error.message.includes("email_exists") ? "الإيميل مستخدم" : error.message.includes("weak_password") ? "كلمة المرور لازم 8 أحرف على الأقل" : error.message.includes("invalid_email") ? "الإيميل غير صحيح" : "ما قدرت أعمل الحساب";
-      return { error: `انحفظ الموظف، بس حساب الدخول ما انعمل: ${m}` };
+      if (error.message.includes("email_exists")) return bad("login_email", "الإيميل هاد إله حساب على النظام — اكتب إيميل ثاني");
+      if (error.message.includes("weak_password")) return bad("password", "كلمة المرور ضعيفة — لازم 8 أحرف على الأقل");
+      if (error.message.includes("invalid_email")) return bad("login_email", "الإيميل غير صحيح");
+      return bad("login_email", "ما قدرت أعمل حساب الدخول — جرّب مرة ثانية");
     }
-    const { data: st } = await sb.from("kh_staff").select("id").eq("auth_user_id", uid as string).maybeSingle();
-    if (st) await sb.from("kh_employees").update({ staff_id: st.id, email: row.email ?? email }).eq("id", empId);
+    uid = data as string;
+  }
+
+  const res = id ? await sb.from("kh_employees").update(row).eq("id", id).select("id").single() : await sb.from("kh_employees").insert(row).select("id").single();
+  if (res.error || !res.data) {
+    if (res.error?.code === "23505") return bad("fingerprint_id", "رقم البصمة مستخدم لموظف ثاني");
+    return { error: uid ? "انعمل حساب الدخول بس ما قدرت أحفظ بيانات الموظف — تواصل مع المدير" : "ما قدرت أحفظ بيانات الموظف — جرّب مرة ثانية" };
+  }
+  const empId = res.data.id as string;
+  if (uid) {
+    const { data: st } = await sb.from("kh_staff").select("id").eq("auth_user_id", uid).maybeSingle();
+    if (st) await sb.from("kh_employees").update({ staff_id: st.id, email: row.email ?? (str(fd, "login_email") || null) }).eq("id", empId);
   }
   refresh();
   revalidatePath("/settings", "layout");

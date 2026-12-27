@@ -433,3 +433,7 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 .bubble:hover .cd-edbtn,.cd-edbtn:focus{opacity:1}
 @media (hover:none){.cd-edbtn{opacity:1}}
 .cd-editing{width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--brs);border:1px solid var(--br2);border-radius:9px;padding:5px 10px;font-size:12.5px}
+
+/* حقل فيه غلط */
+.is-err{border-color:var(--er)!important;box-shadow:0 0 0 3px rgba(190,50,40,.12)!important;background:#fff8f7}
+.fld[data-err]::after{content:"⚠ " attr(data-err);color:var(--er);font-size:12px;font-weight:500;line-height:1.4}
