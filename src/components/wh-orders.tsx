@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OrderSearch } from "@/components/order-search";
 import { Empty, PageHead, StageTag, Tag } from "@/components/ui";
 import type { OrderRow } from "@/lib/data";
 import { dshow } from "@/lib/format";
@@ -9,11 +10,11 @@ export function WhOrders({ rows, q, all }: { rows: OrderRow[]; q?: string; all?:
   return (
     <>
       <PageHead title="الطلبيات" sub="بيانات الطلبيات ومراحلها ومكانها. اكبس على الطلبية عشان تشوف تفاصيلها وتبعت ملاحظة للدعم الفني والمدير." />
+      <OrderSearch q={q} hidden={{ all: all ? "1" : undefined }} />
       <div className="card">
         <form method="get" className="filters">
-          <label className="fld" style={{ flex: 1, minWidth: 240 }}>بحث<input className="inp" name="q" defaultValue={q} placeholder="رمز الطلبية، البيان، اسم الزبون أو رقمه" /></label>
-          <label className="chk" style={{ alignSelf: "end", paddingBottom: 9 }}><input type="checkbox" name="all" value="1" defaultChecked={all} /> عرض المسلّمة كمان</label>
-          <button className="btn">عرض</button>
+          <input type="hidden" name="q" value={q ?? ""} />
+          <label className="chk"><input type="checkbox" name="all" value="1" defaultChecked={all} /> عرض المسلّمة كمان</label>
         </form>
         {rows.length === 0 ? <Empty>ما في طلبيات</Empty> : (
           <div className="tw"><table>

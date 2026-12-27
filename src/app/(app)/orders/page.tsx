@@ -4,6 +4,7 @@ import { Empty, Money, PageHead, StageTag, Tag } from "@/components/ui";
 import { canEdit, isWh, requireModule } from "@/lib/auth";
 import { WhOrders } from "@/components/wh-orders";
 import { HScroll } from "@/components/hscroll";
+import { OrderSearch } from "@/components/order-search";
 import type { OrderRow } from "@/lib/data";
 import { dshow } from "@/lib/format";
 import { FLAG_COLS, STAGES } from "@/lib/meta";
@@ -59,9 +60,10 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
         {ed ? <Link href="/orders/new" className="btn pri">＋ طلبية جديدة</Link> : null}
       </PageHead>
 
+      <OrderSearch q={sp.q} hidden={{ stage: sp.stage, from: sp.from, to: sp.to, late: sp.late, all: sp.all }} placeholder="اكتب رقم الطلبية أو البيان أو اسم الزبون أو تلفونه أو القماش…" />
       <form className="card" method="get">
         <div className="fl">
-          <input className="inp" style={{ flex: "1 1 220px" }} name="q" defaultValue={sp.q} placeholder="بحث: رقم، بيان، عميل، هاتف، قماش، تفاصيل النجار/القصيص…" />
+          {sp.q ? <input type="hidden" name="q" value={sp.q} /> : null}
           <select className="sel" name="stage" defaultValue={sp.stage ?? ""}>
             <option value="">المرحلة: الكل (النشطة)</option>
             <optgroup label="المرحلة">{STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</optgroup>

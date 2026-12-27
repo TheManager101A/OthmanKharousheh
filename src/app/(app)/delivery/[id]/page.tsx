@@ -25,12 +25,12 @@ export default async function ShipTicket({ params }: { params: Promise<{ id: str
       <div className="acts noprint" style={{ marginBottom: 12 }}><PrintButton /><Link href={tr ? "/delivery" : "/delivery/customers"} className="btn">رجوع</Link></div>
       <div className="sheet">
         <div className="rowb" style={{ borderBottom: "3px solid #2a1f17", paddingBottom: 12, alignItems: "flex-start" }}>
-          <div><b style={{ fontSize: 18 }}>{co.name}</b><div className="sub">{tr ? "نقل من المنجرة إلى مخزن الداخل" : "توصيل من مخزن الداخل إلى الزبائن"}</div></div>
+          <div><b style={{ fontSize: 18 }}>{co.name}</b><div className="sub">{tr ? ((s as { to_inside?: boolean }).to_inside === false ? "نقل من المنجرة مباشرة للزبون" : "نقل من المنجرة إلى مخزن الداخل") : "توصيل من مخزن الداخل إلى الزبائن"}</div></div>
           <div style={{ textAlign: "end" }}><b style={{ color: "#8A6528", fontSize: 19 }}>تيكت نقل</b><div className="num"><b>#{s.no}</b></div></div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, margin: "12px 0" }}>
-          <div style={box}><div className="sub">السائق</div><b>{s.driver_name}</b></div>
-          <div style={box}><div className="sub">رقمه</div><b className="num">{s.driver_phone ?? "—"}</b>{s.vehicle ? <div className="sub">{s.vehicle}</div> : null}</div>
+          <div style={box}><div className="sub">السائق</div><b>{s.driver_name}</b>{(s as { driver2_name?: string | null }).driver2_name ? <div><b>{(s as { driver2_name?: string | null }).driver2_name}</b></div> : null}</div>
+          {tr ? <div style={box}><div className="sub">الوجهة</div><b>{(s as { to_inside?: boolean }).to_inside === false ? "مباشرة للزبون" : "مخزن الداخل"}</b></div> : <div style={box}><div className="sub">رقم السائق</div><b className="num">{s.driver_phone ?? "—"}</b></div>}
           <div style={box}><div className="sub">عدد الطلبيات</div><b className="num">{s.kh_shipment_orders.length}</b></div>
         </div>
         <table>

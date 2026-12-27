@@ -467,3 +467,21 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 .lines-t td{vertical-align:top}.lines-t .inp,.lines-t .sel{height:34px}
 .chq-acts{display:flex;flex-wrap:wrap;gap:4px}
 .chq-acts form{display:flex;gap:4px;align-items:center}
+/* كل الجداول: النزول بالصفحة، والعمود الأول ثابت لما تتحرك يمين/يسار */
+.tw{overflow-x:auto;overflow-y:visible}
+.tw > table th{position:static}
+.tw > table th:first-child,.tw > table td:first-child{position:sticky;inset-inline-start:0;z-index:2;background-color:var(--cd,#fff)}
+.tw > table thead th:first-child{background-color:#f7f1e6}
+.tw > table tr.grp td:first-child{background-color:#f7f1e6}
+.tw.is-wide > table td:first-child,.tw.is-wide > table th:first-child{box-shadow:-3px 0 6px -3px rgba(60,40,20,.2)}
+.ts-bar{position:fixed;bottom:0;z-index:70;height:16px;overflow-x:auto;overflow-y:hidden;background:#f7f1e6;border-top:1px solid var(--bd);border-radius:6px 6px 0 0}
+@media print{.ts-bar{display:none!important}}
+.tw:has(.lines-t){overflow:visible}
+.tw > table.lines-t td:first-child,.tw > table.lines-t th:first-child{position:static}
+
+/* مربع البحث عن الطلبية — نفس الشكل بكل الصفحات */
+.osearch{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--br2,#d9c29a);border-radius:14px;padding:6px 14px;margin-bottom:14px;box-shadow:0 2px 10px rgba(90,64,30,.08);max-width:680px}
+.osearch:focus-within{border-color:var(--br);box-shadow:0 0 0 4px var(--brs)}
+.osearch-ic{font-size:18px}
+.osearch input{flex:1;border:0;outline:0;background:transparent;font:inherit;font-size:16px;padding:8px 0;min-width:0}
+.osearch-x{font-size:12.5px;color:var(--mu);white-space:nowrap}

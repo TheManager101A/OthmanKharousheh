@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Empty, Money, PageHead, SubNav, Tag } from "@/components/ui";
-import { SearchSelect } from "@/components/search-select";
+import { HScroll } from "@/components/hscroll";
 import { canEdit, requireModule } from "@/lib/auth";
 import { accBySys, accOptions, CHQ_STATUS, loadAccounts } from "@/lib/accounting";
 import { dshow, today } from "@/lib/format";
@@ -31,7 +31,8 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
   if (sp.q) { const s = sp.q.trim(); const { data: byParty } = await sb.from("kh_cheques").select("id, no, dir, cheque_no, bank, due_date, amount, status, received_on, party:kh_accounts!kh_cheques_party_account_id_fkey!inner(id, name), holder:kh_accounts!kh_cheques_holder_account_id_fkey(id, name)").eq("dir", dir).ilike("party.name", `%${s.replace(/[%,()]/g, "")}%`).limit(500); (byParty ?? []).forEach((r) => { if (!rows.some((x) => x.id === r.id)) rows.push(r as unknown as Row); }); }
   if (v !== "all" && v !== "due") rows = rows.filter((r) => r.status === v);
   const boxes = ["bank", "cash"].map((k) => accBySys(all, k)).filter(Boolean).map((a) => ({ id: a!.id, label: a!.name }));
-  const parties = accOptions(all);
+  // التجيير غالباً لمورد: الموردين أول القائمة
+  const parties = accOptions(all).sort((a, b) => (a.sub === "مورد" ? 0 : 1) - (b.sub === "مورد" ? 0 : 1));
   const Mv = ({ id, kind, label, cls, children, confirm }: { id: string; kind: string; label: string; cls?: string; children?: React.ReactNode; confirm?: string }) => (
     <form action={chequeMoveForm} title={confirm}>
       <input type="hidden" name="id" value={id} /><input type="hidden" name="kind" value={kind} />{children}
@@ -52,8 +53,11 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
           <input type="hidden" name="d" value={dir} /><input type="hidden" name="v" value={v} />
           <label className="fld" style={{ flex: 1, maxWidth: 380 }}>بحث<input className="inp" name="q" defaultValue={sp.q} placeholder="رقم الشيك، البنك، أو اسم الزبون/المورد" /></label>
         </form>
-        {rows.length === 0 ? <Empty>ما في شيكات</Empty> : (
-          <div className="tw"><table>
+      </div>
+      {rows.length === 0 ? <div className="card"><Empty>ما في شيكات</Empty></div> : (
+        <div className="osheet-wrap">
+          <div className="rowb osheet-head"><b>{rows.length} شيك</b><span className="sub">حرّك الجدول لليسار من الشريط تحت — رقم الشيك بيضل ظاهر</span></div>
+          <HScroll className="osheet"><table className="xl">
             <thead><tr><th>رقم الشيك</th><th>البنك</th><th>{dir === "in" ? "من" : "لـ"}</th><th>المبلغ</th><th>الاستحقاق</th><th>الحالة</th>{ed ? <th>الحركات</th> : null}<th></th></tr></thead>
             <tbody>{rows.map((c) => {
               const due = c.due_date && c.due_date <= t && ["portfolio", "deposited", "issued"].includes(c.status);
@@ -69,7 +73,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
                     {c.dir === "in" ? <>
                       {c.status === "portfolio" ? <Mv id={c.id} kind="deposit" label="تحويل للبنك" /> : null}
                       {c.status === "portfolio" || c.status === "deposited" ? <Mv id={c.id} kind="clear" label="تحصيل" cls="pri"><select name="account" className="sel" style={{ height: 30, width: 100 }}>{boxes.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></Mv> : null}
-                      {c.status === "portfolio" || c.status === "returned" ? <Mv id={c.id} kind="endorse" label="تجيير"><SearchSelect name="account" options={parties} required placeholder="لمين؟" style={{ width: 170 }} /></Mv> : null}
+                      {c.status === "portfolio" || c.status === "returned" ? <Mv id={c.id} kind="endorse" label="تجيير"><select name="account" className="sel" required style={{ height: 30, width: 170 }}><option value="">لمين؟</option>{parties.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Mv> : null}
                       {c.status === "deposited" ? <><Mv id={c.id} kind="undeposit" label="إرجاع من التحويل" /><Mv id={c.id} kind="bank_return" label="راجع من البنك" cls="dng" /></> : null}
                       {c.status === "endorsed" ? <Mv id={c.id} kind="unendorse" label="إرجاع المجيّر" /> : null}
                       {["portfolio", "returned", "endorsed", "deposited"].includes(c.status) ? <Mv id={c.id} kind="bounce" label="شيك راجع" cls="dng" /> : null}
@@ -83,9 +87,9 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
               );
             })}</tbody>
             <tfoot><tr style={{ fontWeight: 700 }}><td colSpan={3}>المجموع ({rows.length} شيك)</td><td><Money v={rows.reduce((a, r) => a + Number(r.amount), 0)} /></td><td colSpan={ed ? 4 : 3}></td></tr></tfoot>
-          </table></div>
-        )}
-      </div>
+          </table></HScroll>
+        </div>
+      )}
     </>
   );
 }

@@ -29,6 +29,7 @@ export async function createShipment(_p: FS, fd: FormData): Promise<FS> {
   const { data, error } = await sb.from("kh_shipments").insert({
     kind, driver_name: str(fd, "driver_name"), driver_phone: str(fd, "driver_phone") || null, vehicle: str(fd, "vehicle") || null,
     depart_at: depart ? jerusalemToIso(depart) : null, note: str(fd, "note") || null, created_by: me.id, total_cost: totalCost,
+    to_inside: kind === "transfer" ? str(fd, "to_inside") !== "0" : true, driver2_name: str(fd, "driver2_name") || null,
   }).select("id").single();
   if (error || !data) return { error: "ما قدرت أنشئ النقلة" };
   const { error: e2 } = await sb.from("kh_shipment_orders").insert(orders.map((o) => ({ shipment_id: data.id, order_id: o, transport_price: 0 })));

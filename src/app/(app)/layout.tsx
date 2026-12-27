@@ -4,6 +4,7 @@ import { SideNav } from "@/components/nav";
 import { LangSwitch } from "@/components/lang";
 import { ChatDock } from "@/components/chat-dock";
 import { AutoFilter } from "@/components/auto-filter";
+import { TableScroll } from "@/components/table-scroll";
 import { cookies } from "next/headers";
 import { canView, getMe } from "@/lib/auth";
 import { MODULES, roleLabel } from "@/lib/meta";
@@ -64,6 +65,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <ChatDock initialUnread={Number(unread ?? 0)} />
       <AutoFilter />
+      <TableScroll />
     </>
   );
 }
