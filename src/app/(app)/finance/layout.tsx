@@ -19,7 +19,13 @@ export default async function FinanceLayout({ children }: { children: React.Reac
         { href: "/finance/ledger", label: "التقارير المحاسبية" },
         { href: "/finance/report", label: "الجرد المالي" },
       ]} />
-      <div className="page">{children}</div>
+      <div className="page">
+        <form method="get" action="/finance/search" className="osearch noprint" role="search">
+          <span className="osearch-ic" aria-hidden="true">🔎</span>
+          <input name="q" placeholder="بحث بالمالية: رقم شيك، رقم سند، رقم فاتورة، زبون، مورد، حساب… أو «شيكات»" aria-label="بحث بالمالية" autoComplete="off" />
+        </form>
+        {children}
+      </div>
     </>
   );
 }
