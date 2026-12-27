@@ -443,15 +443,15 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 .draft-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff8e8;border:1px solid #e8cf94;color:#7a5a12;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-weight:600}
 .draft-bar span{flex:1}
 
-/* سجل الطلبيات: جدول بعرض الشاشة، ورمز الطلبية ثابت لما تتحرك يمين/يسار */
+/* سجل الطلبيات: جدول بعرض الشاشة، النزول بالصفحة، ورمز الطلبية ثابت لما تتحرك يمين/يسار */
 .osheet-wrap{margin-inline:-28px;background:var(--cd);border-block:1px solid var(--bd)}
 .osheet-head{padding:10px 28px}
-.osheet{overflow:auto;max-height:calc(100vh - 120px)}
+.hs-box{overflow-x:auto;overflow-y:visible;scrollbar-width:none}
+.hs-box::-webkit-scrollbar{display:none}
+.hs-bar{position:sticky;bottom:0;overflow-x:auto;overflow-y:hidden;height:16px;background:#f7f1e6;border-top:1px solid var(--bd);z-index:5}
 .osheet table{width:max-content;min-width:100%}
-.osheet th{top:0;z-index:2}
-.osheet th:first-child,.osheet td:first-child,.osheet tfoot td:first-child{position:sticky;inset-inline-start:0;z-index:3;background:#fff;box-shadow:-3px 0 6px -2px rgba(60,40,20,.18)}
-.osheet th:first-child{z-index:4;background:#f7f1e6}
-.osheet tfoot td{position:sticky;bottom:0;z-index:2;background:#f7f1e6}
-.osheet tfoot td:first-child{z-index:4;background:#f7f1e6}
+.osheet th{position:static}
+.osheet th:first-child,.osheet td:first-child{position:sticky;inset-inline-start:0;z-index:3;background:#fff;box-shadow:-3px 0 6px -2px rgba(60,40,20,.18)}
+.osheet th:first-child,.osheet tfoot td:first-child{background:#f7f1e6}
 .osheet tr:hover td:first-child{background:#fbf6ec}
 @media (max-width:980px){.osheet-wrap{margin-inline:-14px}.osheet-head{padding:10px 14px}}

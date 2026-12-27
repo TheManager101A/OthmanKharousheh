@@ -3,6 +3,7 @@ import { FlagCell, UrgentCell } from "@/components/order-cells";
 import { Empty, Money, PageHead, StageTag, Tag } from "@/components/ui";
 import { canEdit, isWh, requireModule } from "@/lib/auth";
 import { WhOrders } from "@/components/wh-orders";
+import { HScroll } from "@/components/hscroll";
 import type { OrderRow } from "@/lib/data";
 import { dshow } from "@/lib/format";
 import { FLAG_COLS, STAGES } from "@/lib/meta";
@@ -81,9 +82,9 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
       </form>
 
       <div className="osheet-wrap">
-        <div className="rowb osheet-head"><b>{rows.length} طلبية</b><span className="sub">حرّك الجدول لليسار — رمز الطلبية بيضل ظاهر</span></div>
+        <div className="rowb osheet-head"><b>{rows.length} طلبية</b><span className="sub">حرّك الجدول لليسار من الشريط تحت — رمز الطلبية بيضل ظاهر</span></div>
         {rows.length === 0 ? <Empty>لا توجد طلبيات {ed ? <Link href="/orders/new" style={{ color: "var(--br)", fontWeight: 700 }}>— أضف أول طلبية</Link> : null}</Empty> : (
-          <div className="osheet">
+          <HScroll className="osheet">
             <table className="xl">
               <thead><tr>
                 <th>رمز الطلبية</th><th>تاريخ الطلبية</th><th>الوسيط</th><th>رقم الطلبية حسب المصدر</th><th>الزبون</th><th>البيان</th><th>مستعجلة</th>
@@ -133,7 +134,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                 </tr>
               </tfoot>
             </table>
-          </div>
+          </HScroll>
         )}
       </div>
     </>
