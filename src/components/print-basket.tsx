@@ -17,8 +17,12 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
   const router = useRouter();
   const [pending, start] = useTransition();
   const [tab, setTab] = useState<"wait" | "done">("wait");
-  const waiting = rows.filter((r) => !r.printed_at);
-  const printed = rows.filter((r) => r.printed_at);
+  const [urg, setUrg] = useState<"all" | "yes" | "no">("all");
+  const byUrg = (r: BasketRow) => urg === "all" || (urg === "yes" ? r.urgent : !r.urgent);
+  const waiting = rows.filter((r) => !r.printed_at && byUrg(r));
+  const printed = rows.filter((r) => r.printed_at && byUrg(r));
+  const base = rows.filter((r) => (tab === "wait" ? !r.printed_at : r.printed_at));
+  const pickUrg = (u: "all" | "yes" | "no") => { setUrg(u); setSel((cur) => cur.filter((id) => { const r = rows.find((x) => x.id === id); return r && (u === "all" || (u === "yes" ? r.urgent : !r.urgent)); })); };
   const list = tab === "wait" ? waiting : printed;
   const [sel, setSel] = useState<string[]>([]);
   const chosen = sel.map((id) => rows.find((r) => r.id === id)).filter(Boolean) as BasketRow[];
@@ -37,6 +41,11 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
           <div className="fl">
             <button type="button" className={`pill${tab === "wait" ? " on" : ""}`} onClick={() => { setTab("wait"); setSel(waiting.slice(0, 8).map((r) => r.id)); }}>بانتظار الطباعة · {waiting.length}</button>
             <button type="button" className={`pill${tab === "done" ? " on" : ""}`} onClick={() => { setTab("done"); setSel([]); }}>مطبوعة · {printed.length}</button>
+            <span className="seg" role="radiogroup" aria-label="فلتر الاستعجال" style={{ marginInlineStart: 8 }}>
+              <button type="button" className={`seg-b${urg === "all" ? " on" : ""}`} onClick={() => pickUrg("all")}>الكل · {base.length}</button>
+              <button type="button" className={`seg-b l-e${urg === "yes" ? " on" : ""}`} onClick={() => pickUrg("yes")}>⚠ مستعجلة · {base.filter((r) => r.urgent).length}</button>
+              <button type="button" className={`seg-b${urg === "no" ? " on" : ""}`} onClick={() => pickUrg("no")}>عادية · {base.filter((r) => !r.urgent).length}</button>
+            </span>
             <span style={{ flex: 1 }} />
             <span className="sub">محدّد للطباعة: <b>{sel.length}</b>{sel.length ? ` — ${n <= 2 ? "عمود واحد بخط كبير" : "عمودين"}، كل طلبية كاملة` : " — اختار الطلبيات اللي بدك تطبعها"}</span>
             <button type="button" className="btn sm" onClick={() => setSel(sel.length === list.length ? [] : list.map((r) => r.id))}>{sel.length === list.length && list.length ? "إلغاء التحديد" : "تحديد الكل"}</button>
