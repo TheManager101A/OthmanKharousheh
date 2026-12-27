@@ -10,7 +10,7 @@ import { VAL_LABEL, YN_VALUES } from "@/lib/meta";
 type Opt = { id: string; name: string };
 type Cust = { id: string; name: string; phone: string | null; city: string | null; address?: string | null };
 export type ItemRow = { name: string; spec: string; qty?: string };
-export type PriceRow = { name: string; price: string };
+export type PriceRow = { name: string; price: string; src?: string };
 export type FabricRow = { fabric_name: string; supplier_id: string; qty: string; cost: string; available: "yes" | "no"; order_date: string; expected_date: string; received: boolean };
 export type OrderInit = {
   id: string; code: string | null; order_date: string; statement: string | null; urgent: boolean;
@@ -59,7 +59,7 @@ function draftToSeed(f: Record<string, string>, base?: OrderInit): Partial<Order
     details_he: f.details_he ?? "", details: f.details ?? "", carpenter_details: f.carpenter_details ?? "", cutter_details: f.cutter_details ?? "",
     carpenter_drawing: f.carpenter_drawing || null, cutter_drawing: f.cutter_drawing || null,
     due_date: f.due_date || base?.due_date || null, notes: f.notes ?? base?.notes ?? "",
-    items, fabrics: pj<FabricRow[]>(f.fabrics_json, []), prices: pj<PriceRow[]>(f.prices_json, []).map((x) => ({ name: x.name, price: String(x.price ?? "") })),
+    items, fabrics: pj<FabricRow[]>(f.fabrics_json, []), prices: pj<PriceRow[]>(f.prices_json, []).map((x) => ({ name: x.name, price: String(x.price ?? ""), ...(x.src ? { src: x.src } : {}) })),
     price_mode: f.price_mode || "total", sale_price: Number(f.sale_price) || 0,
     ...(f.wood_ready ? { wood_ready: f.wood_ready, fabric_ready: f.fabric_ready, mfg_ready: f.mfg_ready, loaded: f.loaded, sold: f.sold, load_date: f.load_date || null, sale_date: f.sale_date || null } : {}),
   };
@@ -164,9 +164,21 @@ function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, 
   const [statement, setStatement] = useState(d?.statement ?? "");
   const [items, setItems] = useState<ItemRow[]>(d?.items ?? []);
   const [fabrics, setFabrics] = useState<FabricRow[]>(d?.fabrics?.length ? d!.fabrics : []);
-  const [mode, setMode] = useState<"total" | "lines">(d?.price_mode === "lines" ? "lines" : "total");
+  // الافتراضي للطلبية الجديدة: سعر لكل جزء
+  const [mode, setMode] = useState<"total" | "lines">(d?.price_mode === "total" ? "total" : d?.price_mode === "lines" || !edit ? "lines" : "total");
   const [total, setTotal] = useState(String(d?.sale_price ?? ""));
   const [prices, setPrices] = useState<PriceRow[]>(d?.prices?.length ? d!.prices : []);
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  // الأجزاء بتنزل لحالها بخانات السعر: البيان الرئيسي + كل خيار إضافي (والسعر المكتوب بيضل)
+  const auto = !prices.length || prices.some((p) => p.src);
+  useEffect(() => {
+    if (mode !== "lines" || !auto) return;
+    const want = [{ src: "main", name: statement.trim() || "الطلبية الأساسية" }, ...items.map((x, i) => ({ src: `item:${i}`, name: x.name.trim() })).filter((x) => x.name)].filter((x) => !dismissed.includes(x.src));
+    setPrices((prev) => {
+      const next = [...want.map((w) => ({ name: w.name, price: prev.find((p) => p.src === w.src)?.price ?? "", src: w.src })), ...prev.filter((p) => !p.src)];
+      return JSON.stringify(next) === JSON.stringify(prev) ? prev : next;
+    });
+  }, [mode, auto, statement, items, dismissed]);
   const [loaded, setLoaded] = useState(d?.loaded ?? "none");
   const [sold, setSold] = useState(d?.sold ?? "none");
   const linesTotal = prices.reduce((a, p) => a + (Number(p.price) || 0), 0);
@@ -174,7 +186,13 @@ function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, 
 
   const setItem = (i: number, p: Partial<ItemRow>) => setItems(items.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const setFab = (i: number, p: Partial<FabricRow>) => setFabrics(fabrics.map((x, j) => (j === i ? { ...x, ...p } : x)));
-  const setPrice = (i: number, p: Partial<PriceRow>) => setPrices(prices.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  // إذا غيّرت اسم خانة جاية من الأجزاء بتصير خانة عادية (ما بتتغيّر لحالها) — وبيضل في خانات تلقائية غيرها
+  const setPrice = (i: number, p: Partial<PriceRow>) => {
+    const x = prices[i];
+    if (p.name !== undefined && x?.src) setDismissed((dd) => [...dd, x.src!]);
+    setPrices(prices.map((y, j) => (j === i ? { ...y, ...p, ...(p.name !== undefined ? { src: undefined } : {}) } : y)));
+  };
+  const removePrice = (i: number) => { const x = prices[i]; if (x?.src) setDismissed((dd) => [...dd, x.src!]); setPrices(prices.filter((_, j) => j !== i)); };
   const toLines = () => {
     if (!prices.length) setPrices([{ name: statement || "الطلبية الأساسية", price: total }, ...items.filter((x) => x.name.trim()).map((x) => ({ name: x.name, price: "" }))]);
     setMode("lines");
@@ -320,7 +338,7 @@ function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, 
                   <span className="line-n num">{i + 1}</span>
                   <input className="inp" value={p.name} onChange={(e) => setPrice(i, { name: e.target.value })} placeholder={`سعر ${i + 1}`} style={{ flex: 2 }} />
                   <input className="inp num" type="number" min="0" step="any" value={p.price} onChange={(e) => setPrice(i, { price: e.target.value })} placeholder="₪" />
-                  <button type="button" className="btn sm dng" onClick={() => setPrices(prices.filter((_, j) => j !== i))} aria-label="حذف">✕</button>
+                  <button type="button" className="btn sm dng" onClick={() => removePrice(i)} aria-label="حذف">✕</button>
                 </div>
               ))}
               <button type="button" className="btn sm" onClick={() => setPrices([...prices, { name: "", price: "" }])}>＋ إضافة خانة سعر</button>
