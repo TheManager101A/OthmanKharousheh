@@ -240,7 +240,7 @@ function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, 
         <div className="frm">
           <label className="fld">تاريخ الطلبية<input className="inp" type="date" name="order_date" defaultValue={d?.order_date ?? todayStr} required /></label>
           <label className="fld" style={{ gridColumn: "span 2" }}>البيان الرئيسي<input className="inp" name="statement" value={statement} onChange={(e) => setStatement(e.target.value)} placeholder="مثال: طقم كنب مخمل رمادي" required /></label>
-          <label className="fld">الكمية<input className="inp num" type="number" name="qty" min="0.25" step="0.25" defaultValue={d?.qty ?? 1} required /></label>
+          <label className="fld">عدد القطع<input className="inp num" type="number" name="qty" min="0.25" step="0.25" defaultValue={d?.qty ?? 1} required /></label>
           <label className="chk" style={{ alignSelf: "end", paddingBottom: 9 }}><input type="checkbox" name="urgent" defaultChecked={d?.urgent} /> مستعجلة</label>
         </div>
         <div className="lines">

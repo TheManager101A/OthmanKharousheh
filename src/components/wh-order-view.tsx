@@ -16,7 +16,7 @@ export function WhOrderView({ o, options }: { o: OrderRow; options: { name: stri
       <div className="grid g2">
         <div className="card"><h2>الطلبية</h2>
           <div className="frm">
-            <F l="البيان" v={o.statement} /><F l="الكمية" v={<span className="num">{o.qty}</span>} />
+            <F l="البيان" v={o.statement} /><F l="عدد القطع" v={<span className="num">{o.qty}</span>} />
             <F l="تاريخ الطلبية" v={dshow(o.order_date)} /><F l="موعد التسليم" v={dshow(o.due_date)} />
             <F l="موعد التوصيل" v={dshow(o.delivery_appt)} /><F l="مستعجلة" v={o.urgent ? "نعم" : "لا"} />
             <F l="القماش" v={o.fabric_name} />

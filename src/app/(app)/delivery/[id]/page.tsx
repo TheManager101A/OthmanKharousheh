@@ -18,7 +18,7 @@ export default async function ShipTicket({ params }: { params: Promise<{ id: str
   const [s] = await withOrders([data as unknown as Ship]);
   const tr = s.kind === "transfer";
   const drv = [...(s.kh_shipment_drivers ?? [])].sort((a, b) => a.sort - b.sort);
-  // عدد القطع: كمية الطلبية الأساسية + كمية كل خيار إضافي
+  // عدد القطع: خانة «عدد القطع» بالطلبية
   const oids = s.kh_shipment_orders.map((x) => x.order_id);
   const [{ data: qv }, { data: its }] = oids.length ? await Promise.all([
     sb.from("kh_orders_v").select("id, qty").in("id", oids),
@@ -27,7 +27,7 @@ export default async function ShipTicket({ params }: { params: Promise<{ id: str
   const pieces = new Map(oids.map((id) => {
     const main = Number((qv ?? []).find((o) => o.id === id)?.qty ?? 1) || 1;
     const extra = (its ?? []).filter((x) => x.order_id === id);
-    return [id, { main, extra, total: main + extra.reduce((a, x) => a + Number(x.qty || 0), 0) }];
+    return [id, { main, extra, total: main }];
   }));
   const totalPieces = [...pieces.values()].reduce((a, p) => a + p.total, 0);
   const nf = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-US");

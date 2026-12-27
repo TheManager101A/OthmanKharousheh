@@ -18,7 +18,7 @@ export function WhOrders({ rows, q, all }: { rows: OrderRow[]; q?: string; all?:
         </form>
         {rows.length === 0 ? <Empty>ما في طلبيات</Empty> : (
           <div className="tw"><table>
-            <thead><tr><th>الطلبية</th><th>البيان</th><th>الكمية</th><th>الزبون</th><th>المرحلة</th><th>مكانها</th><th>موعد التسليم</th><th>موعد التوصيل</th></tr></thead>
+            <thead><tr><th>الطلبية</th><th>البيان</th><th>عدد القطع</th><th>الزبون</th><th>المرحلة</th><th>مكانها</th><th>موعد التسليم</th><th>موعد التوصيل</th></tr></thead>
             <tbody>{rows.map((o) => (
               <tr key={o.id} className="clk">
                 <td><Link href={`/orders/${o.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{o.code}</Link></td>

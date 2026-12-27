@@ -29,10 +29,13 @@ export function AutoFilter() {
     };
     const onChange = (e: Event) => { const f = form(e); if (f && !isText(e.target as Element)) go(f); };
     const onSubmit = (e: Event) => { const f = form(e); if (f) { e.preventDefault(); go(f); } };
+    // عجلة الماوس فوق خانة رقم ما بتغيّر الرقم (كانت تخلّي التكلفة تنزل وتطلع)
+    const onWheel = (e: WheelEvent) => { const el = e.target as HTMLElement; if (el instanceof HTMLInputElement && el.type === "number" && document.activeElement === el) el.blur(); };
+    document.addEventListener("wheel", onWheel, { passive: true, capture: true });
     document.addEventListener("input", onInput, true);
     document.addEventListener("change", onChange, true);
     document.addEventListener("submit", onSubmit, true);
-    return () => { clearTimeout(t); document.removeEventListener("input", onInput, true); document.removeEventListener("change", onChange, true); document.removeEventListener("submit", onSubmit, true); };
+    return () => { clearTimeout(t); document.removeEventListener("wheel", onWheel, true); document.removeEventListener("input", onInput, true); document.removeEventListener("change", onChange, true); document.removeEventListener("submit", onSubmit, true); };
   }, [router, path]);
   return null;
 }

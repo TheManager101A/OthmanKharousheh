@@ -146,7 +146,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <div className="frm">
               <Field l="تاريخ الطلبية" v={dshow(o.order_date)} cls="num" />
               <Field l="البيان الرئيسي" v={o.statement} />
-              <Field l="الكمية" v={o.qty} cls="num" />
+              <Field l="عدد القطع" v={o.qty} cls="num" />
               <Field l="موعد التسليم" v={dshow(o.due_date)} cls={`num${o.late ? " late" : ""}`} />
               <Field l="تاريخ التحميل" v={dshow(o.load_date)} cls="num" />
               <Field l="تاريخ البيع" v={dshow(o.sale_date)} cls="num" />

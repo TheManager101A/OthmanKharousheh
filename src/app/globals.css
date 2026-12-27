@@ -485,3 +485,8 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 .osearch-ic{font-size:18px}
 .osearch input{flex:1;border:0;outline:0;background:transparent;font:inherit;font-size:16px;padding:8px 0;min-width:0}
 .osearch-x{font-size:12.5px;color:var(--mu);white-space:nowrap}
+
+/* خانات الأرقام: ما بتتغيّر لحالها مع عجلة الماوس، وبدون أسهم */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.lines-t{table-layout:auto}
