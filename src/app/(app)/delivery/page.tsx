@@ -13,7 +13,7 @@ export default async function Transfers() {
   const sb = await db();
   const [{ data: ships }, { data: ready }] = await Promise.all([
     sb.from("kh_shipments").select(SHIP_SELECT).eq("kind", "transfer").order("created_at", { ascending: false }).limit(60),
-    sb.from("kh_orders_v").select("*").eq("mfg_ready", "yes").in("location", ["factory", "company_wh"]).eq("cancelled", false).order("due_date", { ascending: true, nullsFirst: false }),
+    sb.from("kh_orders_v").select("*").eq("mfg_ready", "yes").gte("progress", 100).in("location", ["factory", "company_wh"]).eq("cancelled", false).order("due_date", { ascending: true, nullsFirst: false }),
   ]);
   const list = await withOrders((ships ?? []) as unknown as Ship[]);
   const busy = new Set(list.filter((s) => s.status === "plan").flatMap((s) => s.kh_shipment_orders.map((x) => x.order_id)));

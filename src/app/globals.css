@@ -439,3 +439,4 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 .fld[data-err]::after{content:"⚠ " attr(data-err);color:var(--er);font-size:12px;font-weight:500;line-height:1.4}
 .emp-edit{border-color:var(--br2);box-shadow:0 0 0 3px var(--brs)}
 .fh[id]{scroll-margin-top:80px}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--br),var(--ok,#2e7d4f));border-radius:99px}

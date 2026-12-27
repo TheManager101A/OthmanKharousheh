@@ -39,7 +39,7 @@ export default async function WorkTickets({ params, searchParams }: { params: Pr
           <table><thead><tr><th>#</th><th>البند والمواصفات</th><th>الكمية</th></tr></thead><tbody>
             {lines.map((i, n) => <tr key={i.id}><td>{n + 1}</td><td><b>{i.name}</b>{i.spec ? <div className="sub" style={{ whiteSpace: "pre-wrap" }}>{i.spec}</div> : null}</td><td className="num">{Number(i.qty)}</td></tr>)}
           </tbody></table>
-          {o.fabric_name && (d.key === "uph" || d.key === "sew") ? <div style={{ ...box, marginTop: 10 }}>القماش: <b>{o.fabric_name}</b></div> : null}
+          {o.fabric_name && d.key === "uph" ? <div style={{ ...box, marginTop: 10 }}>القماش: <b>{o.fabric_name}</b></div> : null}
           <h3 style={{ margin: "16px 0 6px" }}>مراحل القسم</h3>
           {(DEPT_STEPS[d.key] ?? []).map((s) => (
             <div key={s} style={{ display: "flex", gap: 10, alignItems: "center", padding: "7px 0", borderBottom: "1px solid #E8DFCF" }}>

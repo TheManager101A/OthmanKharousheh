@@ -15,7 +15,7 @@ export type LeaveRow = { id: string; employee_id: string; from_day: string; days
 
 export const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 export const EMP_TYPES: Record<string, string> = { full: "دوام كامل", part: "دوام جزئي", daily: "مياومة", contract: "عقد مؤقت" };
-export const DEPARTMENTS = ["المنجرة — النجارة", "المنجرة — القصيص", "المنجرة — الخياطة", "المنجرة — التجهيز والتغليف", "المخازن", "التوصيل", "المبيعات", "المحاسبة", "الدعم الفني", "الإدارة"];
+export const DEPARTMENTS = ["المنجرة — النجارة", "المنجرة — القصيص", "المنجرة — التجهيز والتغليف", "المخازن", "التوصيل", "المبيعات", "المحاسبة", "الدعم الفني", "الإدارة"];
 /** Leave types that come out of the annual balance / sick balance / are unpaid. */
 export const ANNUAL_TYPES = ["سنوية", "طارئة"];
 export const SICK_TYPES = ["مرضية"];

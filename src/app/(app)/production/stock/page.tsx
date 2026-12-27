@@ -9,7 +9,7 @@ export default async function CompanyStock() {
   const me = await requireModule("inv");
   const sb = await db();
   const [{ data }, { data: pending }] = await Promise.all([
-    sb.from("kh_orders_v").select("*").eq("mfg_ready", "yes").in("location", ["factory", "company_wh"]).eq("cancelled", false).order("due_date", { nullsFirst: false }),
+    sb.from("kh_orders_v").select("*").eq("mfg_ready", "yes").gte("progress", 100).in("location", ["factory", "company_wh"]).eq("cancelled", false).order("due_date", { nullsFirst: false }),
     sb.from("kh_shipment_orders").select("order_id, kh_shipments!inner(no, status, kind)").eq("kh_shipments.kind", "transfer").eq("kh_shipments.status", "plan"),
   ]);
   const rows = (data ?? []) as OrderRow[];

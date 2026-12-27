@@ -132,14 +132,13 @@ export const typeLabel = (k: string) => TYPES.find((t) => t.key === k)?.label ??
 /** Factory departments and their weight in an order's overall progress (from the design file). */
 /** Production stations (stored keys kept for compatibility: uph = القصيص, qc = تم تجهيزها للنقل). */
 export const DEPTS: { key: string; label: string; weight: number }[] = [
-  { key: "carp", label: "النجارة", weight: 25 }, { key: "uph", label: "القصيص", weight: 25 },
-  { key: "sew", label: "الخياطة", weight: 25 }, { key: "qc", label: "تم تجهيزها للنقل", weight: 25 },
+  { key: "carp", label: "النجارة", weight: 34 }, { key: "uph", label: "القصيص", weight: 33 },
+  { key: "qc", label: "تم تجهيزها للنقل", weight: 33 },
 ];
 export const deptLabel = (k: string) => DEPTS.find((d) => d.key === k)?.label ?? k;
 export const DEPT_STEPS: Record<string, string[]> = {
   carp: ["قص الأخشاب وتجهيز القطع", "التجميع والتثبيت", "الصنفرة والدهان"],
   uph: ["قص القماش حسب القياس", "تجهيز الإسفنج", "التنجيد"],
-  sew: ["الخياطة", "التشطيب والحواف", "الكي"],
   qc: ["فحص الجودة", "تغليف وحماية", "وسم الطلبية وتجهيزها للنقل"],
 };
 export const LEAVE_TYPES = ["سنوية", "مرضية", "طارئة", "بدون راتب"];
