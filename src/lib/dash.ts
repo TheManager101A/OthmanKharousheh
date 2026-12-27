@@ -28,7 +28,21 @@ export const dashOrders = cache(async () => {
   };
 });
 
-export const toCenter = (l: OrderRow[]): CenterRow[] => l.map((x) => ({
+export const toCenter = (l: OrderRow[], fab: Map<string, CenterRow["fab"]> = new Map()): CenterRow[] => l.map((x) => ({
+  wood: x.wood_ready === "yes", fabricReady: x.fabric_ready === "yes", mfg: x.mfg_ready === "yes",
+  fab: fab.get(x.id) ?? (["yes", "exist"].includes(x.fabric_received) ? "arrived" : null),
   id: x.id, code: x.code, cust_name: x.cust_name, region: x.region, stage: x.stage, priority: x.priority, urgent: x.urgent,
   due_date: x.due_date, late: x.late, remaining: Number(x.remaining), sale_price: Number(x.sale_price), progress: x.progress, depts: x.depts ?? {}, statement: x.statement,
 }));
+
+/** حالة القماش لكل طلبية: لسا ما انطلب / انطلب وبالطريق / وصل (حسب الأقمشة اللي «بدنا نطلبها»). */
+export async function fabricStates(ids: string[]): Promise<Map<string, "todo" | "ordered" | "arrived">> {
+  const out = new Map<string, "todo" | "ordered" | "arrived">();
+  if (!ids.length) return out;
+  const sb = await db();
+  const { data } = await sb.from("kh_order_fabrics").select("order_id, available, order_date, received").in("order_id", ids).eq("available", "no");
+  const by = new Map<string, { order_date: string | null; received: boolean }[]>();
+  (data ?? []).forEach((x) => by.set(x.order_id, [...(by.get(x.order_id) ?? []), x]));
+  by.forEach((l, id) => out.set(id, l.some((x) => !x.received && !x.order_date) ? "todo" : l.some((x) => !x.received) ? "ordered" : "arrived"));
+  return out;
+}

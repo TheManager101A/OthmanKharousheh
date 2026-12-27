@@ -8,6 +8,7 @@ import { PRIORITY, STAGES, stageOf } from "@/lib/meta";
 
 export type CenterRow = {
   id: string; code: string | null; cust_name: string | null; region: string; stage: string; priority: string; urgent: boolean;
+  wood: boolean; fabricReady: boolean; mfg: boolean; fab: "todo" | "ordered" | "arrived" | null;
   due_date: string | null; late: boolean; remaining: number; sale_price: number; progress: number; depts: Record<string, number>; statement: string | null;
 };
 
@@ -30,7 +31,14 @@ export function OrderCenter({ rows, today, weekEnd, monthEnd, canEdit }: {
   const list = useMemo(() => rows.filter((o) => {
     if (f.late && !o.late) return false;
     if (f.reg && o.region !== f.reg) return false;
-    if (f.stg && o.stage !== f.stg) return false;
+    if (f.stg && !f.stg.startsWith("x:") && o.stage !== f.stg) return false;
+    if (f.stg === "x:urgent" && !o.urgent) return false;
+    if (f.stg === "x:wood" && !o.wood) return false;
+    if (f.stg === "x:fabric" && !o.fabricReady) return false;
+    if (f.stg === "x:mfg" && !o.mfg) return false;
+    if (f.stg === "x:fab_todo" && o.fab !== "todo") return false;
+    if (f.stg === "x:fab_ordered" && o.fab !== "ordered") return false;
+    if (f.stg === "x:fab_arrived" && o.fab !== "arrived") return false;
     if (f.dep && !(f.dep in o.depts)) return false;
     if (f.pr && o.priority !== f.pr) return false;
     if (f.per === "w" && (!o.due_date || o.due_date > weekEnd)) return false;
@@ -60,7 +68,19 @@ export function OrderCenter({ rows, today, weekEnd, monthEnd, canEdit }: {
       <div className="card">
         <div className="fl">
           <input className="inp" style={{ flex: "1 1 170px" }} placeholder="بحث برقم الطلبية أو الزبون…" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
-          <select className="sel" value={f.stg} onChange={(e) => setF({ ...f, stg: e.target.value })}><option value="">المرحلة: الكل</option>{STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select>
+          <select className="sel" value={f.stg} onChange={(e) => setF({ ...f, stg: e.target.value })}><option value="">المرحلة: الكل</option>
+            <optgroup label="المرحلة">{STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</optgroup>
+            <optgroup label="حالة الطلبية">
+              <option value="x:urgent">⚠ مستعجلة · {active.filter((o) => o.urgent).length}</option>
+              <option value="x:wood">جاهزة الخشب · {active.filter((o) => o.wood).length}</option>
+              <option value="x:fabric">جاهزة القماش · {active.filter((o) => o.fabricReady).length}</option>
+              <option value="x:mfg">جاهزة التصنيع · {active.filter((o) => o.mfg).length}</option>
+            </optgroup>
+            <optgroup label="القماش">
+              <option value="x:fab_todo">لسا ما تم طلب القماش · {active.filter((o) => o.fab === "todo").length}</option>
+              <option value="x:fab_ordered">تم طلب القماش (بالطريق) · {active.filter((o) => o.fab === "ordered").length}</option>
+              <option value="x:fab_arrived">وصل القماش · {active.filter((o) => o.fab === "arrived").length}</option>
+            </optgroup></select>
           <select className="sel" value={f.per} onChange={(e) => setF({ ...f, per: e.target.value })}><option value="">الفترة: الكل</option><option value="w">هذا الأسبوع</option><option value="m">هذا الشهر</option></select>
           <button type="button" className={`pill${f.late ? " on" : ""}`} onClick={() => setF({ ...f, late: !f.late })}>متأخرة فقط · {active.filter((o) => o.late).length}</button>
           <button type="button" className="btn sm" onClick={() => { setF({ q: "", reg: "", stg: "", dep: "", pr: "", per: "", late: false }); setSel([]); }}>مسح الفلاتر</button>

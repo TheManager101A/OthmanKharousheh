@@ -2,7 +2,7 @@ import Link from "next/link";
 import { OrderCenter } from "@/components/order-center";
 import { PageHead } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
-import { dashOrders, toCenter } from "@/lib/dash";
+import { dashOrders, fabricStates, toCenter } from "@/lib/dash";
 import { addDays, today } from "@/lib/format";
 
 export default async function Page() {
@@ -15,7 +15,7 @@ export default async function Page() {
       <PageHead title="جاهزة للتسليم" sub="طلبيات جاهزة التصنيع أو محمّلة وبطريقها للزبون.">
         {canEdit(me, "orders") ? <Link href="/orders/new" className="btn pri">＋ طلبية جديدة</Link> : null}
       </PageHead>
-      <OrderCenter rows={toCenter(d.ready)} today={t} weekEnd={addDays(t, 7)} monthEnd={`${t.slice(0, 7)}-${last}`} canEdit={canEdit(me, "orders")} />
+      <OrderCenter rows={toCenter(d.ready, await fabricStates(d.ready.map((o) => o.id)))} today={t} weekEnd={addDays(t, 7)} monthEnd={`${t.slice(0, 7)}-${last}`} canEdit={canEdit(me, "orders")} />
     </>
   );
 }
