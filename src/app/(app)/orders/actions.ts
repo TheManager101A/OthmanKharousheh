@@ -184,7 +184,8 @@ export async function createOrder(_p: FS, fd: FormData): Promise<FS> {
     });
   }
   refresh();
-  redirect(`/orders/${o.id}?created=1`);
+  // بعد الحفظ: صفحة طلبية جديدة فاضية مباشرة (مع رسالة بالطلبية اللي انحفظت)
+  redirect(`/orders/new?saved=${o.id}`);
 }
 
 /** Full edit (e.g. the customer changed the order). The reason is written to the order log; changed carpenter/cutter details go back to their print basket. */

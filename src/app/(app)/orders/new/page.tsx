@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { blockWh } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { NewOrderForm } from "@/components/new-order-form";
@@ -7,7 +8,8 @@ import { addDays, today } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import { nextOrderCode } from "@/lib/data";
 
-export default async function NewOrder() {
+export default async function NewOrder({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
+  const { saved } = await searchParams;
   await blockWh();
   const me = await requireModule("orders");
   if (!canEdit(me, "orders")) redirect("/orders");
@@ -17,11 +19,13 @@ export default async function NewOrder() {
     sb.from("kh_suppliers").select("id, name").eq("active", true).eq("kind", "fabric").order("name"),
     nextOrderCode(today()),
   ]);
+  const { data: so } = saved ? await sb.from("kh_orders_v").select("id, code, statement, approved").eq("id", saved).maybeSingle() : { data: null };
   const t = today();
   return (
     <>
       <PageHead title="طلبية جديدة" />
-      <NewOrderForm customers={c.data ?? []} suppliers={s.data ?? []} todayStr={t} dueDefault={addDays(t, 21)} nextCode={last} isGm={me.role === "gm"} />
+      {so ? <div className="msg-ok" style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>✓ انحفظت الطلبية <b className="num">{so.code}</b> — {so.statement}{so.approved ? "" : " (بانتظار موافقة المدير)"}<Link href={`/orders/${so.id}`} className="btn sm">فتح الطلبية</Link></div> : null}
+      <NewOrderForm key={saved ?? "new"} customers={c.data ?? []} suppliers={s.data ?? []} todayStr={t} dueDefault={addDays(t, 21)} nextCode={last} isGm={me.role === "gm"} />
     </>
   );
 }
