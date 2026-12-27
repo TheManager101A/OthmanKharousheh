@@ -80,10 +80,10 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
         </div>
       </form>
 
-      <div className="card" style={{ padding: 10 }}>
-        <div className="rowb" style={{ padding: "0 6px" }}><b>{rows.length} طلبية</b></div>
+      <div className="osheet-wrap">
+        <div className="rowb osheet-head"><b>{rows.length} طلبية</b><span className="sub">حرّك الجدول لليسار — رمز الطلبية بيضل ظاهر</span></div>
         {rows.length === 0 ? <Empty>لا توجد طلبيات {ed ? <Link href="/orders/new" style={{ color: "var(--br)", fontWeight: 700 }}>— أضف أول طلبية</Link> : null}</Empty> : (
-          <div className="tw" style={{ maxHeight: "72vh" }}>
+          <div className="osheet">
             <table className="xl">
               <thead><tr>
                 <th>رمز الطلبية</th><th>تاريخ الطلبية</th><th>الوسيط</th><th>رقم الطلبية حسب المصدر</th><th>الزبون</th><th>البيان</th><th>مستعجلة</th>

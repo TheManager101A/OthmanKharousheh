@@ -442,3 +442,16 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 .bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--br),var(--ok,#2e7d4f));border-radius:99px}
 .draft-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff8e8;border:1px solid #e8cf94;color:#7a5a12;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-weight:600}
 .draft-bar span{flex:1}
+
+/* سجل الطلبيات: جدول بعرض الشاشة، ورمز الطلبية ثابت لما تتحرك يمين/يسار */
+.osheet-wrap{margin-inline:-28px;background:var(--cd);border-block:1px solid var(--bd)}
+.osheet-head{padding:10px 28px}
+.osheet{overflow:auto;max-height:calc(100vh - 120px)}
+.osheet table{width:max-content;min-width:100%}
+.osheet th{top:0;z-index:2}
+.osheet th:first-child,.osheet td:first-child,.osheet tfoot td:first-child{position:sticky;inset-inline-start:0;z-index:3;background:#fff;box-shadow:-3px 0 6px -2px rgba(60,40,20,.18)}
+.osheet th:first-child{z-index:4;background:#f7f1e6}
+.osheet tfoot td{position:sticky;bottom:0;z-index:2;background:#f7f1e6}
+.osheet tfoot td:first-child{z-index:4;background:#f7f1e6}
+.osheet tr:hover td:first-child{background:#fbf6ec}
+@media (max-width:980px){.osheet-wrap{margin-inline:-14px}.osheet-head{padding:10px 14px}}
