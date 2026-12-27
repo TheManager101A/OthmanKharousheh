@@ -22,16 +22,19 @@ export async function createShipment(_p: FS, fd: FormData): Promise<FS> {
   if (!me || !ok) return { error: "لا تملك صلاحية" };
   const orders = fd.getAll("order").map(String).filter(Boolean);
   if (!orders.length) return { error: "اختر طلبية واحدة على الأقل" };
-  if (!str(fd, "driver_name")) return { error: "اكتب اسم السائق" };
-  const totalCost = Math.max(0, Number(str(fd, "total_cost")) || 0);
+  let drivers: { name: string; phone: string; cost: number }[] = [];
+  try { drivers = (JSON.parse(str(fd, "drivers") || "[]") as { name: string; phone?: string; cost?: string }[]).map((d) => ({ name: (d.name ?? "").trim(), phone: (d.phone ?? "").trim(), cost: Math.max(0, Number(d.cost) || 0) })).filter((d) => d.name); } catch { /* */ }
+  if (!drivers.length) return { error: "اكتب اسم السائق" };
+  const totalCost = drivers.reduce((a, d) => a + d.cost, 0);
   const sb = await db();
   const depart = str(fd, "depart_at");
   const { data, error } = await sb.from("kh_shipments").insert({
-    kind, driver_name: str(fd, "driver_name"), driver_phone: str(fd, "driver_phone") || null, vehicle: str(fd, "vehicle") || null,
+    kind, driver_name: drivers[0].name, driver_phone: drivers[0].phone || null, driver2_name: drivers[1]?.name ?? null, vehicle: null,
     depart_at: depart ? jerusalemToIso(depart) : null, note: str(fd, "note") || null, created_by: me.id, total_cost: totalCost,
-    to_inside: kind === "transfer" ? str(fd, "to_inside") !== "0" : true, driver2_name: str(fd, "driver2_name") || null,
+    to_inside: kind === "transfer" ? str(fd, "to_inside") !== "0" : true,
   }).select("id").single();
   if (error || !data) return { error: "ما قدرت أنشئ النقلة" };
+  await sb.from("kh_shipment_drivers").insert(drivers.map((d, i) => ({ shipment_id: data.id, name: d.name, phone: d.phone || null, cost: d.cost, sort: i })));
   const { error: e2 } = await sb.from("kh_shipment_orders").insert(orders.map((o) => ({ shipment_id: data.id, order_id: o, transport_price: 0 })));
   if (e2) return { error: "انعملت النقلة بس ما قدرت أضيف الطلبيات" };
   refresh();

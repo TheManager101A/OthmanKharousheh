@@ -17,6 +17,7 @@ export default async function ShipTicket({ params }: { params: Promise<{ id: str
   if (!data) notFound();
   const [s] = await withOrders([data as unknown as Ship]);
   const tr = s.kind === "transfer";
+  const drv = [...(s.kh_shipment_drivers ?? [])].sort((a, b) => a.sort - b.sort);
   // عدد القطع: كمية الطلبية الأساسية + كمية كل خيار إضافي
   const oids = s.kh_shipment_orders.map((x) => x.order_id);
   const [{ data: qv }, { data: its }] = oids.length ? await Promise.all([
@@ -42,8 +43,8 @@ export default async function ShipTicket({ params }: { params: Promise<{ id: str
           <div style={{ textAlign: "end" }}><b style={{ color: "#8A6528", fontSize: 19 }}>تيكت نقل</b><div className="num"><b>#{s.no}</b></div></div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, margin: "12px 0" }}>
-          <div style={box}><div className="sub">السائق</div><b>{s.driver_name}</b>{(s as { driver2_name?: string | null }).driver2_name ? <div><b>{(s as { driver2_name?: string | null }).driver2_name}</b></div> : null}</div>
-          {tr ? <div style={box}><div className="sub">الوجهة</div><b>{(s as { to_inside?: boolean }).to_inside === false ? "مباشرة للزبون" : "مخزن الداخل"}</b></div> : <div style={box}><div className="sub">رقم السائق</div><b className="num">{s.driver_phone ?? "—"}</b></div>}
+          <div style={box}><div className="sub">السائقين</div>{drv.length ? drv.map((d, i) => <div key={i}><b>{d.name}</b>{d.phone ? <span className="num"> · {d.phone}</span> : null}</div>) : <b>{s.driver_name}</b>}</div>
+          {tr ? <div style={box}><div className="sub">الوجهة</div><b>{(s as { to_inside?: boolean }).to_inside === false ? "مباشرة للزبون" : "مخزن الداخل"}</b></div> : <div style={box}><div className="sub">ملاحظات</div><b>{s.note ?? "—"}</b></div>}
           <div style={box}><div className="sub">عدد الطلبيات / القطع</div><b className="num">{s.kh_shipment_orders.length} طلبية · {nf(totalPieces)} قطعة</b></div>
         </div>
         <table>
@@ -54,7 +55,8 @@ export default async function ShipTicket({ params }: { params: Promise<{ id: str
               {tr ? null : <><td className="num">{x.kh_orders?.end_phone ?? c?.phone ?? ""}</td><td>{[x.kh_orders?.end_city ?? c?.city, x.kh_orders?.end_address].filter(Boolean).join(" · ")}{x.kh_orders?.end_location && /^https?:/.test(x.kh_orders.end_location) ? <a href={x.kh_orders.end_location} target="_blank" rel="noopener" className="noprint" style={{ color: "var(--br)", display: "block" }}>📍 الموقع</a> : null}{x.kh_orders?.delivery_notes ? <div style={{ fontWeight: 700 }}>🚚 {x.kh_orders.delivery_notes}</div> : null}</td></>}{per ? <td className="num">{fmt(x.transport_price)} ₪</td> : null}<td><span style={{ display: "inline-block", width: 18, height: 18, border: "1.5px solid #2a1f17", borderRadius: 4 }} /></td></tr>;
           })}</tbody>
           <tfoot><tr style={{ fontWeight: 700, fontSize: 15 }}><td colSpan={3}>مجموع القطع</td><td className="num" style={{ textAlign: "center" }}>{nf(totalPieces)}</td><td colSpan={(tr ? 1 : 3) + (per ? 1 : 0) + 1}></td></tr>
-            <tr style={{ fontWeight: 700 }}><td colSpan={(tr ? 5 : 7) + (per ? 1 : 0) - 1}>تكلفة النقلة كاملة</td><td className="num">{fmt(totalCost)} ₪</td><td></td></tr></tfoot>
+            {drv.map((d, i) => <tr key={i}><td colSpan={(tr ? 5 : 7) + (per ? 1 : 0) - 1}>تكلفة نقل السائق {d.name}</td><td className="num">{fmt(d.cost)} ₪</td><td></td></tr>)}
+            <tr style={{ fontWeight: 700 }}><td colSpan={(tr ? 5 : 7) + (per ? 1 : 0) - 1}>مجموع تكلفة النقل</td><td className="num">{fmt(totalCost)} ₪</td><td></td></tr></tfoot>
         </table>
         <div style={{ ...box, marginTop: 12 }}>
           {tr ? "هل تم الاستلام من قبل مخزن الداخل؟" : "هل تم التسليم للزبون؟"} &nbsp; ☐ نعم &nbsp; ☐ لا &nbsp;&nbsp; {s.status === "received" ? <b>✓ تم — {s.received_by} {dtshow(s.received_at)}</b> : null}

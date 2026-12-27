@@ -5,11 +5,11 @@ import { dtshow } from "@/lib/format";
 import { deleteShipment, shipStatus } from "@/app/(app)/delivery/actions";
 
 export type Ship = {
-  id: string; no: number; kind: string; total_cost?: number; to_inside?: boolean; driver2_name?: string | null; driver_name: string; driver_phone: string | null; vehicle: string | null; depart_at: string | null;
+  id: string; no: number; kind: string; total_cost?: number; kh_shipment_drivers?: { name: string; phone: string | null; cost: number; sort: number }[]; to_inside?: boolean; driver2_name?: string | null; driver_name: string; driver_phone: string | null; vehicle: string | null; depart_at: string | null;
   status: string; received_at: string | null; received_by: string | null; note: string | null;
   kh_shipment_orders: { order_id: string; transport_price: number; kh_orders: { code: string | null; statement: string | null; customer_name: string | null; end_name: string | null; end_phone: string | null; end_city: string | null; end_address: string | null; end_location: string | null; delivery_notes?: string | null; kh_customers: { name: string; phone: string | null; city: string | null } | null } | null }[];
 };
-export const SHIP_SELECT = "*, kh_shipment_orders(order_id, transport_price)";
+export const SHIP_SELECT = "*, kh_shipment_orders(order_id, transport_price), kh_shipment_drivers(name, phone, cost, sort)";
 
 const ST: Record<string, Record<string, [string, string]>> = {
   transfer: { plan: ["مخططة", "wn"], road: ["طلعت — بالطريق لمخزن الداخل", "in"], received: ["استلمها مخزن الداخل", "ok"] },
@@ -23,13 +23,14 @@ export function ShipmentsList({ ships, canMove, canReceive }: { ships: Ship[]; c
     <>{ships.map((s) => {
       const st = ST[s.kind][s.status];
       const tr = s.kind === "transfer";
+      const drv = [...(s.kh_shipment_drivers ?? [])].sort((a, b) => a.sort - b.sort);
       // نقلات قديمة كان إلها سعر لكل طلبية (مقاصة) — بنضل نعرضه إلها
       const per = s.kh_shipment_orders.some((x) => Number(x.transport_price) > 0);
       const total = Number(s.total_cost ?? 0) + s.kh_shipment_orders.reduce((a, x) => a + Number(x.transport_price), 0);
       return (
         <div key={s.id} className="card">
           <div className="hd">
-            <h2>نقلة #{s.no} · {s.driver_name}{s.driver2_name ? ` و${s.driver2_name}` : ""} <span className="sub num">{s.driver_phone ?? ""} {s.vehicle ? `· ${s.vehicle}` : ""}</span>{tr && s.to_inside === false ? <> <Tag tone="wn">مباشرة للزبون</Tag></> : null}</h2>
+            <h2>نقلة #{s.no} · {drv.length ? drv.map((d) => d.name).join(" و") : s.driver_name}{tr && s.to_inside === false ? <> <Tag tone="wn">مباشرة للزبون</Tag></> : null}</h2>
             <span className="acts">
               <Tag tone={st[1]}>{st[0]}</Tag>
               <Link href={`/delivery/${s.id}`} className="btn sm">🖨 التيكت</Link>
@@ -45,7 +46,7 @@ export function ShipmentsList({ ships, canMove, canReceive }: { ships: Ship[]; c
               <tr key={x.order_id}><td><Link href={`/orders/${x.order_id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{x.kh_orders?.code}</Link></td><td>{x.kh_orders?.statement}</td>
                 <td>{x.kh_orders?.end_name ?? x.kh_orders?.kh_customers?.name ?? x.kh_orders?.customer_name}</td><td className="num">{x.kh_orders?.end_phone ?? x.kh_orders?.kh_customers?.phone ?? "—"}</td>{per ? <td><Money v={x.transport_price} /></td> : null}</tr>
             ))}</tbody>
-            <tfoot><tr style={{ fontWeight: 700 }}><td colSpan={per ? 4 : 3}>تكلفة النقلة كاملة ({tr ? (s.to_inside === false ? "من المنجرة للزبون" : "من المنجرة لمخزن الداخل") : "من مخزن الداخل للزبائن — مش من مصاريف الشركة"})</td><td><Money v={total} /></td></tr></tfoot>
+            <tfoot><tr style={{ fontWeight: 700 }}><td colSpan={per ? 4 : 3}>{drv.length ? drv.map((d) => `${d.name}: ${Number(d.cost).toLocaleString("en-US")} ₪`).join(" · ") : "تكلفة النقل"}</td><td><Money v={total} /></td></tr></tfoot>
           </table></div>
         </div>
       );
