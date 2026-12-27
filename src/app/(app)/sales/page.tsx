@@ -33,7 +33,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
         </form>
         {rows.length === 0 ? <Empty>ما في مبيعات بهالفترة</Empty> : (
           <div className="tw"><table>
-            <thead><tr><th>الطلبية</th><th>البيان</th><th>الزبون</th><th>تاريخ التسليم</th><th>سعر البيع</th><th>النقل</th><th>المدفوع</th><th>المتبقي</th><th>التكلفة</th><th>الربح</th><th></th></tr></thead>
+            <thead><tr><th>الطلبية</th><th>البيان</th><th>الزبون</th><th>تاريخ التسليم</th><th>سعر البيع</th><th>النقل</th><th>المدفوع</th><th>المتبقي</th><th></th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.id}>
                 <td><Link href={`/orders/${r.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{r.code ?? "—"}</Link></td>
@@ -42,13 +42,12 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
                 <td className="num">{dshow(r.day)}</td>
                 <td><Money v={r.price} /></td><td><Money v={r.transport} /></td><td><Money v={r.paid} /></td>
                 <td>{r.remaining < 1 ? <Tag tone="ok">مسدّدة</Tag> : <Money v={r.remaining} className="late" />}</td>
-                <td><Money v={r.cost} /></td><td><Money v={r.profit} /></td>
                 <td><Link href={`/orders/${r.id}/print?doc=invoice`} className="btn sm">🖨 فاتورة</Link></td>
               </tr>
             ))}</tbody>
             <tfoot><tr style={{ fontWeight: 700 }}>
               <td colSpan={4}>المجموع ({t.count} طلبية)</td>
-              <td><Money v={t.price} /></td><td><Money v={t.transport} /></td><td><Money v={t.paid} /></td><td><Money v={t.remaining} /></td><td><Money v={t.cost} /></td><td><Money v={t.profit} /></td><td></td>
+              <td><Money v={t.price} /></td><td><Money v={t.transport} /></td><td><Money v={t.paid} /></td><td><Money v={t.remaining} /></td><td></td>
             </tr></tfoot>
           </table></div>
         )}

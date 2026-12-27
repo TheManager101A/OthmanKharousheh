@@ -69,7 +69,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                 <th>طلبية النجار</th><th>طلبية القصيص</th>
                 <th>نوع القماش</th><th>مورد القماش</th><th>القماش متوفر؟</th><th>موعد وصول القماش</th><th>استلام القماش</th>
                 <th>تحميل الطلبية</th><th>بيع الطلبية</th><th>تاريخ التحميل</th><th>تاريخ البيع</th><th>موعد التسليم</th>
-                <th>سعر البيع</th><th>تكلفة الخشب</th><th>تكلفة القماش</th><th>الربح المتوقع</th><th>المدفوع</th><th>المتبقي</th><th>المرحلة</th><th></th>
+                <th>سعر البيع</th><th>المدفوع</th><th>المتبقي</th><th>المرحلة</th><th></th>
               </tr></thead>
               <tbody>
                 {rows.map((r) => (
@@ -94,9 +94,6 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                     <td className="num">{dshow(r.sale_date)}</td>
                     <td className={`num${r.late ? " late" : ""}`}>{dshow(r.due_date)}{r.late ? " ⚠" : ""}</td>
                     <td><Money v={r.sale_price} /></td>
-                    <td><Money v={r.wood_cost} /></td>
-                    <td><Money v={r.fabric_cost} /></td>
-                    <td><Money v={r.expected_profit} className={r.expected_profit < 0 ? "late" : ""} /></td>
                     <td><Money v={r.paid} /></td>
                     <td><Money v={r.remaining} className={r.remaining > 0 ? "late" : ""} /></td>
                     <td><StageTag stage={r.stage} /></td>
@@ -109,7 +106,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                   <td>المجموع</td><td></td><td>{new Set(rows.map((r) => r.cust_name).filter(Boolean)).size} عميل</td><td colSpan={6}></td>
                   <td>{rows.filter((r) => r.mfg_ready === "yes").length} جاهزة</td><td colSpan={7}></td>
                   <td>{rows.filter((r) => r.loaded === "yes").length}</td><td>{rows.filter((r) => r.sold === "yes").length}</td><td colSpan={3}></td>
-                  <td><Money v={sum("sale_price")} /></td><td><Money v={sum("wood_cost")} /></td><td><Money v={sum("fabric_cost")} /></td><td><Money v={sum("expected_profit")} /></td>
+                  <td><Money v={sum("sale_price")} /></td>
                   <td><Money v={sum("paid")} /></td><td><Money v={sum("remaining")} /></td><td colSpan={2}></td>
                 </tr>
               </tfoot>

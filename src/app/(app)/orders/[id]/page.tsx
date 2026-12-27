@@ -217,7 +217,6 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 <Field l="نوع القماش" v={o.fabric_name} />
                 <Field l="مورد القماش" v={o.supplier_name} />
                 <Field l="متوفر؟" v={o.fabric_available === "yes" ? <Tag tone="ok">متوفر</Tag> : o.fabric_available === "no" ? <Tag tone="er">غير متوفر</Tag> : "—"} />
-                <Field l="تكلفة القماش" v={<Money v={o.fabric_cost} />} />
               </div>
             ) : <span className="sub">ما في قماش لهالطلبية</span>}
           </div>
@@ -239,9 +238,6 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             {Number(o.driver_fee) ? <div className="rowb"><span className="sub">أجرة الشوفير (مصروف)</span><Money v={o.driver_fee ?? 0} /></div> : null}
             {priceLines.map((p, i) => <div key={i} className="rowb"><span>{p.name}</span><Money v={p.price} /></div>)}
             <div className="rowb"><b>{priceLines.length ? "المجموع (Total)" : "سعر بيع الطلبية"}</b><b><Money v={o.sale_price} /></b></div>
-            {Number(o.wood_cost) ? <div className="rowb"><span className="sub">تكلفة الخشب المتوقعة</span><Money v={o.wood_cost} /></div> : null}
-            <div className="rowb"><span className="sub">تكلفة القماش</span><Money v={o.fabric_cost} /></div>
-            <div className="rowb"><span>الربح المتوقع</span><b style={{ color: o.expected_profit < 0 ? "var(--er)" : "var(--ok)" }}><Money v={o.expected_profit} /></b></div>
             <hr className="sep" />
             {Number(o.transport_total) ? <div className="rowb"><span className="sub">سعر النقل (مقاصة)</span><Money v={o.transport_total} /></div> : null}
             <div className="rowb"><span>المدفوع</span><Money v={o.paid} /></div>

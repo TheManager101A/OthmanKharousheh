@@ -14,7 +14,7 @@ export default async function NewOrder() {
   const sb = await db();
   const [c, s, last] = await Promise.all([
     sb.from("kh_customers").select("id, name, phone, city, address").order("name").limit(3000),
-    sb.from("kh_suppliers").select("id, name").eq("active", true).order("name"),
+    sb.from("kh_suppliers").select("id, name").eq("active", true).eq("kind", "fabric").order("name"),
     nextOrderCode(today()),
   ]);
   const t = today();

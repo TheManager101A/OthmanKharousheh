@@ -89,14 +89,7 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
       ) : null}
 
       <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
-        {costs ? (
-          <div style={{ ...box, minWidth: 220 }}>
-            <b>{L("التكاليف (نسخة داخلية)", "Costs (internal)", "עלויות (פנימי)")}</b>
-            <div className="rowb"><span>{L("تكلفة الخشب", "Wood cost", "עלות עץ")}</span><span className="num">{fmt(o.wood_cost)} ₪</span></div>
-            <div className="rowb"><span>{L("تكلفة القماش", "Fabric cost", "עלות בד")}</span><span className="num">{fmt(o.fabric_cost)} ₪</span></div>
-            <div className="rowb"><b>{L("الربح المتوقع", "Expected profit", "רווח צפוי")}</b><b className="num">{fmt(o.expected_profit)} ₪</b></div>
-          </div>
-        ) : <span />}
+        <span />
         <div style={{ minWidth: "min(100%, 300px)", display: "flex", flexDirection: "column", gap: 6 }}>
           {(items.data ?? []).filter((x) => x.kind === "price").map((x) => <div key={x.id} className="rowb"><span>{x.name}</span><span className="num">{fmt(x.price)} ₪</span></div>)}
           <div className="rowb" style={{ background: "var(--br)", color: "#fff", borderRadius: 10, padding: "9px 14px" }}><b>{(items.data ?? []).some((x) => x.kind === "price") ? "Total" : L("سعر بيع الطلبية", "Order price", "מחיר הזמנה")}</b><b className="num" style={{ fontSize: 18 }}>{fmt(o.sale_price)} ₪</b></div>
@@ -124,7 +117,6 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
         <div className="fld">اللغة<div className="fl">{([["ar", "العربية"], ["en", "English"], ["he", "עברית"]] as const).map(([k, l]) => <Link key={k} href={q("lang", k)} className={`pill${lang === k ? " on" : ""}`}>{l}</Link>)}</div></div>
         <Link href={q("stamp", stamp ? "0" : "1")} className="chk">{stamp ? "☑" : "☐"} الختم والتوقيع</Link>
         <Link href={q("qr", qr ? "0" : "1")} className="chk">{qr ? "☑" : "☐"} رمز QR</Link>
-        <Link href={q("costs", costs ? "0" : "1")} className="chk">{costs ? "☑" : "☐"} إظهار التكاليف والربح (نسخة داخلية)</Link>
         <div className="fld">عدد النسخ<div className="fl"><Link href={q("copies", "1")} className={`pill${copies === 1 ? " on" : ""}`}>1</Link><Link href={q("copies", "2")} className={`pill${copies === 2 ? " on" : ""}`}>2 — الأصل ونسخة</Link></div></div>
         <PrintButton label="🖨 طباعة / حفظ PDF" />
         <Link href={`/orders/${id}`} className="btn">رجوع للطلبية</Link>

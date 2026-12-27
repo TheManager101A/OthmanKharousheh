@@ -22,7 +22,6 @@ export default async function MonthSales() {
         <Kpi label="عدد الطلبيات المباعة" value={l.length} />
         <Kpi label="مجموع المبيعات" value={<Money v={total} />} />
         <Kpi label="المحصّل منها" value={<Money v={l.reduce((a, o) => a + Number(o.paid), 0)} />} />
-        <Kpi label="الربح المتوقع" value={<Money v={l.reduce((a, o) => a + Number(o.expected_profit), 0)} />} />
       </div>
       <div className="card">
         {l.length === 0 ? <Empty>لا مبيعات هذا الشهر بعد</Empty> : (
