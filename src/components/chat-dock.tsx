@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chatSend, chatState, type ChatState } from "@/app/(app)/messages/actions";
+import { chatEdit, chatSend, chatState, type ChatState } from "@/app/(app)/messages/actions";
 import { roleLabel } from "@/lib/meta";
 
 const tm = (iso: string) => new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Asia/Jerusalem", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -16,6 +16,7 @@ export function ChatDock({ initialUnread }: { initialUnread: number }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
+  const [edit, setEdit] = useState<string | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const lastCount = useRef(0);
 
@@ -47,11 +48,13 @@ export function ChatDock({ initialUnread }: { initialUnread: number }) {
   const send = async () => {
     if (!conv || !text.trim() || busy) return;
     setBusy(true); setErr("");
-    const r = await chatSend(conv, text);
+    const r = edit ? await chatEdit(edit, text) : await chatSend(conv, text);
     setBusy(false);
     if (r.error) { setErr(r.error); return; }
-    setText(""); load(conv);
+    setText(""); setEdit(null); load(conv);
   };
+  const startEdit = (id: string, b: string) => { setEdit(id); setText(b); setErr(""); };
+  const cancelEdit = () => { setEdit(null); setText(""); };
 
   const name = (id: string) => st?.staff.find((s) => s.id === id)?.name ?? "موظف";
   const cur = st?.convs.find((c) => c.id === conv);
@@ -66,7 +69,7 @@ export function ChatDock({ initialUnread }: { initialUnread: number }) {
       {open ? <div className="cd-scrim" onClick={() => setOpen(false)} /> : null}
       <aside className={`cd-panel${open ? " on" : ""}`} aria-hidden={!open}>
         <header className="cd-head">
-          {conv ? <button type="button" className="cd-ic" onClick={() => setConv(null)} aria-label="رجوع">→</button> : null}
+          {conv ? <button type="button" className="cd-ic" onClick={() => { setConv(null); cancelEdit(); }} aria-label="رجوع">→</button> : null}
           <div className="cd-ttl">
             <b>{conv ? cur?.label ?? "" : "الشات الداخلي"}</b>
             <small>{conv ? (conv === "all" ? `بتوصل لكل الموظفين (${others + 1})` : roleLabel(cur?.sub ?? "")) : unread ? `${unread} رسالة جديدة` : "راسل أي موظف أو الكل"}</small>
@@ -100,6 +103,8 @@ export function ChatDock({ initialUnread }: { initialUnread: number }) {
                     <div style={{ whiteSpace: "pre-wrap" }}>{m.body}</div>
                     <div className="meta">
                       <span className="num">{tm(m.created_at)}</span>
+                      {m.edited_at ? <span className="cd-ed" title={`عُدّلت ${tm(m.edited_at)}`}>مُعدّلة</span> : null}
+                      {mine ? <button type="button" className="cd-edbtn" onClick={() => startEdit(m.id, m.body)} title="تعديل الرسالة">✎ تعديل</button> : null}
                       {mine || st.isGm ? (m.to_id === null
                         ? <details><summary>شافها {m.seen.length} من {m.seen.length + notSeen.length}</summary>
                             <div>{m.seen.map((x) => <span key={x.id} className="tag t-ok">✓ {name(x.id)}</span>)}{notSeen.map((s) => <span key={s.id} className="tag t-mu">لسا: {s.name}</span>)}</div></details>
@@ -111,9 +116,10 @@ export function ChatDock({ initialUnread }: { initialUnread: number }) {
             </div>
             <div className="cd-compose">
               {err ? <small className="cd-err">{err}</small> : null}
+              {edit ? <div className="cd-editing"><span>✎ عم تعدّل رسالة</span><button type="button" className="linkbtn" onClick={cancelEdit}>إلغاء</button></div> : null}
               <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={conv === "all" ? "رسالة لكل الموظفين…" : "اكتب رسالة…"}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-              <button type="button" className="btn gold" onClick={send} disabled={busy || !text.trim()}>{busy ? "…" : "إرسال"}</button>
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } if (e.key === "Escape" && edit) { e.stopPropagation(); cancelEdit(); } }} />
+              <button type="button" className="btn gold" onClick={send} disabled={busy || !text.trim()}>{busy ? "…" : edit ? "حفظ" : "إرسال"}</button>
             </div>
           </>
         )}

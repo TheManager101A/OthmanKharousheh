@@ -19,7 +19,7 @@ export async function sendMessage(_p: FS, fd: FormData): Promise<FS> {
   return { ok: "انبعتت" };
 }
 
-export type ChatMsg = { id: string; from_id: string; to_id: string | null; body: string; created_at: string; seen: { id: string; at: string }[] };
+export type ChatMsg = { id: string; from_id: string; to_id: string | null; body: string; created_at: string; edited_at: string | null; seen: { id: string; at: string }[] };
 export type ChatConv = { id: string; label: string; sub: string; unread: number; last: string | null; lastBody: string | null };
 export type ChatState = { me: string; isGm: boolean; staff: { id: string; name: string }[]; convs: ChatConv[]; unread: number; msgs: ChatMsg[] };
 
@@ -30,7 +30,7 @@ export async function chatState(conv: string | null): Promise<ChatState | null> 
   const sb = await db();
   const [{ data: dir }, { data: all }, { data: reads }] = await Promise.all([
     sb.rpc("kh_staff_list"),
-    sb.from("kh_messages").select("id, from_id, to_id, body, created_at").order("created_at", { ascending: true }).limit(3000),
+    sb.from("kh_messages").select("id, from_id, to_id, body, created_at, edited_at").order("created_at", { ascending: true }).limit(3000),
     sb.from("kh_message_reads").select("message_id, staff_id, read_at"),
   ]);
   const staff = ((dir ?? []) as { id: string; full_name: string; role: string }[]);
@@ -68,4 +68,17 @@ export async function chatSend(to: string, body: string): Promise<{ error?: stri
   const sb = await db();
   const { error } = await sb.from("kh_messages").insert({ from_id: me.id, to_id: to === "all" ? null : to, body: t.slice(0, 4000) });
   return error ? { error: "ما قدرت أبعت الرسالة" } : {};
+}
+
+/** تعديل رسالة — بس صاحبها (مفروض كمان بقاعدة البيانات). */
+export async function chatEdit(id: string, body: string): Promise<{ error?: string }> {
+  const me = await getMe();
+  if (!me) return { error: "سجّل دخول" };
+  const t = body.trim();
+  if (!t) return { error: "اكتب الرسالة" };
+  const sb = await db();
+  const { data, error } = await sb.from("kh_messages").update({ body: t.slice(0, 4000) }).eq("id", id).eq("from_id", me.id).select("id");
+  if (error || !data?.length) return { error: "ما قدرت أعدّل الرسالة" };
+  revalidatePath("/messages");
+  return {};
 }

@@ -428,3 +428,8 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 .cd-err{width:100%;color:var(--er)}
 .cd-all{display:block;text-align:center;padding:9px;font-size:12.5px;color:var(--br);border-top:1px solid var(--line)}
 @media print{.cd-fab,.cd-panel,.cd-scrim{display:none!important}}
+.cd-ed{font-style:italic;opacity:.8}
+.cd-edbtn{border:0;background:transparent;color:var(--br);cursor:pointer;font:inherit;font-size:11.5px;padding:0;opacity:0;transition:opacity .15s}
+.bubble:hover .cd-edbtn,.cd-edbtn:focus{opacity:1}
+@media (hover:none){.cd-edbtn{opacity:1}}
+.cd-editing{width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--brs);border:1px solid var(--br2);border-radius:9px;padding:5px 10px;font-size:12.5px}

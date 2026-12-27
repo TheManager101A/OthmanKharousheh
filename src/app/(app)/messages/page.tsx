@@ -9,7 +9,7 @@ import { roleLabel } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 import { sendMessage } from "./actions";
 
-type Msg = { id: string; from_id: string; to_id: string | null; body: string; created_at: string };
+type Msg = { id: string; from_id: string; to_id: string | null; body: string; created_at: string; edited_at: string | null };
 
 /** الرسائل الداخلية بين الموظفين: محادثة مع كل موظف، وقناة «الكل»، مع مين شاف كل رسالة. */
 export default async function Messages({ searchParams }: { searchParams: Promise<{ c?: string; q?: string }> }) {
@@ -20,7 +20,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
   const staff = (await staffDirectory()).filter((s) => s.id !== me.id);
   const conv = sp.c === "all" || staff.some((s) => s.id === sp.c) ? sp.c! : "all";
   const [{ data: all }, { data: reads }] = await Promise.all([
-    sb.from("kh_messages").select("id, from_id, to_id, body, created_at").order("created_at", { ascending: true }).limit(3000),
+    sb.from("kh_messages").select("id, from_id, to_id, body, created_at, edited_at").order("created_at", { ascending: true }).limit(3000),
     sb.from("kh_message_reads").select("message_id, staff_id, read_at"),
   ]);
   const msgs = (all ?? []) as Msg[];
@@ -84,6 +84,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
                     <div style={{ whiteSpace: "pre-wrap" }}>{m.body}</div>
                     <div className="meta">
                       <span className="num">{dtshow(m.created_at)}</span>
+                      {m.edited_at ? <span className="cd-ed">مُعدّلة</span> : null}
                       {mine(m) || me.role === "gm" ? (m.to_id === null
                         ? <details><summary>شافها {seen.length} من {seen.length + notSeen.length}</summary>
                             <div>{seen.map((x) => <Tag key={x.staff_id} tone="ok">✓ {name(x.staff_id)}</Tag>)} {notSeen.map((s) => <Tag key={s.id} tone="mu">لسا: {s.full_name}</Tag>)}</div></details>
