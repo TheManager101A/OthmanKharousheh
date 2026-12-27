@@ -108,8 +108,8 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                     <td className="wrap sub" title={richText(r.cutter_details)}>{clip(r.cutter_details)}{r.cutter_details ? <div>{r.cut_printed_at ? <Tag tone="ok">طُبعت</Tag> : <Tag tone="wn">بانتظار الطباعة</Tag>}</div> : null}</td>
                     <td>{r.fabric_name ?? "—"}</td>
                     <td>{r.supplier_name ?? "—"}</td>
-                    <td>{r.fabric_available === "yes" ? <Tag tone="ok">متوفر</Tag> : r.fabric_available === "no" ? <Tag tone="er">غير متوفر</Tag> : "—"}</td>
-                    <td className="num">{r.fabric_available === "no" ? dshow(r.fabric_expected_date) : "—"}</td>
+                    <td>{r.fabric_available === "yes" ? <Tag tone="ok">متوفر</Tag> : r.fabric_available === "no" ? (["yes", "exist"].includes(r.fabric_received) ? <Tag tone="ok">وصل ✓</Tag> : <Tag tone="er">غير متوفر</Tag>) : "—"}</td>
+                    <td className="num">{r.fabric_available === "no" && !["yes", "exist"].includes(r.fabric_received) ? dshow(r.fabric_expected_date) : "—"}</td>
                     <td>{flag(r, "fabric_received")}</td>
                     <td>{flag(r, "loaded")}</td><td>{flag(r, "sold")}</td>
                     <td className="num">{dshow(r.load_date)}</td>
