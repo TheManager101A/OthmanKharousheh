@@ -458,7 +458,9 @@ export async function fabricStep(fd: FormData) {
   const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
   if (step === "ordered") await sb.from("kh_order_fabrics").update({ order_date: t, ...(str(fd, "expected") ? { expected_date: str(fd, "expected") } : {}) }).eq("id", fid);
   if (step === "expected") await sb.from("kh_order_fabrics").update({ expected_date: orNull(str(fd, "expected")) }).eq("id", fid);
-  if (step === "received") await sb.from("kh_order_fabrics").update({ received: true }).eq("id", fid);
+  const cost = str(fd, "cost") === "" ? null : Math.max(0, Number(str(fd, "cost")) || 0);
+  if (step === "received") await sb.from("kh_order_fabrics").update({ received: true, ...(cost != null ? { cost } : {}) }).eq("id", fid);
+  if (step === "cost" && cost != null) await sb.from("kh_order_fabrics").update({ cost }).eq("id", fid);
   if (step === "undo") await sb.from("kh_order_fabrics").update({ received: false }).eq("id", fid);
   const { data } = await sb.from("kh_order_fabrics").select("order_id").eq("id", fid).maybeSingle();
   refresh(data?.order_id);

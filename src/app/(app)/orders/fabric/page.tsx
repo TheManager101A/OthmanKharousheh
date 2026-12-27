@@ -32,7 +32,7 @@ export default async function FabricOrders({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHead title="طلبيات القماش" sub="كل قماش متعلّم عليه «بدنا نطلبه» بأي طلبية بيظهر هون عند مورده. اطلبه، حدد متى بيوصل، ولما يوصل علّمه «وصل». لما يوصل كل قماش الطلبية بتكمل للتصنيع لحالها." />
+      <PageHead title="طلبيات القماش" sub="كل قماش متعلّم عليه «بدنا نطلبه» بأي طلبية بيظهر هون عند مورده. اطلبه، حدد متى بيوصل، ولما يوصل علّمه «وصل» واكتب تكلفته الفعلية (وبتقدر تعدّلها بعدين من «وصل القماش»). لما يوصل كل قماش الطلبية بتكمل للتصنيع لحالها." />
       <SubNav items={TABS.map(([k, l]) => ({ href: `/orders/fabric?tab=${k}`, label: `${l}${k !== "arrived" && groups[k].length ? ` (${groups[k].length})` : ""}${k === "ordered" && overdue ? " ⚠" : ""}`, on: tab === k }))} />
       {list.length === 0 ? <Empty>{tab === "todo" ? "لا يوجد قماش بانتظار الطلب ✓" : tab === "ordered" ? "لا يوجد قماش بالطريق" : "لا يوجد"}</Empty> : [...bySupplier.entries()].map(([sup, rows]) => (
         <div key={sup || "none"} className="card">
@@ -63,10 +63,25 @@ export default async function FabricOrders({ searchParams }: { searchParams: Pro
                     ) : dshow(r.expected_date)}
                     {late ? <Tag tone="er">متأخر</Tag> : null}
                   </td>
-                  <td><Money v={r.cost} /></td>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    {ed && tab === "arrived" ? (
+                      <form action={fabricStep} className="fl" style={{ flexWrap: "nowrap" }}>
+                        <input type="hidden" name="fid" value={r.id} /><input type="hidden" name="step" value="cost" />
+                        <input className="inp num" type="number" name="cost" min="0" step="any" defaultValue={r.cost || ""} placeholder="₪" style={{ height: 30, width: 100 }} />
+                        <button className="btn sm" title="تعديل تكلفة القماش">✎ حفظ</button>
+                      </form>
+                    ) : <Money v={r.cost} />}
+                  </td>
                   {ed ? <td style={{ whiteSpace: "nowrap" }}>
                     {tab === "todo" ? <form action={fabricStep}><input type="hidden" name="fid" value={r.id} /><input type="hidden" name="step" value="ordered" /><button className="btn sm pri">✓ تم الطلب من المورد</button></form> : null}
-                    {tab === "ordered" ? <form action={fabricStep}><input type="hidden" name="fid" value={r.id} /><input type="hidden" name="step" value="received" /><button className="btn sm gold">✓ وصل القماش</button></form> : null}
+                    {tab === "ordered" ? (
+                      <form action={fabricStep} className="fl" style={{ flexWrap: "nowrap" }}>
+                        <input type="hidden" name="fid" value={r.id} /><input type="hidden" name="step" value="received" />
+                        <label className="sub" style={{ display: "flex", alignItems: "center", gap: 4 }}>التكلفة الفعلية
+                          <input className="inp num" type="number" name="cost" min="0" step="any" defaultValue={r.cost || ""} placeholder="₪" style={{ height: 30, width: 95 }} /></label>
+                        <button className="btn sm gold">✓ وصل القماش</button>
+                      </form>
+                    ) : null}
                     {tab === "arrived" ? <form action={fabricStep}><input type="hidden" name="fid" value={r.id} /><input type="hidden" name="step" value="undo" /><ConfirmButton className="btn sm" message="إرجاعه لطلبيات القماش المنتظرة؟">↺ تراجع</ConfirmButton></form> : null}
                   </td> : null}
                 </tr>
