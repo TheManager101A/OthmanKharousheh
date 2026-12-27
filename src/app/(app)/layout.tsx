@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SideNav } from "@/components/nav";
 import { LangSwitch } from "@/components/lang";
+import { ChatDock } from "@/components/chat-dock";
 import { cookies } from "next/headers";
 import { canView, getMe } from "@/lib/auth";
 import { MODULES, roleLabel } from "@/lib/meta";
@@ -35,7 +36,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .map((m) => ({ href: m.key === "prod" && !canView(me, "prod") ? "/production/stock" : m.href, label: m.label, icon: m.icon, count: counts[m.key] }));
   // الرسائل الداخلية لكل الموظفين
   const { data: unread } = await sb.rpc("kh_unread_count");
-  items.push({ href: "/messages", label: "الرسائل الداخلية", icon: "M4 5h16v11H8l-4 4V5z", count: Number(unread ?? 0) });
   const lang = (await cookies()).get("kh_lang")?.value === "he" ? "he" : "ar";
   return (
     <>
@@ -61,6 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <label htmlFor="menu-tg" className="scrim" aria-hidden="true" />
         <main className="main">{children}</main>
       </div>
+      <ChatDock initialUnread={Number(unread ?? 0)} />
     </>
   );
 }
