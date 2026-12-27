@@ -33,7 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
   // مخزن المنجرة جزء من قسم المنجرة: أمين المخزن بيشوف القسم حتى لو ما عنده صلاحية الإنتاج.
   const items = MODULES.filter((m) => m.inSide !== false && (canView(me, m.key) || (m.key === "prod" && canView(me, "inv"))))
-    .map((m) => ({ href: m.key === "prod" && !canView(me, "prod") ? "/production/stock" : m.href, label: m.label, icon: m.icon, count: counts[m.key] }));
+    .map((m) => ({ href: m.key === "prod" && !canView(me, "prod") ? "/production/materials" : m.href, label: m.label, icon: m.icon, count: counts[m.key] }));
   // الرسائل الداخلية لكل الموظفين
   const { data: unread } = await sb.rpc("kh_unread_count");
   const lang = (await cookies()).get("kh_lang")?.value === "he" ? "he" : "ar";

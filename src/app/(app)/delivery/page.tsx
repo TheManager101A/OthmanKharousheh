@@ -22,7 +22,7 @@ export default async function Transfers() {
     <>
       <PageHead title="النقل من المنجرة لمخزن الداخل" sub="الطلبية الجاهزة بتتحوّل للنقل: اختر الطلبيات وسعر النقلة لكل وحدة، واكتب صاحب سيارة النقل ورقمه وموعد الطلوع، واطبع التيكت. لما تطلع اكبس «طلعت»، ومخزن الداخل بيأكد الاستلام." />
       {canMove ? (
-        <details className="card" open={avail.length > 0}><summary style={{ cursor: "pointer", fontWeight: 700 }}>＋ نقلة جديدة لمخزن الداخل ({avail.length} طلبية جاهزة)</summary>
+        <details className="card" open={avail.length > 0}><summary style={{ cursor: "pointer", fontWeight: 700 }}>🚚 الطلبيات الجاهزة للنقل ({avail.length}) — اختارها واعمل نقلة لمخزن الداخل</summary>
           <ShipmentForm kind="transfer" orders={avail.map((o) => ({ id: o.id, code: o.code, statement: o.statement, cust_name: o.cust_name, city: o.cust_city, due: o.due_date, appt: o.delivery_appt, where: LOCATIONS[o.location]?.label ?? "" }))} />
         </details>
       ) : null}
