@@ -48,7 +48,6 @@ export default async function Messages({ searchParams }: { searchParams: Promise
         <form method="get" className="filters card" style={{ padding: 12 }}>
           <input type="hidden" name="c" value={conv} />
           <label className="fld" style={{ flex: 1 }}>بحث بالرسائل<input className="inp" name="q" defaultValue={q} placeholder="رقم طلبية، رقم تلفون، أو كلمة من المشكلة" /></label>
-          <button className="btn">بحث</button>
           {q ? <Link href={`/messages?c=${conv}`} className="btn">مسح</Link> : null}
         </form>
         {q ? (

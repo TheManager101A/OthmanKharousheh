@@ -44,7 +44,6 @@ export default async function Vouchers({ searchParams }: { searchParams: Promise
           <input type="hidden" name="v" value={v} />
           <label className="fld">الشهر<input className="inp" type="month" name="m" defaultValue={r.month} /></label>
           <label className="fld" style={{ flex: 1, maxWidth: 360 }}>بحث بالبيان<input className="inp" name="q" defaultValue={sp.q} /></label>
-          <button className="btn">عرض</button>
         </form>
         {rows.length === 0 ? <Empty>ما في سندات بهالشهر</Empty> : (
           <div className="tw"><table>

@@ -42,7 +42,7 @@ export default async function Support({ searchParams }: { searchParams: Promise<
         <div className="card">
           <div className="fl" style={{ marginBottom: 10 }}>
             <h2 style={{ margin: 0 }}>{label}</h2>
-            <form method="get" className="fl" style={{ flex: 1 }}><input type="hidden" name="v" value={v} /><input className="inp" style={{ flex: 1 }} name="q" defaultValue={sp.q} placeholder="بحث بالمشكلة…" /><button className="btn sm">بحث</button></form>
+            <form method="get" className="fl" style={{ flex: 1 }}><input type="hidden" name="v" value={v} /><input className="inp" style={{ flex: 1 }} name="q" defaultValue={sp.q} placeholder="بحث بالمشكلة…" /></form>
           </div>
           <TicketsTable rows={(data ?? []) as unknown as TicketRow[]} staff={Object.fromEntries(staff.map((s) => [s.id, s.full_name]))} />
         </div>

@@ -27,7 +27,7 @@ export default async function Gratuity({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHead title="الأتعاب ونهاية الخدمة" sub="لكل موظف: الأتعاب اللي استحقها من تاريخ تعيينه، شو أخذ منها وشو أخذ سلف، ورصيده (مستحقات نهاية الخدمة)، وشو بيستحق خلال السنة المختارة للجرد السنوي.">
-        <form method="get" className="fl"><select className="sel" name="y" defaultValue={y}>{years.map((v) => <option key={v} value={v}>سنة {v}</option>)}</select><button className="btn sm">عرض</button></form>
+        <form method="get" className="fl"><select className="sel" name="y" defaultValue={y}>{years.map((v) => <option key={v} value={v}>سنة {v}</option>)}</select></form>
       </PageHead>
       <div className="card">
         {rows.length === 0 ? <Empty>ما في موظفين</Empty> : (

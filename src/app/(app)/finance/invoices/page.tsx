@@ -55,7 +55,6 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
           <label className="fld" style={{ flex: 1, minWidth: 220 }}>بحث<input className="inp" name="q" defaultValue={sp.q} placeholder="رقم الفاتورة، الزبون أو البيان" /></label>
           <label className="fld">من تاريخ<input className="inp" type="date" name="from" defaultValue={sp.from} /></label>
           <label className="fld">إلى تاريخ<input className="inp" type="date" name="to" defaultValue={sp.to} /></label>
-          <button className="btn">تصفية</button>
           {sp.q || sp.from || sp.to ? <Link href={`/finance/invoices?v=${v}`} className="btn">مسح</Link> : null}
         </form>
         {rows.length === 0 ? <Empty>ما في فواتير</Empty> : (

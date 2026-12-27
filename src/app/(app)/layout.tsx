@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SideNav } from "@/components/nav";
 import { LangSwitch } from "@/components/lang";
 import { ChatDock } from "@/components/chat-dock";
+import { AutoFilter } from "@/components/auto-filter";
 import { cookies } from "next/headers";
 import { canView, getMe } from "@/lib/auth";
 import { MODULES, roleLabel } from "@/lib/meta";
@@ -62,6 +63,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <main className="main">{children}</main>
       </div>
       <ChatDock initialUnread={Number(unread ?? 0)} />
+      <AutoFilter />
     </>
   );
 }

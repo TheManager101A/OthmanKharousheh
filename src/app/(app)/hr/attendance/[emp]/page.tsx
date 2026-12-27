@@ -22,7 +22,7 @@ export default async function EmployeeMonth({ params, searchParams }: { params: 
     <>
       <PageHead title={`دوام ${e.name}`} sub={`${monthName(month)} — ${e.job ?? ""}`}>
         <form method="get" className="fl">
-          <input className="inp" type="month" name="m" defaultValue={month} style={{ height: 34 }} /><button className="btn sm">عرض</button>
+          <input className="inp" type="month" name="m" defaultValue={month} style={{ height: 34 }} />
           <Link href={`/hr/employees/${e.id}`} className="btn sm">ملف الموظف</Link>
           <Link href={`/hr/payroll/${e.id}?m=${month}`} className="btn sm pri">🧾 قسيمة الراتب</Link>
         </form>

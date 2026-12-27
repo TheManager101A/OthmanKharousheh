@@ -84,7 +84,6 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
         <form method="get" className="filters">
           <Link href={`/hr/attendance?d=${prev.toISOString().slice(0, 10)}`} className="btn">→ اليوم السابق</Link>
           <label className="fld">اليوم<input className="inp" type="date" name="d" defaultValue={day} max={t} /></label>
-          <button className="btn">عرض</button>
           {day < t ? <Link href={`/hr/attendance?d=${nxt.toISOString().slice(0, 10)}`} className="btn">اليوم التالي ←</Link> : null}
           {day !== t ? <Link href="/hr/attendance" className="btn">اليوم</Link> : null}
         </form>

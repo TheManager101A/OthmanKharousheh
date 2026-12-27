@@ -81,7 +81,6 @@ export default async function SupplierView({ params, searchParams }: { params: P
         <form method="get" className="filters">
           <label className="fld">من تاريخ<input className="inp" type="date" name="from" defaultValue={from ?? ""} /></label>
           <label className="fld">لتاريخ<input className="inp" type="date" name="to" defaultValue={to ?? today()} /></label>
-          <button className="btn">عرض</button>
           {from || to ? <Link href={`/finance/suppliers/${s.id}`} className="btn">كل الفترات</Link> : null}
         </form>
         <div className="grid g3">

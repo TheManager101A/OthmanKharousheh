@@ -62,7 +62,6 @@ export default async function Purchases({ searchParams }: { searchParams: Promis
           <label className="fld">النوع<select className="sel" name="kind" defaultValue={sp.kind ?? ""}><Opts empty="كل الأنواع" list={Object.entries(PURCHASE_KINDS)} /></select></label>
           <label className="fld">من<input className="inp" type="date" name="from" defaultValue={sp.from} /></label>
           <label className="fld">إلى<input className="inp" type="date" name="to" defaultValue={sp.to} /></label>
-          <button className="btn">تصفية</button>
         </form>
         {rows.length === 0 ? <Empty>ما في مشتريات</Empty> : (
           <div className="tw"><table>

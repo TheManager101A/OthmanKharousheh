@@ -18,7 +18,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
   return (
     <>
       <PageHead title={`مسير الرواتب — ${monthName(month)}`} sub="لكل موظف: راتبه، ساعات دوامه، إجازاته هالشهر وكم ضايله من رصيده السنوي والمرضي، والخصومات والصافي. الإجازات المرضية والسنوية جاية من طلبات الإجازة الموافق عليها.">
-        <form method="get" className="fl"><input className="inp" type="month" name="m" defaultValue={month} style={{ height: 34 }} /><button className="btn sm">عرض</button></form>
+        <form method="get" className="fl"><input className="inp" type="month" name="m" defaultValue={month} style={{ height: 34 }} /></form>
       </PageHead>
       <div className="card">
         {rows.length === 0 ? <Empty>ما في موظفين</Empty> : (

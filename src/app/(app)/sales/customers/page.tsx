@@ -34,7 +34,6 @@ export default async function CustomerInventory({ searchParams }: { searchParams
             {months.map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
           </select>
           <input className="inp" style={{ flex: 1 }} name="q" defaultValue={q} placeholder="بحث باسم الزبون…" />
-          <button className="btn sm">عرض</button>
         </form>
         {rows.length === 0 ? <Empty>ما في مبيعات بهالفترة</Empty> : (
           <div className="tw"><table>

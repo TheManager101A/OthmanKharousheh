@@ -70,7 +70,6 @@ export default async function Leaves({ searchParams }: { searchParams: Promise<{
         <form method="get" className="filters">
           <label className="fld">الحالة<select className="sel" name="st" defaultValue={sp.st ?? ""}><option value="">كل الطلبات</option>{Object.entries(ST).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select></label>
           <label className="fld">الموظف<select className="sel" name="emp" defaultValue={sp.emp ?? ""}><option value="">كل الموظفين</option>{emps.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-          <button className="btn">عرض</button>
         </form>
         {rows.length === 0 ? <Empty>ما في طلبات إجازة</Empty> : (
           <div className="tw"><table>

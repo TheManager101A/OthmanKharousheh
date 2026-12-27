@@ -27,7 +27,6 @@ export default async function Customers({ searchParams }: { searchParams: Promis
         <form className="fl" method="get">
           <input className="inp" style={{ flex: 1 }} name="q" defaultValue={q} placeholder="بحث بالاسم أو الهاتف أو المدينة…" />
           <label className="chk"><input type="checkbox" name="owe" value="1" defaultChecked={owe === "1"} /> اللي عليهم باقي فقط</label>
-          <button className="btn">بحث</button>
         </form>
         {list.length === 0 ? <Empty>لا يوجد زبائن — بينضافوا تلقائياً مع أول طلبية</Empty> : (
           <div className="tw"><table>

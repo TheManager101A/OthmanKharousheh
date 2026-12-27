@@ -24,7 +24,7 @@ export default async function AttendanceSheet({ searchParams }: { searchParams: 
     <>
       <PageHead title="جرد الدوام والرواتب" sub="ملف الشهر لكل الموظفين: دوامهم وساعاتهم وإجازاتهم وكم راتب كل واحد، والمجموع. بعد الاعتماد بتترحّل الرواتب للمصروفات الشهرية بالمالية.">
         <form method="get" className="fl noprint">
-          <input className="inp" type="month" name="m" defaultValue={month} style={{ height: 34 }} /><button className="btn sm">عرض</button>
+          <input className="inp" type="month" name="m" defaultValue={month} style={{ height: 34 }} />
           <a href={`/hr/sheet/csv?m=${month}`} className="btn sm">⇩ تنزيل الملف (Excel)</a>
           <PrintButton />
         </form>

@@ -47,7 +47,7 @@ export default async function Statement({ params, searchParams }: { params: Prom
     <>
       <div className="acts noprint" style={{ marginBottom: 12 }}>
         <Link className="btn sm" href={`/customers/${id}/statement?m=${prev}`}>→ الشهر السابق</Link>
-        <form method="get" className="fl"><input className="inp" type="month" name="m" defaultValue={r.month} style={{ height: 32 }} /><button className="btn sm">عرض</button></form>
+        <form method="get" className="fl"><input className="inp" type="month" name="m" defaultValue={r.month} style={{ height: 32 }} /></form>
         <Link className="btn sm" href={`/customers/${id}/statement?m=${next}`}>الشهر التالي ←</Link>
         <PrintButton /><Link href={`/customers/${id}`} className="btn">رجوع للزبون</Link>
       </div>

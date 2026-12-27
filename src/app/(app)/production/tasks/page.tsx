@@ -29,7 +29,7 @@ export default async function DayTasks({ searchParams }: { searchParams: Promise
         <div className="fl noprint">
           <Link href={`/production/tasks?day=${t}`} className={`pill${day === t ? " on" : ""}`}>اليوم (متابعة الإنجاز)</Link>
           <Link href={`/production/tasks?day=${tomorrow}`} className={`pill${day === tomorrow ? " on" : ""}`}>بكرة (تخطيط)</Link>
-          <form method="get" className="fl"><input className="inp" type="date" name="day" defaultValue={day} style={{ height: 32 }} /><button className="btn sm">عرض</button></form>
+          <form method="get" className="fl"><input className="inp" type="date" name="day" defaultValue={day} style={{ height: 32 }} /></form>
           <PrintButton label="🖨 طباعة" />
         </div>
       </PageHead>

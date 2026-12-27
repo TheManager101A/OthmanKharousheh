@@ -30,7 +30,6 @@ export default async function SupplierStatement({ params, searchParams }: { para
         <form method="get" className="fl">
           <label className="fl">من<input className="inp" type="date" name="from" defaultValue={from ?? ""} style={{ height: 32 }} /></label>
           <label className="fl">لـ<input className="inp" type="date" name="to" defaultValue={to} style={{ height: 32 }} /></label>
-          <button className="btn sm">عرض</button>
         </form>
         <PrintButton /><Link href={`/finance/suppliers/${id}`} className="btn">رجوع للمورد</Link>
       </div>

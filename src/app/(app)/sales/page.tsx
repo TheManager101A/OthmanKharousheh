@@ -28,7 +28,6 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
             {months.map((x) => <option key={x} value={x}>{monthName(x)}</option>)}
           </select>
           <input className="inp" style={{ flex: 1 }} name="q" defaultValue={q} placeholder="بحث برقم الطلبية أو البيان أو اسم الزبون…" />
-          <button className="btn sm">عرض</button>
           {custName ? <Link href={`/sales?m=${m}`} className="pill on">الزبون: {custName} ✕</Link> : null}
         </form>
         {rows.length === 0 ? <Empty>ما في مبيعات بهالفترة</Empty> : (

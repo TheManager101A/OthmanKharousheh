@@ -35,7 +35,6 @@ export default async function SupportBoard({ searchParams }: { searchParams: Pro
         <form method="get" className="filters">
           {v !== "live" ? <input type="hidden" name="v" value={v} /> : null}
           <label className="fld" style={{ flex: 1, minWidth: 240 }}>بحث<input className="inp" name="q" defaultValue={sp.q} placeholder="اسم الزبون، رقم هاتفه، رمز الطلبية أو رقم الطلبية حسب المصدر" autoFocus /></label>
-          <button className="btn">بحث</button>
           {sp.q ? <Link href={`/support/board${v !== "live" ? `?v=${v}` : ""}`} className="btn">مسح</Link> : null}
         </form>
         {rows.length === 0 ? <Empty>ما في طلبيات</Empty> : (

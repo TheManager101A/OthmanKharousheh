@@ -76,7 +76,6 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
           <label className="chk"><input type="checkbox" name="urgent" value="1" defaultChecked={sp.urgent === "1"} /> مستعجلة</label>
           <label className="chk"><input type="checkbox" name="late" value="1" defaultChecked={sp.late === "1"} /> متأخرة</label>
           <label className="chk"><input type="checkbox" name="all" value="1" defaultChecked={sp.all === "1"} /> يشمل المباعة</label>
-          <button className="btn">تصفية</button>
           <Link href="/orders" className="btn sm">مسح</Link>
         </div>
       </form>

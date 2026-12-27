@@ -49,7 +49,6 @@ export default async function Employees({ searchParams }: { searchParams: Promis
           <label className="fld" style={{ flex: 1, minWidth: 220 }}>بحث<input className="inp" name="q" defaultValue={q} placeholder="الاسم، الوظيفة، رقم الهوية أو الجوال" /></label>
           <label className="fld">القسم<select className="sel" name="dept" defaultValue={sp.dept ?? ""}><option value="">كل الأقسام</option>{depts.map((d) => <option key={d} value={d}>{d}</option>)}</select></label>
           <label className="fld">الحالة<select className="sel" name="st" defaultValue={st}><option value="active">على رأس عمله</option><option value="inactive">موقوف / ترك العمل</option><option value="all">الكل</option></select></label>
-          <button className="btn">عرض</button>
         </form>
         {rows.length === 0 ? <Empty>{all.length ? "ما في موظفين بهالفلتر" : "ما في موظفين لسا — ضيف أول موظف من «إضافة موظف جديد»"}</Empty> : (
           <div className="tw"><table>

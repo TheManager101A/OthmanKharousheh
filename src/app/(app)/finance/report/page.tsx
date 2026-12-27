@@ -60,7 +60,6 @@ export default async function StockTakeReport({ searchParams }: { searchParams: 
           <input type="hidden" name="p" value="custom" />
           <label className="fld">من تاريخ<input className="inp" type="date" name="from" defaultValue={from} /></label>
           <label className="fld">إلى تاريخ<input className="inp" type="date" name="to" defaultValue={to} /></label>
-          <button className="btn">عرض الفترة</button>
           <span style={{ marginInlineStart: "auto" }} className="fl"><Link href="/finance/report" className="btn">إعادة ضبط</Link><PrintButton /></span>
         </form>
       </div>

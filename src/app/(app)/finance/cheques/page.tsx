@@ -59,7 +59,6 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
         <form method="get" className="filters">
           <input type="hidden" name="v" value={v} />
           <label className="fld" style={{ flex: 1, maxWidth: 360 }}>بحث<input className="inp" name="q" defaultValue={sp.q} placeholder="رقم الشيك أو البنك" /></label>
-          <button className="btn">بحث</button>
         </form>
         {rows.length === 0 ? <Empty>ما في شيكات</Empty> : (
           <div className="tw"><table>

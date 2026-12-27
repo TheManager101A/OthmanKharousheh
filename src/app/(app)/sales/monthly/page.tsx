@@ -21,7 +21,6 @@ export default async function Monthly({ searchParams }: { searchParams: Promise<
       <PageHead title="الجرد الشهري" sub="ملخص مبيعات كل شهر: عدد الطلبيات اللي وصلت الزبون، قيمتها، شو انقبض منها وشو ضايل.">
         <form method="get" className="fl">
           <select className="sel" name="y" defaultValue={y}>{years.map((x) => <option key={x} value={x}>{x}</option>)}</select>
-          <button className="btn sm">عرض</button>
         </form>
       </PageHead>
       <div className="card">

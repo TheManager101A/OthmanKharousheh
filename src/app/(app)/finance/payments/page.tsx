@@ -57,7 +57,6 @@ export default async function Payments({ searchParams }: { searchParams: Promise
         <form method="get" className="filters">
           <label className="fld">الشهر<input className="inp" type="month" name="m" defaultValue={r.month} /></label>
           <label className="fld">طريقة الدفع<select className="sel" name="method" defaultValue={sp.method ?? ""}><Opts empty="كل الطرق" list={Object.entries(PAY_METHODS)} /></select></label>
-          <button className="btn">عرض</button>
         </form>
         {rows.length === 0 ? <Empty>ما في مقبوضات بهالشهر</Empty> : (
           <div className="tw"><table>

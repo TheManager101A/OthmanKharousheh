@@ -54,7 +54,6 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
         <form method="get" className="filters">
           {v !== "all" ? <input type="hidden" name="v" value={v} /> : null}
           <label className="fld" style={{ flex: 1, maxWidth: 360 }}>بحث<input className="inp" name="q" defaultValue={sp.q} placeholder="اسم المورد" /></label>
-          <button className="btn">بحث</button>
         </form>
         {rows.length === 0 ? <Empty>ما في موردين هون</Empty> : (
           <div className="tw"><table>

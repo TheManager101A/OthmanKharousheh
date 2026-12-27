@@ -53,7 +53,6 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
         <form method="get" className="filters">
           <label className="fld">الشهر<input className="inp" type="month" name="m" defaultValue={r.month} /></label>
           <label className="fld">البند<select className="sel" name="cat" defaultValue={sp.cat ?? ""}><Opts empty="كل البنود" list={Object.entries(EXPENSE_CATS)} /></select></label>
-          <button className="btn">عرض</button>
         </form>
         {rows.length === 0 ? <Empty>ما في مصروفات بهالشهر</Empty> : (
           <div className="tw"><table>

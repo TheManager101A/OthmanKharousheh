@@ -31,7 +31,6 @@ export default async function Ledger({ searchParams }: { searchParams: Promise<{
         ) : null}
         {r !== "bs" ? <label className="fld">من تاريخ<input className="inp" type="date" name="from" defaultValue={from} /></label> : null}
         <label className="fld">{r === "bs" ? "كما في تاريخ" : "إلى تاريخ"}<input className="inp" type="date" name="to" defaultValue={to} /></label>
-        <button className="btn">عرض</button>
         <span style={{ marginInlineStart: "auto" }}><PrintButton /></span>
       </form>
     </div>

@@ -24,7 +24,6 @@ export default async function SupportSearch({ searchParams }: { searchParams: Pr
       <PageHead title="🔎 بحث شامل" sub="دوّر برقم الطلبية أو رقم المصدر أو رقم تلفون الزبون أو كلمة من المشكلة — بيطلع من الطلبيات وطلبيات الدعم والرسائل الداخلية." />
       <form method="get" className="card filters">
         <label className="fld" style={{ flex: 1 }}>بحث<input className="inp" name="q" defaultValue={q} autoFocus placeholder="مثال: KH-270012 أو 0599123456 أو كسر بالرجل" /></label>
-        <button className="btn pri">بحث</button>
       </form>
       {!t ? null : (
         <>
