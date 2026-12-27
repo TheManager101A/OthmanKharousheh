@@ -7,7 +7,7 @@ import { company, staffDirectory } from "@/lib/data";
 import { dshow, dtshow, fmt } from "@/lib/format";
 import { PAY_METHODS } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
-import { deletePayment, setChequeStatus } from "../../actions";
+import { deletePayment } from "../../actions";
 
 export default async function PaymentView({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireModule("fin");
@@ -18,6 +18,7 @@ export default async function PaymentView({ params }: { params: Promise<{ id: st
     company(), staffDirectory(),
   ]);
   if (!p) notFound();
+  const { data: chq } = await sb.from("kh_cheques").select("id").eq("payment_id", id).maybeSingle();
   const c = p.kh_customers as { id: string; name: string; phone: string | null } | null;
   const o = p.kh_orders as { id: string; code: string; statement: string | null } | null;
   const by = staff.find((s) => s.id === p.created_by)?.full_name;
@@ -47,9 +48,7 @@ export default async function PaymentView({ params }: { params: Promise<{ id: st
           ["سجّلها", by ? `${by} — ${dtshow(p.created_at)}` : dtshow(p.created_at)],
         ]} />
         <div className="fl">
-          {ed && isCheque && p.cheque_status === "pending" ? <form action={setChequeStatus}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="deposited" /><button className="btn">إيداع بالبنك</button></form> : null}
-          {ed && isCheque && (p.cheque_status === "pending" || p.cheque_status === "deposited") ? <form action={setChequeStatus}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="cleared" /><button className="btn pri">تحصيل</button></form> : null}
-          {ed && isCheque && p.cheque_status !== "bounced" && p.cheque_status !== "cleared" ? <form action={setChequeStatus}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="bounced" /><button className="btn dng">ارتجاع</button></form> : null}
+          {isCheque && chq ? <Link href={`/finance/cheques/${chq.id}`} className="btn pri">🧾 حركات الشيك (تحويل، تحصيل، تجيير، راجع…)</Link> : null}
           {canAppr(me, "fin") ? <form action={del} style={{ marginInlineStart: "auto" }}><input type="hidden" name="id" value={p.id} /><ConfirmButton message="حذف هالدفعة نهائياً؟">حذف الدفعة</ConfirmButton></form> : null}
         </div>
       </div>

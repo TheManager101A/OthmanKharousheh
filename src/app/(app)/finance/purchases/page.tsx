@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { ActionForm, Submit } from "@/components/forms";
+import { InvoiceLinesForm } from "@/components/fin-forms";
 import { Empty, Money, Opts, PageHead, SubNav, Tag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
 import { dshow, today } from "@/lib/format";
 import { PURCHASE_KINDS, supplierKind } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
-import { addPurchase } from "../actions";
 
 export default async function Purchases({ searchParams }: { searchParams: Promise<{ v?: string; supplier?: string; kind?: string; from?: string; to?: string }> }) {
   const me = await requireModule("fin");
@@ -22,24 +21,18 @@ export default async function Purchases({ searchParams }: { searchParams: Promis
   );
   const { data: sups } = await sb.from("kh_suppliers").select("id, name, kind, active").order("name");
   if (v === "new") {
-    const { data: orders } = await sb.from("kh_orders").select("id, code, statement").eq("cancelled", false).neq("sold", "yes").order("no", { ascending: false }).limit(400);
+    const [{ data: orders }, { data: items }] = await Promise.all([
+      sb.from("kh_orders").select("id, code, statement").eq("cancelled", false).neq("sold", "yes").order("no", { ascending: false }).limit(600),
+      sb.from("kh_products").select("id, name, unit, price, cost, pur_kind, code").eq("active", true).neq("kind", "sale").order("name"),
+    ]);
     return (
       <>
-        <PageHead title="فاتورة مشتريات جديدة" sub="سجّل فاتورة المورد: المبلغ الكلي وشو دفعت منه هلأ. الباقي بيضل مستحق للمورد لحد ما تسدّده." />
+        <PageHead title="فاتورة مشتريات جديدة" sub="فاتورة المورد بأكثر من صنف: الصنف، الكمية، الوحدة والسعر، وشو دفعت منها هلأ. القيد بينعمل لحاله على حساب المورد وحسابات المشتريات." />
         {nav}
-        <div className="card" style={{ maxWidth: 860 }}>
-          <ActionForm action={addPurchase} resetOnOk>
-            <div className="frm">
-              <label className="fld">المورد<select className="sel" name="supplier_id" defaultValue={sp.supplier ?? ""}><option value="">—</option>{(sups ?? []).filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name} ({supplierKind(s.kind)})</option>)}</select></label>
-              <label className="fld">نوع المشتريات<select className="sel" name="kind"><Opts list={Object.entries(PURCHASE_KINDS)} /></select></label>
-              <label className="fld full">البيان<input className="inp" name="description" required placeholder="مثال: 40 م قماش مخمل رمادي" /></label>
-              <label className="fld">المبلغ الكلي ₪<input className="inp" type="number" name="amount" min="0" step="any" required /></label>
-              <label className="fld">المدفوع الآن ₪<input className="inp" type="number" name="paid" min="0" step="any" defaultValue={0} /></label>
-              <label className="fld">التاريخ<input className="inp" type="date" name="bought_on" defaultValue={today()} /></label>
-              <label className="fld">لطلبية (اختياري)<select className="sel" name="order_id"><Opts empty="—" list={(orders ?? []).map((o) => [o.id, `${o.code} — ${o.statement ?? ""}`])} /></select></label>
-            </div>
-            <Submit>حفظ الفاتورة</Submit>
-          </ActionForm>
+        <div className="card">
+          <InvoiceLinesForm kind="purchase" parties={(sups ?? []).filter((s) => s.active).map((s) => ({ id: s.id, label: s.name, sub: supplierKind(s.kind) }))} defaultParty={sp.supplier}
+            items={(items ?? []).map((x) => ({ ...x, price: Number(x.price), cost: Number(x.cost) }))} purKinds={PURCHASE_KINDS}
+            orders={(orders ?? []).map((o) => ({ id: o.id, label: `${o.code} — ${o.statement ?? ""}` }))} todayStr={today()} />
         </div>
       </>
     );

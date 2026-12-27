@@ -5,16 +5,20 @@ import type { OrderRow } from "@/lib/data";
 import { dshow, dtshow } from "@/lib/format";
 import { richText } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
+import { orderMatch } from "@/lib/ships";
+import { OrderSearch } from "@/components/order-search";
 
-export default async function InsideStock() {
+export default async function InsideStock({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q } = await searchParams;
   await requireModule("inv2");
   const sb = await db();
   const { data } = await sb.from("kh_orders_v").select("*").eq("location", "inside_wh").eq("cancelled", false).order("inside_received_at", { ascending: false });
-  const rows = (data ?? []) as OrderRow[];
+  const rows = ((data ?? []) as OrderRow[]).filter((o) => orderMatch(o, q));
   return (
     <>
       <PageHead title="البضاعة بمخزن الداخل" sub={`${rows.length} طلبية مخزّنة. كل طلبية بتفاصيلها، ومن «مواعيد التسليم» بتحدد متى بتطلع للزبون.`} />
-      {rows.length === 0 ? <Empty>المخزن فاضي</Empty> : (
+      <OrderSearch q={q} />
+      {rows.length === 0 ? <Empty>{q ? "ما في طلبية بهالرقم بالمخزن" : "المخزن فاضي"}</Empty> : (
         <div className="grid g2">{rows.map((o) => (
           <div key={o.id} className="card">
             <div className="hd"><Link href={`/orders/${o.id}`}><b className="num" style={{ color: "var(--br)", fontSize: 16 }}>{o.code}</b></Link><span className="sub">استُلمت {dtshow(o.inside_received_at)}</span></div>

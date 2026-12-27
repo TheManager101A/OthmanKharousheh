@@ -2,11 +2,11 @@ import { db } from "@/lib/supabase/server";
 
 export type Account = { id: string; code: string; name: string; parent_id: string | null; type: AccType; is_group: boolean; sys_key: string | null; customer_id: string | null; supplier_id: string | null; active: boolean };
 export type AccType = "asset" | "liability" | "equity" | "revenue" | "expense";
-export type JLine = { id: string; journal_id: string; account_id: string; debit: number; credit: number; note: string | null; no: number; kind: string; entry_date: string; description: string | null; auto: boolean };
+export type JLine = { id: string; journal_id: string; account_id: string; debit: number; credit: number; note: string | null; no: number; kind: string; entry_date: string; description: string | null; auto: boolean; ref_table?: string | null };
 
 export const ACC_TYPES: Record<AccType, string> = { asset: "الموجودات", liability: "المطلوبات", equity: "حقوق الملكية", revenue: "الإيرادات", expense: "المصاريف" };
 /** أسماء السندات زي الشامل. */
-export const VOUCHER_KINDS: Record<string, string> = { receipt: "سند قبض", payment: "سند دفع", journal: "سند قيد", sale: "فاتورة مبيعات", purchase: "فاتورة مشتريات", opening: "قيد افتتاحي" };
+export const VOUCHER_KINDS: Record<string, string> = { receipt: "سند قبض", payment: "سند صرف", journal: "سند قيد", sale: "فاتورة مبيعات", purchase: "فاتورة مشتريات", opening: "قيد افتتاحي" };
 /** الموجودات والمصاريف طبيعتها مدينة، والباقي دائنة. */
 export const debitNature = (t: AccType) => t === "asset" || t === "expense";
 
@@ -19,13 +19,13 @@ export async function loadAccounts(): Promise<Account[]> {
 /** كل سطور القيود (مع بيانات السند) بفترة، أو لحد تاريخ. */
 export async function loadLines(opts: { from?: string; to?: string; accountIds?: string[] } = {}): Promise<JLine[]> {
   const sb = await db();
-  let q = sb.from("kh_journal_lines").select("id, journal_id, account_id, debit, credit, note, kh_journal!inner(no, kind, entry_date, description, auto)").limit(50000);
+  let q = sb.from("kh_journal_lines").select("id, journal_id, account_id, debit, credit, note, kh_journal!inner(no, kind, entry_date, description, auto, ref_table)").limit(50000);
   if (opts.from) q = q.gte("kh_journal.entry_date", opts.from);
   if (opts.to) q = q.lte("kh_journal.entry_date", opts.to);
   if (opts.accountIds?.length) q = q.in("account_id", opts.accountIds);
   const { data } = await q;
   return (data ?? []).map((r) => {
-    const j = r.kh_journal as unknown as { no: number; kind: string; entry_date: string; description: string | null; auto: boolean };
+    const j = r.kh_journal as unknown as { no: number; kind: string; entry_date: string; description: string | null; auto: boolean; ref_table: string | null };
     return { id: r.id, journal_id: r.journal_id, account_id: r.account_id, debit: Number(r.debit), credit: Number(r.credit), note: r.note, ...j };
   }).sort((a, b) => (a.entry_date === b.entry_date ? a.no - b.no : a.entry_date < b.entry_date ? -1 : 1));
 }
@@ -61,3 +61,17 @@ export function depth(accounts: Account[], a: Account): number {
   while (p) { n++; p = accounts.find((x) => x.id === p)?.parent_id ?? null; }
   return n;
 }
+
+/** خيارات الحسابات لقوائم البحث (الحسابات الفرعية الفعّالة فقط). */
+export const accOptions = (accounts: Account[], filter: (a: Account) => boolean = () => true) =>
+  accounts.filter((a) => !a.is_group && a.active && filter(a)).map((a) => ({ id: a.id, label: `${a.code} — ${a.name}`, sub: a.customer_id ? "زبون" : a.supplier_id ? "مورد" : ACC_TYPES[a.type] }));
+export const accBySys = (accounts: Account[], k: string) => accounts.find((a) => a.sys_key === k);
+/** حالات الشيكات. */
+export const CHQ_STATUS: Record<string, { label: string; tone: string }> = {
+  portfolio: { label: "بالمحفظة (برسم التحصيل)", tone: "wn" }, deposited: { label: "محوّل للبنك", tone: "in" }, cleared: { label: "محصّل / مصروف", tone: "ok" },
+  endorsed: { label: "مجيّر", tone: "mu" }, returned: { label: "راجع من البنك", tone: "er" }, bounced: { label: "راجع على صاحبه", tone: "er" }, issued: { label: "صادر — بانتظار الصرف", tone: "wn" },
+};
+export const CHQ_MOVES: Record<string, string> = {
+  deposit: "تحويل للبنك (إيداع)", clear: "تحصيل / صرف", endorse: "تجيير", unendorse: "إرجاع شيك مجيّر", undeposit: "إرجاع شيك محوّل من البنك",
+  bank_return: "راجع من البنك", bounce: "شيك راجع", due: "تغيير موعد الاستحقاق",
+};

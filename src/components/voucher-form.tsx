@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { createVoucher } from "@/app/(app)/finance/acc-actions";
 import { Submit, type FS } from "@/components/forms";
+import { SearchSelect } from "@/components/search-select";
 
 type Acc = { id: string; code: string; name: string };
 type Line = { a: string; d: string; c: string; n: string };
@@ -41,7 +42,7 @@ export function VoucherForm({ kind, accounts, boxes, todayStr }: { kind: "receip
           <thead><tr><th>الحساب</th><th>مدين</th><th>دائن</th><th>البيان</th><th></th></tr></thead>
           <tbody>{lines.map((l, i) => (
             <tr key={i}>
-              <td style={{ minWidth: 260 }}><select className="sel" value={l.a} onChange={(e) => set(i, { a: e.target.value })}><option value="">—</option>{opt(accounts)}</select></td>
+              <td style={{ minWidth: 280 }}><SearchSelect options={accounts.map((a) => ({ id: a.id, label: `${a.code} — ${a.name}` }))} value={l.a} onChange={(id) => set(i, { a: id })} placeholder="ابحث عن الحساب بالاسم أو الرقم…" /></td>
               <td><input className="inp num" type="number" min="0" step="any" value={l.d} onChange={(e) => set(i, { d: e.target.value, c: e.target.value ? "" : l.c })} style={{ width: 120 }} /></td>
               <td><input className="inp num" type="number" min="0" step="any" value={l.c} onChange={(e) => set(i, { c: e.target.value, d: e.target.value ? "" : l.d })} style={{ width: 120 }} /></td>
               <td><input className="inp" value={l.n} onChange={(e) => set(i, { n: e.target.value })} /></td>

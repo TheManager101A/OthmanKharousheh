@@ -1,90 +1,88 @@
 import Link from "next/link";
-import { AutoSelect } from "@/components/forms";
-import { ChequesForm } from "@/components/cheques-form";
-import { ChequeTag, Empty, Money, PageHead, SubNav } from "@/components/ui";
+import { Empty, Money, PageHead, SubNav, Tag } from "@/components/ui";
+import { SearchSelect } from "@/components/search-select";
 import { canEdit, requireModule } from "@/lib/auth";
+import { accBySys, accOptions, CHQ_STATUS, loadAccounts } from "@/lib/accounting";
 import { dshow, today } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
-import { setChequeStatus } from "../actions";
+import { chequeMoveForm } from "../pro-actions";
 
-const VIEWS: [string, string][] = [["all", "كل الشيكات"], ["pending", "بانتظار الإيداع"], ["due", "مستحقة اليوم أو قبل"], ["deposited", "مودعة بالبنك"], ["cleared", "محصّلة"], ["bounced", "مرتجعة"]];
+const IN_VIEWS: [string, string][] = [["all", "الكل"], ["portfolio", "بالمحفظة"], ["due", "مستحقة اليوم أو قبل"], ["deposited", "محوّلة للبنك"], ["endorsed", "مجيّرة"], ["returned", "راجعة من البنك"], ["bounced", "راجعة على أصحابها"], ["cleared", "محصّلة"]];
+const OUT_VIEWS: [string, string][] = [["all", "الكل"], ["issued", "بانتظار الصرف"], ["due", "مستحقة اليوم أو قبل"], ["cleared", "مصروفة"], ["bounced", "راجعة"]];
 
-export default async function Cheques({ searchParams }: { searchParams: Promise<{ v?: string; customer?: string; q?: string }> }) {
+type Row = { id: string; no: number; dir: string; cheque_no: string | null; bank: string | null; due_date: string | null; amount: number; status: string; received_on: string; party: { id: string; name: string } | null; holder: { id: string; name: string } | null };
+
+/** محفظة الشيكات: الواردة والصادرة، وكل حركة عليها (تحويل، تحصيل، تجيير، إرجاع، راجع، تغيير استحقاق) بسند قيد تلقائي. */
+export default async function Cheques({ searchParams }: { searchParams: Promise<{ d?: string; v?: string; q?: string }> }) {
   const me = await requireModule("fin");
   const sp = await searchParams;
   const ed = canEdit(me, "fin");
-  const v = sp.v === "new" && ed ? "new" : VIEWS.some(([k]) => k === sp.v) ? sp.v! : "all";
-  const sb = await db();
+  const dir = sp.d === "out" ? "out" : "in";
+  const views = dir === "in" ? IN_VIEWS : OUT_VIEWS;
+  const v = views.some(([k]) => k === sp.v) ? sp.v! : "all";
   const t = today();
-  const nav = (
-    <SubNav items={[
-      ...VIEWS.map(([k, l]) => ({ href: `/finance/cheques?v=${k}`, label: l, on: v === k })),
-      ...(ed ? [{ href: "/finance/cheques?v=new", label: "＋ شيك جديد", on: v === "new", add: true }] : []),
-    ]} />
+  const sb = await db();
+  let q = sb.from("kh_cheques").select("id, no, dir, cheque_no, bank, due_date, amount, status, received_on, party:kh_accounts!kh_cheques_party_account_id_fkey(id, name), holder:kh_accounts!kh_cheques_holder_account_id_fkey(id, name)").eq("dir", dir).order("due_date", { ascending: true, nullsFirst: false }).limit(2000);
+  if (v === "due") q = q.in("status", dir === "in" ? ["portfolio", "deposited"] : ["issued"]).lte("due_date", t);
+  else if (v !== "all") q = q.eq("status", v);
+  if (sp.q) { const s = sp.q.replace(/[%,()]/g, ""); q = q.or(`cheque_no.ilike.%${s}%,bank.ilike.%${s}%`); }
+  const [{ data }, all] = await Promise.all([q, loadAccounts()]);
+  let rows = (data ?? []) as unknown as Row[];
+  if (sp.q) { const s = sp.q.trim(); const { data: byParty } = await sb.from("kh_cheques").select("id, no, dir, cheque_no, bank, due_date, amount, status, received_on, party:kh_accounts!kh_cheques_party_account_id_fkey!inner(id, name), holder:kh_accounts!kh_cheques_holder_account_id_fkey(id, name)").eq("dir", dir).ilike("party.name", `%${s.replace(/[%,()]/g, "")}%`).limit(500); (byParty ?? []).forEach((r) => { if (!rows.some((x) => x.id === r.id)) rows.push(r as unknown as Row); }); }
+  if (v !== "all" && v !== "due") rows = rows.filter((r) => r.status === v);
+  const boxes = ["bank", "cash"].map((k) => accBySys(all, k)).filter(Boolean).map((a) => ({ id: a!.id, label: a!.name }));
+  const parties = accOptions(all);
+  const Mv = ({ id, kind, label, cls, children, confirm }: { id: string; kind: string; label: string; cls?: string; children?: React.ReactNode; confirm?: string }) => (
+    <form action={chequeMoveForm} title={confirm}>
+      <input type="hidden" name="id" value={id} /><input type="hidden" name="kind" value={kind} />{children}
+      <button className={`btn sm ${cls ?? ""}`}>{label}</button>
+    </form>
   );
-
-  if (v === "new") {
-    const [cust, orders] = await Promise.all([
-      sb.from("kh_customers").select("id, name, phone").order("name").limit(3000),
-      sp.customer ? sb.from("kh_orders_v").select("id, code, statement, remaining").eq("customer_id", sp.customer).eq("cancelled", false).gt("remaining", 0).order("no", { ascending: false }) : Promise.resolve({ data: [] as { id: string; code: string; statement: string | null; remaining: number }[] }),
-    ]);
-    return (
-      <>
-        <PageHead title="إدخال شيك جديد" sub="اختار الزبون، وبعدها دخّل شيك أو أكثر مرة وحدة (رقم الشيك، البنك، تاريخ الاستحقاق، المبلغ). الشيكات بتنحسب من مدفوعات الزبون." />
-        {nav}
-        <div className="card" style={{ maxWidth: 900 }}>
-          <form method="get" className="fl">
-            <input type="hidden" name="v" value="new" />
-            <label className="fld" style={{ flex: 1 }}>الزبون
-              <AutoSelect name="customer" defaultValue={sp.customer ?? ""}><option value="">— اختار الزبون —</option>{(cust.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}{c.phone ? ` · ${c.phone}` : ""}</option>)}</AutoSelect>
-            </label>
-          </form>
-          {sp.customer ? <ChequesForm key={sp.customer} customerId={sp.customer} orders={(orders.data ?? []).map((o) => ({ id: o.id, label: `${o.code} — ${o.statement ?? ""} — متبقي ${Math.round(Number(o.remaining))} ₪` }))} /> : <Empty>اختار الزبون أول</Empty>}
-        </div>
-      </>
-    );
-  }
-
-  let q = sb.from("kh_payments").select("id, amount, cheque_no, cheque_bank, cheque_due, cheque_status, kh_customers(id, name), kh_orders(id, code)").eq("method", "cheque").order("cheque_due", { ascending: true, nullsFirst: false });
-  if (v === "due") q = q.eq("cheque_status", "pending").lte("cheque_due", t);
-  else if (v !== "all") q = q.eq("cheque_status", v);
-  if (sp.q) { const s = sp.q.replace(/[%,()]/g, ""); q = q.or(`cheque_no.ilike.%${s}%,cheque_bank.ilike.%${s}%`); }
-  const { data } = await q;
-  const rows = data ?? [];
   return (
     <>
-      <PageHead title="الشيكات" sub="الشيك بيمشي: بانتظار الإيداع ← مودع بالبنك ← محصّل أو مرتجع. المرتجع بينشال من مدفوعات الزبون لحاله." />
-      {nav}
+      <PageHead title="الشيكات" sub={dir === "in" ? "الشيكات الواردة: بالمحفظة ← تحويل للبنك ← تحصيل، أو تجيير لمورد، أو راجع. كل حركة بتعمل سند قيد لحالها، وبتقدر تغيّر موعد الاستحقاق." : "الشيكات الصادرة من عنا (من سندات الصرف): بانتظار الصرف ← مصروف من البنك، أو راجع. كل حركة بسند قيد تلقائي."} />
+      <SubNav items={[
+        { href: "/finance/cheques?d=in", label: "📥 الشيكات الواردة", on: dir === "in" },
+        { href: "/finance/cheques?d=out", label: "📤 الشيكات الصادرة", on: dir === "out" },
+        ...(ed ? [{ href: "/finance/vouchers?v=new-receipt", label: "＋ سند قبض بشيكات", on: false, add: true }, { href: "/finance/vouchers?v=new-payment", label: "＋ سند صرف بشيكات", on: false, add: true }] : []),
+      ]} />
       <div className="card">
+        <div className="fl" style={{ gap: 6 }}>{views.map(([k, l]) => <Link key={k} href={`/finance/cheques?d=${dir}&v=${k}`} className={`pill${v === k ? " on" : ""}`}>{l}</Link>)}</div>
         <form method="get" className="filters">
-          <input type="hidden" name="v" value={v} />
-          <label className="fld" style={{ flex: 1, maxWidth: 360 }}>بحث<input className="inp" name="q" defaultValue={sp.q} placeholder="رقم الشيك أو البنك" /></label>
+          <input type="hidden" name="d" value={dir} /><input type="hidden" name="v" value={v} />
+          <label className="fld" style={{ flex: 1, maxWidth: 380 }}>بحث<input className="inp" name="q" defaultValue={sp.q} placeholder="رقم الشيك، البنك، أو اسم الزبون/المورد" /></label>
         </form>
         {rows.length === 0 ? <Empty>ما في شيكات</Empty> : (
           <div className="tw"><table>
-            <thead><tr><th>رقم الشيك</th><th>البنك</th><th>الزبون</th><th>الطلبية</th><th>المبلغ</th><th>الاستحقاق</th><th>الحالة</th><th>تغيير الحالة</th><th></th></tr></thead>
+            <thead><tr><th>رقم الشيك</th><th>البنك</th><th>{dir === "in" ? "من" : "لـ"}</th><th>المبلغ</th><th>الاستحقاق</th><th>الحالة</th>{ed ? <th>الحركات</th> : null}<th></th></tr></thead>
             <tbody>{rows.map((c) => {
-              const cu = c.kh_customers as unknown as { id: string; name: string } | null, o = c.kh_orders as unknown as { id: string; code: string } | null;
-              const due = c.cheque_due && c.cheque_due <= t && c.cheque_status === "pending";
-              const St = ({ s, label, cls }: { s: string; label: string; cls?: string }) => <form action={setChequeStatus}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="status" value={s} /><button className={`btn sm ${cls ?? ""}`}>{label}</button></form>;
+              const due = c.due_date && c.due_date <= t && ["portfolio", "deposited", "issued"].includes(c.status);
+              const st = CHQ_STATUS[c.status];
               return (
                 <tr key={c.id}>
-                  <td className="num"><b>{c.cheque_no ?? "—"}</b></td><td>{c.cheque_bank ?? "—"}</td>
-                  <td>{cu ? <Link href={`/customers/${cu.id}`}>{cu.name}</Link> : "—"}</td><td className="num">{o?.code ?? "على الحساب"}</td>
+                  <td className="num"><b>{c.cheque_no ?? "—"}</b></td><td>{c.bank ?? "—"}</td>
+                  <td>{c.party?.name ?? "—"}{c.status === "endorsed" && c.holder ? <div className="sub">مجيّر لـ: {c.holder.name}</div> : null}</td>
                   <td><b><Money v={c.amount} /></b></td>
-                  <td className={`num${due ? " late" : ""}`}>{dshow(c.cheque_due)}{due ? " ⚠" : ""}</td>
-                  <td><ChequeTag s={c.cheque_status ?? "pending"} /></td>
-                  <td>{ed ? <span className="acts">
-                    {c.cheque_status === "pending" ? <St s="deposited" label="إيداع" /> : null}
-                    {c.cheque_status === "pending" || c.cheque_status === "deposited" ? <St s="cleared" label="تحصيل" cls="pri" /> : null}
-                    {c.cheque_status !== "bounced" && c.cheque_status !== "cleared" ? <St s="bounced" label="ارتجاع" cls="dng" /> : null}
-                    {c.cheque_status === "bounced" || c.cheque_status === "cleared" ? <St s="pending" label="إرجاع لبانتظار الإيداع" /> : null}
-                  </span> : null}</td>
-                  <td><Link href={`/finance/payments/${c.id}`} className="btn sm">عرض</Link></td>
+                  <td className={`num${due ? " late" : ""}`}>{dshow(c.due_date)}{due ? " ⚠" : ""}</td>
+                  <td><Tag tone={st?.tone ?? "mu"}>{st?.label ?? c.status}</Tag></td>
+                  {ed ? <td><div className="chq-acts">
+                    {c.dir === "in" ? <>
+                      {c.status === "portfolio" ? <Mv id={c.id} kind="deposit" label="تحويل للبنك" /> : null}
+                      {c.status === "portfolio" || c.status === "deposited" ? <Mv id={c.id} kind="clear" label="تحصيل" cls="pri"><select name="account" className="sel" style={{ height: 30, width: 100 }}>{boxes.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></Mv> : null}
+                      {c.status === "portfolio" || c.status === "returned" ? <Mv id={c.id} kind="endorse" label="تجيير"><SearchSelect name="account" options={parties} required placeholder="لمين؟" style={{ width: 170 }} /></Mv> : null}
+                      {c.status === "deposited" ? <><Mv id={c.id} kind="undeposit" label="إرجاع من التحويل" /><Mv id={c.id} kind="bank_return" label="راجع من البنك" cls="dng" /></> : null}
+                      {c.status === "endorsed" ? <Mv id={c.id} kind="unendorse" label="إرجاع المجيّر" /> : null}
+                      {["portfolio", "returned", "endorsed", "deposited"].includes(c.status) ? <Mv id={c.id} kind="bounce" label="شيك راجع" cls="dng" /> : null}
+                    </> : <>
+                      {c.status === "issued" ? <><Mv id={c.id} kind="clear" label="صُرف من البنك" cls="pri"><select name="account" className="sel" style={{ height: 30, width: 100 }}>{boxes.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></Mv><Mv id={c.id} kind="bounce" label="راجع" cls="dng" /></> : null}
+                    </>}
+                    {["portfolio", "deposited", "returned", "issued", "endorsed"].includes(c.status) ? <Mv id={c.id} kind="due" label="تغيير الاستحقاق"><input type="date" name="due" className="inp" required style={{ height: 30, width: 135 }} defaultValue={c.due_date ?? ""} /></Mv> : null}
+                  </div></td> : null}
+                  <td><Link href={`/finance/cheques/${c.id}`} className="btn sm">الحركات</Link></td>
                 </tr>
               );
             })}</tbody>
-            <tfoot><tr style={{ fontWeight: 700 }}><td colSpan={4}>المجموع ({rows.length} شيك)</td><td><Money v={rows.reduce((a, r) => a + Number(r.amount), 0)} /></td><td colSpan={4}></td></tr></tfoot>
+            <tfoot><tr style={{ fontWeight: 700 }}><td colSpan={3}>المجموع ({rows.length} شيك)</td><td><Money v={rows.reduce((a, r) => a + Number(r.amount), 0)} /></td><td colSpan={ed ? 4 : 3}></td></tr></tfoot>
           </table></div>
         )}
       </div>

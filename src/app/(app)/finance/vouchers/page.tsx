@@ -2,15 +2,16 @@ import Link from "next/link";
 import { VoucherForm } from "@/components/voucher-form";
 import { Empty, Money, PageHead, SubNav, Tag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
-import { loadAccounts, VOUCHER_KINDS } from "@/lib/accounting";
+import { accBySys, accOptions, loadAccounts, VOUCHER_KINDS } from "@/lib/accounting";
+import { VoucherProForm } from "@/components/fin-forms";
 import { dshow, today } from "@/lib/format";
 import { monthRange } from "@/lib/finance";
 import { db } from "@/lib/supabase/server";
 
-const LIST: [string, string][] = [["all", "كل السندات"], ["receipt", "سندات القبض"], ["payment", "سندات الدفع"], ["journal", "سندات القيد"], ["sale", "فواتير المبيعات"], ["purchase", "فواتير المشتريات"]];
-const NEW: [string, string][] = [["new-receipt", "＋ سند قبض"], ["new-payment", "＋ سند دفع"], ["new-journal", "＋ سند قيد"]];
+const LIST: [string, string][] = [["all", "كل السندات"], ["receipt", "سندات القبض"], ["payment", "سندات الصرف"], ["journal", "سندات القيد"], ["sale", "فواتير المبيعات"], ["purchase", "فواتير المشتريات"]];
+const NEW: [string, string][] = [["new-receipt", "＋ سند قبض"], ["new-payment", "＋ سند صرف"], ["new-journal", "＋ سند قيد"]];
 
-export default async function Vouchers({ searchParams }: { searchParams: Promise<{ v?: string; m?: string; q?: string }> }) {
+export default async function Vouchers({ searchParams }: { searchParams: Promise<{ v?: string; m?: string; q?: string; acc?: string }> }) {
   const me = await requireModule("fin");
   const sp = await searchParams;
   const ed = canEdit(me, "fin");
@@ -18,13 +19,23 @@ export default async function Vouchers({ searchParams }: { searchParams: Promise
   const nav = <SubNav items={[...LIST.map(([k, l]) => ({ href: `/finance/vouchers?v=${k}`, label: l, on: v === k })), ...(ed ? NEW.map(([k, l]) => ({ href: `/finance/vouchers?v=${k}`, label: l, on: v === k, add: true })) : [])]} />;
   if (v.startsWith("new-")) {
     const kind = v.slice(4) as "receipt" | "payment" | "journal";
-    const accounts = (await loadAccounts()).filter((a) => !a.is_group && a.active);
-    const boxes = accounts.filter((a) => a.sys_key === "cash" || a.sys_key === "bank" || a.sys_key === "cheques_in");
+    const all = await loadAccounts();
+    const accounts = all.filter((a) => !a.is_group && a.active);
+    const boxes = ["cash", "bank"].map((k) => accBySys(all, k)).filter(Boolean).map((a) => ({ id: a!.id, label: `${a!.code} — ${a!.name}` }));
+    let portfolio: { id: string; label: string; amount: number }[] = [];
+    if (kind === "payment") {
+      const { data } = await (await db()).from("kh_cheques").select("id, cheque_no, bank, due_date, amount, status, kh_accounts!kh_cheques_party_account_id_fkey(name)").eq("dir", "in").in("status", ["portfolio", "returned"]).order("due_date");
+      portfolio = (data ?? []).map((c) => ({ id: c.id, amount: Number(c.amount), label: `شيك ${c.cheque_no ?? "—"} · ${c.bank ?? ""} · ${dshow(c.due_date)} · ${Number(c.amount).toLocaleString("en-US")} ₪ — من ${(c.kh_accounts as unknown as { name: string } | null)?.name ?? "—"}${c.status === "returned" ? " (راجع من البنك)" : ""}` }));
+    }
     return (
       <>
-        <PageHead title={VOUCHER_KINDS[kind]} sub={kind === "journal" ? "قيد يومية بأكثر من حساب: لازم مجموع المدين يساوي مجموع الدائن." : kind === "receipt" ? "قبض مبلغ لصندوق أو بنك من أي حساب (وسيط، إيراد، رأس مال…)." : "دفع مبلغ من صندوق أو بنك لأي حساب (مصروف، مورد، مسحوبات…)."} />
+        <PageHead title={VOUCHER_KINDS[kind]} sub={kind === "journal" ? "قيد يومية بأكثر من حساب: لازم مجموع المدين يساوي مجموع الدائن." : kind === "receipt" ? "قبض من أي حساب: نقدي و/أو شيكات (رقم، بنك، استحقاق). الشيكات بتدخل محفظة الشيكات الواردة لحالها." : "صرف لأي حساب: نقدي، شيكات صادرة من عنا، أو تجيير شيكات واردة من المحفظة."} />
         {nav}
-        <div className="card" style={{ maxWidth: 980 }}><VoucherForm kind={kind} accounts={accounts.map((a) => ({ id: a.id, code: a.code, name: a.name }))} boxes={boxes.map((a) => ({ id: a.id, code: a.code, name: a.name }))} todayStr={today()} /></div>
+        <div className="card" style={{ maxWidth: 1000 }}>
+          {kind === "journal"
+            ? <VoucherForm kind={kind} accounts={accounts.map((a) => ({ id: a.id, code: a.code, name: a.name }))} boxes={boxes.map((b) => ({ id: b.id, code: "", name: b.label }))} todayStr={today()} />
+            : <VoucherProForm kind={kind} parties={accOptions(all)} boxes={boxes} portfolio={portfolio} todayStr={today()} defaultParty={sp.acc} />}
+        </div>
       </>
     );
   }

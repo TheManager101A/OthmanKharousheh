@@ -2,11 +2,11 @@ import Link from "next/link";
 import { ActionForm, Submit } from "@/components/forms";
 import { Money, PageHead, SubNav, Tag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
-import { ACC_TYPES, depth, loadAccounts, loadLines, natural, rollup } from "@/lib/accounting";
+import { ACC_TYPES, depth, descendants, loadAccounts, loadLines, natural, rollup } from "@/lib/accounting";
 import { addAccount } from "../acc-actions";
 
 /** دليل الحسابات بأرصدتها، زي الشامل. */
-export default async function Accounts({ searchParams }: { searchParams: Promise<{ v?: string; parent?: string }> }) {
+export default async function Accounts({ searchParams }: { searchParams: Promise<{ v?: string; parent?: string; q?: string }> }) {
   const me = await requireModule("fin");
   const sp = await searchParams;
   const ed = canEdit(me, "fin");
@@ -20,7 +20,7 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
     const suggest = parent ? (() => { const len = parent.code.length <= 2 ? 4 : parent.code.length + 4; const nums = kids.map((k) => Number(k.code)).filter((x) => String(x).length === len); return nums.length ? String(Math.max(...nums) + 1) : parent.code + "0".repeat(len - parent.code.length - 1) + "1"; })() : "";
     return (
       <>
-        <PageHead title="حساب جديد" sub="الحساب الجديد بيتبع نوع الحساب الرئيسي اللي تحته. حسابات الوسطاء والموردين بتنعمل لحالها أول ما يصير إلهم حركة." />
+        <PageHead title="حساب جديد" sub="الحساب الجديد بيتبع نوع الحساب الرئيسي اللي تحته. حسابات الزبائن والموردين بتنعمل لحالها أول ما ينضافوا." />
         {nav}
         <div className="card" style={{ maxWidth: 760 }}>
           <form method="get" className="fl"><input type="hidden" name="v" value="new" />
@@ -43,14 +43,23 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
     );
   }
   const totals = rollup(accounts, await loadLines());
+  // بحث بدليل الحسابات: الحساب اللي بيطابق مع الحسابات الرئيسية فوقه
+  const term = (sp.q ?? "").trim();
+  const shown = !term ? accounts : (() => {
+    const hit = accounts.filter((a) => a.name.includes(term) || a.code.startsWith(term));
+    const keep = new Set<string>();
+    hit.forEach((a) => { let x: typeof a | undefined = a; while (x) { keep.add(x.id); x = accounts.find((y) => y.id === x!.parent_id); } descendants(accounts, a.id).forEach((d) => keep.add(d)); });
+    return accounts.filter((a) => keep.has(a.id));
+  })();
   return (
     <>
       <PageHead title="دليل الحسابات" sub="كل حساب بمجموع حركاته المدينة والدائنة ورصيده. اكبس على أي حساب لكشف حسابه." />
       {nav}
       <div className="card">
+        <form method="get" className="filters"><label className="fld" style={{ flex: 1, maxWidth: 380 }}>بحث بالدليل<input className="inp" name="q" defaultValue={sp.q} placeholder="اسم الحساب أو رقمه (مثال: كهرباء، 1104، اسم الزبون)" /></label></form>
         <div className="tw"><table className="acc-tree">
           <thead><tr><th>رمز الحساب</th><th>اسم الحساب</th><th>النوع</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead>
-          <tbody>{accounts.map((a) => {
+          <tbody>{shown.map((a) => {
             const s = totals.get(a.id) ?? { d: 0, c: 0 };
             const bal = natural(a, s);
             const dp = depth(accounts, a);

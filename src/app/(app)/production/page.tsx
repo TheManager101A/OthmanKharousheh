@@ -4,6 +4,8 @@ import { requireModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
 import { dshow } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
+import { orderMatch } from "@/lib/ships";
+import { OrderSearch } from "@/components/order-search";
 
 type St = { key: string; label: string; hint: string; done: (o: OrderRow) => boolean; applies: (o: OrderRow) => boolean };
 const hasFabric = (o: OrderRow) => !!o.fabric_name || !!o.cutter_details;
@@ -16,12 +18,12 @@ const STATIONS: St[] = [
   { key: "ready", label: "🚚 جاهزة للنقل", hint: "لحالها لما تكون جاهزة خشب وقماش وتصنيع", done: (o) => o.progress >= 100, applies: () => true },
 ];
 
-export default async function Production({ searchParams }: { searchParams: Promise<{ dept?: string; done?: string }> }) {
+export default async function Production({ searchParams }: { searchParams: Promise<{ dept?: string; done?: string; q?: string }> }) {
   await requireModule("prod");
   const sp = await searchParams;
   const sb = await db();
   const { data } = await sb.from("kh_orders_v").select("*").eq("cancelled", false).eq("approved", true).in("location", ["factory", "company_wh"]).neq("sold", "yes").neq("loaded", "yes").order("due_date", { ascending: true, nullsFirst: false });
-  const rows = (data ?? []) as OrderRow[];
+  const rows = ((data ?? []) as OrderRow[]).filter((o) => orderMatch(o, sp.q));
   const shown = sp.dept ? STATIONS.filter((d) => d.key === sp.dept) : STATIONS;
   const Flag = ({ on, l }: { on: boolean; l: string }) => <Tag tone={on ? "ok" : "mu"}>{on ? "✓" : "…"} {l}</Tag>;
   return (
@@ -33,6 +35,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
           <Link href={`/production?${sp.dept ? `dept=${sp.dept}&` : ""}${sp.done ? "" : "done=1"}`} className={`pill${sp.done ? " on" : ""}`}>إظهار المكتملة</Link>
         </div>
       </PageHead>
+      <OrderSearch q={sp.q} hidden={{ dept: sp.dept, done: sp.done }} />
       <div className="grid" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${shown.length === 1 ? 420 : 260}px, 1fr))` }}>
         {shown.map((d) => {
           const all = rows.filter(d.applies);

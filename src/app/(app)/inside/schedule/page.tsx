@@ -5,13 +5,16 @@ import { canEdit, requireModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
 import { addDays, dshow, today } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
+import { orderMatch } from "@/lib/ships";
+import { OrderSearch } from "@/components/order-search";
 
-export default async function InsideSchedule() {
+export default async function InsideSchedule({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q } = await searchParams;
   const me = await requireModule("inv2");
   const ed = canEdit(me, "inv2") || canEdit(me, "deliv");
   const sb = await db();
   const { data } = await sb.from("kh_orders_v").select("*").in("location", ["inside_wh", "to_inside"]).eq("cancelled", false);
-  const rows = ((data ?? []) as OrderRow[]).map((o) => ({ ...o, when: o.delivery_appt ?? o.due_date })).sort((a, b) => ((a.when ?? "9") < (b.when ?? "9") ? -1 : 1));
+  const rows = ((data ?? []) as OrderRow[]).filter((o) => orderMatch(o, q)).map((o) => ({ ...o, when: o.delivery_appt ?? o.due_date })).sort((a, b) => ((a.when ?? "9") < (b.when ?? "9") ? -1 : 1));
   const t = today(), wk = addDays(t, 7);
   const groups: [string, typeof rows, string][] = [
     ["متأخرة عن موعدها", rows.filter((r) => r.when && r.when < t), "er"],
@@ -25,6 +28,7 @@ export default async function InsideSchedule() {
       <PageHead title="مواعيد التسليم للزبائن" sub="مرتبة حسب موعد التسليم اللي انحط من بداية الطلبية. بتقدر تثبّت موعد التسليم المتفق مع الزبون، وبعدها تجهّز نقلة التوصيل.">
         {ed ? <Link href="/delivery/customers" className="btn pri">🚚 تجهيز توصيل للزبائن</Link> : null}
       </PageHead>
+      <OrderSearch q={q} />
       {rows.length === 0 ? <Empty>لا بضاعة بانتظار التسليم</Empty> : groups.filter((g) => g[1].length).map(([label, list, tone]) => (
         <div key={label} className="card">
           <div className="hd"><h2>{label}</h2><Tag tone={tone}>{list.length}</Tag></div>
