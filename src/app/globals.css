@@ -490,3 +490,14 @@ tbody.jgroup { border-bottom: 2px solid var(--bd); }
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .lines-t{table-layout:auto}
+
+/* تحميل الصفحات */
+.pg-loading { padding: 18px; display: grid; gap: 14px; }
+.pg-loading .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.pg-bar { position: fixed; top: 0; inset-inline: 0; height: 3px; z-index: 999; background: linear-gradient(90deg, transparent, var(--br), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: pgbar 1s linear infinite; }
+@keyframes pgbar { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+.sk { border-radius: 10px; background: linear-gradient(90deg, #eee8df 25%, #f6f2ec 50%, #eee8df 75%); background-size: 200% 100%; animation: sk 1.2s ease-in-out infinite; height: 80px; }
+.sk-h { height: 34px; width: 40%; }
+.sk-t { height: 320px; }
+.sk-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
