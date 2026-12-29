@@ -11,13 +11,17 @@ export type Me = {
 /** Current signed-in staff member with their permission levels, or null. */
 export const getMe = cache(async (): Promise<Me | null> => {
   const sb = await db();
-  const { data: auth } = await sb.auth.getUser();
-  if (!auth.user) return null;
-  const { data: s } = await sb.from("kh_staff").select("id, email, full_name, role, active, must_change_password").eq("auth_user_id", auth.user.id).maybeSingle();
+  // getClaims بيتحقق من التوقيع محلياً بدل رحلة لسيرفر المصادقة؛ والموظف والصلاحيات بطلب واحد متوازي.
+  const { data: auth } = await sb.auth.getClaims();
+  const uid = auth?.claims?.sub;
+  if (!uid) return null;
+  const [{ data: s }, { data: p }] = await Promise.all([
+    sb.from("kh_staff").select("id, email, full_name, role, active, must_change_password").eq("auth_user_id", uid).maybeSingle(),
+    sb.from("kh_role_perms").select("role, module, level"),
+  ]);
   if (!s || !s.active) return null;
-  const { data: p } = await sb.from("kh_role_perms").select("module, level").eq("role", s.role);
   const perms = Object.fromEntries(MODULES.map((m) => [m.key, "n"])) as Record<Module, Level>;
-  (p ?? []).forEach((r) => { perms[r.module as Module] = r.level as Level; });
+  (p ?? []).filter((r) => r.role === s.role).forEach((r) => { perms[r.module as Module] = r.level as Level; });
   return { id: s.id, email: s.email, name: s.full_name, role: s.role, mustChangePassword: s.must_change_password, perms };
 });
 

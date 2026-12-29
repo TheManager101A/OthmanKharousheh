@@ -17,27 +17,26 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (me.mustChangePassword) redirect("/change-password");
   const sb = await db();
   const counts: Record<string, number> = {};
-  if (canView(me, "support")) {
-    const { count } = await sb.from("kh_tickets").select("id", { count: "exact", head: true }).in("status", ["new", "in_progress", "waiting"]);
-    counts.support = count ?? 0;
-  }
-  if (canView(me, "dash")) {
+  const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+  const in15 = new Date(Date.parse(t + "T12:00:00Z") + 15 * 864e5).toISOString().slice(0, 10);
+  const none = Promise.resolve({ count: 0 });
+  const dash = canView(me, "dash");
+  // كل العدّادات بطلب متوازي واحد بدل طلبات ورا بعض
+  const [tk, r, n, pa, pe, un] = await Promise.all([
+    canView(me, "support") ? sb.from("kh_tickets").select("id", { count: "exact", head: true }).in("status", ["new", "in_progress", "waiting"]) : none,
     // تنبيهات المدير: طلبيات قرّب موعدها (15 يوم) ولسا ما بلّشت + ملاحظات الدعم الجديدة
-    const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
-    const in15 = new Date(Date.parse(t + "T12:00:00Z") + 15 * 864e5).toISOString().slice(0, 10);
-    const [r, n, pa, pe] = await Promise.all([
-      sb.from("kh_orders_v").select("id", { count: "exact", head: true }).in("stage", ["new", "fabric_wait"]).gte("due_date", t).lte("due_date", in15),
-      sb.from("kh_order_notes").select("id", { count: "exact", head: true }).is("seen_at", null),
-      sb.from("kh_orders").select("id", { count: "exact", head: true }).eq("approved", false).eq("cancelled", false),
-      sb.from("kh_order_edits").select("id", { count: "exact", head: true }).eq("status", "pend"),
-    ]);
-    counts.dash = (r.count ?? 0) + (n.count ?? 0) + (me.role === "gm" ? (pa.count ?? 0) + (pe.count ?? 0) : 0);
-  }
+    dash ? sb.from("kh_orders_v").select("id", { count: "exact", head: true }).in("stage", ["new", "fabric_wait"]).gte("due_date", t).lte("due_date", in15) : none,
+    dash ? sb.from("kh_order_notes").select("id", { count: "exact", head: true }).is("seen_at", null) : none,
+    dash && me.role === "gm" ? sb.from("kh_orders").select("id", { count: "exact", head: true }).eq("approved", false).eq("cancelled", false) : none,
+    dash && me.role === "gm" ? sb.from("kh_order_edits").select("id", { count: "exact", head: true }).eq("status", "pend") : none,
+    sb.rpc("kh_unread_count"),
+  ]);
+  if (canView(me, "support")) counts.support = tk.count ?? 0;
+  if (dash) counts.dash = (r.count ?? 0) + (n.count ?? 0) + (pa.count ?? 0) + (pe.count ?? 0);
   // مخزن المنجرة جزء من قسم المنجرة: أمين المخزن بيشوف القسم حتى لو ما عنده صلاحية الإنتاج.
   const items = MODULES.filter((m) => m.inSide !== false && (canView(me, m.key) || (m.key === "prod" && canView(me, "inv"))))
     .map((m) => ({ href: m.key === "prod" && !canView(me, "prod") ? "/production/materials" : m.href, label: m.label, icon: m.icon, count: counts[m.key] }));
-  // الرسائل الداخلية لكل الموظفين
-  const { data: unread } = await sb.rpc("kh_unread_count");
+  const unread = (un as { data: unknown }).data;
   const lang = (await cookies()).get("kh_lang")?.value === "he" ? "he" : "ar";
   return (
     <>
