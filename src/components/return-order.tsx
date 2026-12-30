@@ -14,6 +14,7 @@ export function ReturnOrder({ orderId, shipId, label }: { orderId: string; shipI
   const [reason, setReason] = useState("not_received");
   const [dest, setDest] = useState("inside");
   const [details, setDetails] = useState("");
+  const [why, setWhy] = useState("");
   const [err, setErr] = useState("");
   const [pending, start] = useTransition();
   if (!open) return <button type="button" className="btn sm" style={{ color: "var(--er)" }} onClick={() => setOpen(true)}>↩ إرجاع</button>;
@@ -26,6 +27,7 @@ export function ReturnOrder({ orderId, shipId, label }: { orderId: string; shipI
             {REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </label>
+        {reason === "other" ? <label className="fld">شو السبب؟ *<input className="inp" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="اكتب سبب الإرجاع" autoFocus /></label> : null}
         <label className="fld">وين ترجع؟
           <select className="sel" value={dest} onChange={(e) => setDest(e.target.value)}>
             {DESTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -39,7 +41,8 @@ export function ReturnOrder({ orderId, shipId, label }: { orderId: string; shipI
         <div className="acts">
           <button type="button" className="btn" disabled={pending} onClick={() => setOpen(false)}>إلغاء</button>
           <button type="button" className="btn pri" disabled={pending} onClick={() => start(async () => {
-            const r = await returnOrder(orderId, shipId, reason, dest, details);
+            if (reason === "other" && !why.trim()) { setErr("اكتب شو السبب"); return; }
+            const r = await returnOrder(orderId, shipId, reason, dest, details, why);
             if (r.error) { setErr(r.error); return; }
             setOpen(false); router.refresh();
           })}>{pending ? "…" : "تأكيد الإرجاع"}</button>

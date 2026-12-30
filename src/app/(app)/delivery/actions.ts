@@ -98,12 +98,13 @@ export async function setAppointment(fd: FormData) {
 }
 
 /** إرجاع طلبية من نقلة توصيل (أمين مخزن الداخل أو المدير العام). */
-export async function returnOrder(orderId: string, shipId: string, reason: string, dest: string, details: string): Promise<FS> {
+export async function returnOrder(orderId: string, shipId: string, reason: string, dest: string, details: string, reasonText = ""): Promise<FS> {
   const me = await getMe();
   if (!me || !(canEdit(me, "inv2") || me.role === "gm")) return { error: "الإرجاع لأمين مخزن الداخل أو المدير العام" };
+  if (reason === "other" && !reasonText.trim()) return { error: "اكتب شو السبب" };
   const sb = await db();
-  const { error } = await sb.rpc("kh_return_order", { p_order: orderId, p_ship: shipId, p_reason: reason, p_dest: dest, p_details: details.slice(0, 2000) });
-  if (error) return { error: error.message.includes("forbidden") ? "لا تملك صلاحية" : "ما قدرت أسجّل الإرجاع" };
+  const { error } = await sb.rpc("kh_return_order", { p_order: orderId, p_ship: shipId, p_reason: reason, p_dest: dest, p_details: details.slice(0, 2000), p_reason_text: reasonText.trim().slice(0, 300) });
+  if (error) return { error: error.message.includes("forbidden") ? "لا تملك صلاحية" : error.message.includes("REASON_REQUIRED") ? "اكتب شو السبب" : "ما قدرت أسجّل الإرجاع" };
   refresh();
   return { ok: "انسجّل الإرجاع" };
 }

@@ -17,7 +17,7 @@ export default async function InsideIncoming({ searchParams }: { searchParams: P
   const ships = filterShips(await withOrders((data ?? []) as unknown as Ship[]), q);
   const road = ships.filter((s) => s.status === "road");
   // مرتجعات لازم ترجع للمنجرة
-  const { data: rets } = await sb.from("kh_order_returns").select("order_id, reason, details, created_at, created_by_name").eq("dest", "factory").is("arrived_factory_at", null).order("created_at");
+  const { data: rets } = await sb.from("kh_order_returns").select("order_id, reason, reason_text, details, created_at, created_by_name").eq("dest", "factory").is("arrived_factory_at", null).order("created_at");
   const rids = (rets ?? []).map((x) => x.order_id);
   const { data: rord } = rids.length ? await sb.from("kh_orders_v").select("id, code, dealer_ref, statement, cust_name").in("id", rids) : { data: [] };
   const om = new Map((rord ?? []).map((o) => [o.id, o]));
@@ -39,7 +39,7 @@ export default async function InsideIncoming({ searchParams }: { searchParams: P
               <tr key={x.order_id}>
                 <td><Link href={`/orders/${x.order_id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{ono(o)}</Link></td>
                 <td>{o?.statement ?? "—"}</td><td>{o?.cust_name ?? "—"}</td>
-                <td><Tag tone="er">{x.reason === "defect" ? "عيب مصنعي" : x.reason === "not_received" ? "الزبون ما استلمها" : "سبب آخر"}</Tag></td>
+                <td><Tag tone="er">{x.reason === "defect" ? "عيب مصنعي" : x.reason === "not_received" ? "الزبون ما استلمها" : x.reason_text || "سبب آخر"}</Tag></td>
                 <td className="wrap">{x.details ?? "—"}</td>
                 <td className="num">{dtshow(x.created_at)}{x.created_by_name ? <div className="sub">{x.created_by_name}</div> : null}</td>
                 {canArr ? <td><form action={returnArrived}><input type="hidden" name="id" value={x.order_id} /><ConfirmButton className="btn sm pri" message="الطلبية وصلت المنجرة؟ رح ترجع مش جاهزة خشب/قماش/تصنيع وبتمشي من جديد.">🏭 وصلت المنجرة</ConfirmButton></form></td> : null}
