@@ -89,7 +89,7 @@ export async function saveCompany(_p: FS, fd: FormData): Promise<FS> {
   await guard("settings", "m");
   const sb = await db();
   const { error } = await sb.from("kh_settings").upsert([
-    { key: "company", value: { name: str(fd, "name"), phone: str(fd, "phone"), address: str(fd, "address"), dealer_no: str(fd, "dealer_no") } },
+    { key: "company", value: { name: str(fd, "name"), phone: str(fd, "phone"), address: str(fd, "address"), dealer_no: str(fd, "dealer_no"), whatsapp: str(fd, "whatsapp") } },
   ]);
   if (error) return fail();
   revalidatePath("/", "layout");

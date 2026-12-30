@@ -33,11 +33,11 @@ export async function lookups() {
   return { workshops: w.data ?? [], suppliers: s.data ?? [], warehouses: wh.data ?? [], customers: c.data ?? [] };
 }
 
-export async function company(): Promise<{ name: string; phone: string; address: string; dealer_no: string }> {
+export async function company(): Promise<{ name: string; phone: string; address: string; dealer_no: string; whatsapp: string }> {
   const sb = await db();
   const { data } = await sb.from("kh_settings").select("value").eq("key", "company").maybeSingle();
   const v = (data?.value ?? {}) as Record<string, string>;
-  return { name: v.name || "مفروشات عثمان خروشة", phone: v.phone || "", address: v.address || "", dealer_no: v.dealer_no || "" };
+  return { name: v.name || "مفروشات عثمان خروشة", phone: v.phone || "", address: v.address || "", dealer_no: v.dealer_no || "", whatsapp: v.whatsapp || "" };
 }
 
 /** Active staff directory (id → name) via a definer function, readable by every staff member. */

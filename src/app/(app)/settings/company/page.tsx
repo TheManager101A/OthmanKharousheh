@@ -18,6 +18,7 @@ export default async function CompanySettings() {
             <label className="fld">الهاتف<input className="inp" name="phone" defaultValue={co.phone} dir="ltr" disabled={!ap} /></label>
             <label className="fld">العنوان<input className="inp" name="address" defaultValue={co.address} disabled={!ap} /></label>
             <label className="fld">رقم المشتغل المرخّص<input className="inp" name="dealer_no" defaultValue={co.dealer_no} dir="ltr" disabled={!ap} /></label>
+            <label className="fld">واتساب الشركة<input className="inp" name="whatsapp" defaultValue={co.whatsapp} dir="ltr" disabled={!ap} placeholder="972568228837" /></label>
           </div>
           {ap ? <Submit>حفظ</Submit> : null}
         </ActionForm>

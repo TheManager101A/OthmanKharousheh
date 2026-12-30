@@ -16,12 +16,12 @@ export function waNumber(raw: string | null | undefined): string | null {
 export type WaLine = { id: string; code: string | null; fabric: string; qty: string | null };
 
 /** زر واتساب: بيفتح محادثة المورد وفيها رمز المصنع ونوع القماش والكمية، وبيعلّم القماش «انطلب — بالطريق». */
-export function WhatsAppOrder({ phone, lines, label = "واتساب", editable }: { phone: string | null; lines: WaLine[]; label?: string; editable: boolean }) {
+export function WhatsAppOrder({ phone, lines, label = "واتساب", editable, from }: { phone: string | null; lines: WaLine[]; label?: string; editable: boolean; from?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const num = waNumber(phone);
   if (!num) return <span className="sub" title="ضيف رقم واتساب للمورد من صفحة الموردين">📵 ما في واتساب للمورد</span>;
-  const text = ["مرحبا، بدنا نطلب قماش:", ...lines.map((l) => `• رمز المصنع ${l.code ?? ""} — ${l.fabric}${l.qty ? ` — الكمية: ${l.qty}` : ""}`), "", "مفروشات عثمان خروشة"].join("\n");
+  const text = ["مرحبا، بدنا نطلب قماش:", ...lines.map((l) => `• رمز المصنع ${l.code ?? ""} — ${l.fabric}${l.qty ? ` — الكمية: ${l.qty}` : ""}`), "", `مفروشات عثمان خروشة${from ? ` — واتساب ${from}` : ""}`].join("\n");
   return (
     <button type="button" className="btn sm wa-btn" disabled={pending || !lines.length}
       onClick={() => {
