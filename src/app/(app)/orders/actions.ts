@@ -468,6 +468,19 @@ export async function decide(id: string, ok: boolean): Promise<FS> {
   return { ok: ok ? "تم الاعتماد" : "تم الرفض" };
 }
 
+/** انبعت طلب القماش للمورد (واتساب): بيصير «تم الطلب — بالطريق». */
+export async function markFabricsOrdered(ids: string[]): Promise<FS> {
+  await guard("orders", "e");
+  if (!ids.length) return fail();
+  const sb = await db();
+  const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+  const { error } = await sb.from("kh_order_fabrics").update({ order_date: t }).in("id", ids).is("order_date", null).eq("received", false);
+  if (error) return fail();
+  refresh();
+  revalidatePath("/orders/fabric");
+  return { ok: "انطلب القماش — صار بالطريق" };
+}
+
 /** Fabric orders: mark ordered from the supplier, set the expected arrival, or mark arrived. */
 export async function fabricStep(fd: FormData) {
   await guard("orders", "e");

@@ -64,6 +64,7 @@ export default async function SupplierView({ params, searchParams }: { params: P
                 <label className="fld full">الاسم<input className="inp" name="name" defaultValue={s.name} required /></label>
                 <label className="fld full">النوع<select className="sel" name="kind" defaultValue={s.kind}><Opts list={Object.entries(SUPPLIER_KINDS)} /></select></label>
                 <label className="fld full">الهاتف<input className="inp" name="phone" dir="ltr" defaultValue={s.phone ?? ""} /></label>
+                <label className="fld full">رقم الواتساب<input className="inp" name="whatsapp" dir="ltr" defaultValue={s.whatsapp ?? ""} placeholder="مثال: 0599123456" /></label>
                 <label className="fld full">العنوان<input className="inp" name="address" defaultValue={s.address ?? ""} /></label>
                 <label className="fld full">ملاحظات<input className="inp" name="notes" defaultValue={s.notes ?? ""} /></label>
               </div>

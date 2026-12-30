@@ -29,6 +29,7 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
               <label className="fld">اسم المورد<input className="inp" name="name" required /></label>
               <label className="fld">نوع المورد<select className="sel" name="kind"><Opts list={Object.entries(SUPPLIER_KINDS)} /></select></label>
               <label className="fld">الهاتف<input className="inp" name="phone" dir="ltr" /></label>
+              <label className="fld">رقم الواتساب<input className="inp" name="whatsapp" dir="ltr" placeholder="مثال: 0599123456" /></label>
               <label className="fld">العنوان<input className="inp" name="address" /></label>
               <label className="fld full">ملاحظات<input className="inp" name="notes" placeholder="مثال: بيعطي دفع على 60 يوم" /></label>
             </div>

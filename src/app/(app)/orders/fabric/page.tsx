@@ -2,6 +2,7 @@ import { blockWh } from "@/lib/auth";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/forms";
 import { OrderSearch } from "@/components/order-search";
+import { WhatsAppOrder } from "@/components/whatsapp-order";
 import { Empty, Money, PageHead, SubNav, Tag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
 import { fabricLines, type FabricLine } from "@/lib/data";
@@ -44,6 +45,7 @@ export default async function FabricOrders({ searchParams }: { searchParams: Pro
           <div className="hd">
             <h2>{rows[0].supplier_name ?? "بدون مورد محدد"}{rows[0].supplier_phone ? <span className="sub num" style={{ fontWeight: 400, marginInlineStart: 8 }}>{rows[0].supplier_phone}</span> : null}</h2>
             <span className="acts"><Tag tone="mu">{rows.length} نوع قماش</Tag><b><Money v={rows.reduce((a, r) => a + r.cost, 0)} /></b>
+              {tab === "todo" ? <WhatsAppOrder phone={rows[0].supplier_whatsapp} editable={ed} label={`واتساب للمورد (${rows.length})`} lines={rows.map((r) => ({ id: r.id, code: r.code, fabric: r.fabric_name, qty: r.qty }))} /> : null}
               {tab !== "arrived" ? <Link href={`/orders/fabric/print?supplier=${sup}&tab=${tab}`} className="btn sm">🖨 ورقة طلب للمورد</Link> : null}</span>
           </div>
           <div className="tw"><table className="fab-t">
@@ -79,7 +81,10 @@ export default async function FabricOrders({ searchParams }: { searchParams: Pro
                     ) : <Money v={r.cost} />}
                   </td>
                   {ed ? <td style={{ whiteSpace: "nowrap" }}>
-                    {tab === "todo" ? <form action={fabricStep}><input type="hidden" name="fid" value={r.id} /><input type="hidden" name="step" value="ordered" /><button className="btn sm pri">✓ تم الطلب من المورد</button></form> : null}
+                    {tab === "todo" ? <div className="fl" style={{ gap: 4 }}>
+                      <WhatsAppOrder phone={r.supplier_whatsapp} editable={ed} lines={[{ id: r.id, code: r.code, fabric: r.fabric_name, qty: r.qty }]} />
+                      <form action={fabricStep}><input type="hidden" name="fid" value={r.id} /><input type="hidden" name="step" value="ordered" /><button className="btn sm pri">✓ تم الطلب</button></form>
+                    </div> : null}
                     {tab === "ordered" ? (
                       <form action={fabricStep} className="fl" style={{ flexWrap: "nowrap" }}>
                         <input type="hidden" name="fid" value={r.id} /><input type="hidden" name="step" value="received" />
