@@ -4,6 +4,7 @@ import { Empty, Money, PageHead, StageTag, Tag } from "@/components/ui";
 import { canEdit, isWh, requireModule } from "@/lib/auth";
 import { WhOrders } from "@/components/wh-orders";
 import { HScroll } from "@/components/hscroll";
+import { fabricStates } from "@/lib/dash";
 import { HoverCard } from "@/components/hover-card";
 import { BasketBtn } from "@/components/basket-btn";
 import { OrderSearch } from "@/components/order-search";
@@ -48,6 +49,9 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
   const { data } = await q;
   const rows = (data ?? []) as OrderRow[];
   if (isWh(me)) return <WhOrders rows={rows} q={sp.q} all={sp.all === "1"} />;
+  // حالة القماش من طلبيات القماش: طلبية القصيص بتنبعت بس لما يكون القماش متوفر أو وصل
+  const fabs = await fabricStates(rows.map((r) => r.id));
+  const fabIn = (r: OrderRow) => { const f = fabs.get(r.id); return f ? f === "arrived" : !(r.fabric_available === "no" && !["yes", "exist"].includes(r.fabric_received)); };
   const canLoad = ed || me.perms.inv === "e" || me.perms.inv === "m";
   const flag = (r: OrderRow, key: string) => {
     const c = FLAG_COLS.find((x) => x.key === key)!;
@@ -116,11 +120,11 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                     <td><UrgentCell id={r.id} value={r.urgent} editable={ed} /></td>
                     <td>{flag(r, "wood_ready")}</td><td>{flag(r, "fabric_ready")}</td><td>{flag(r, "mfg_ready")}</td>
                     <td><BasketBtn id={r.id} kind="carp" sent={!!r.carp_sent_at} printed={!!r.carp_printed_at} ready={r.wood_ready === "yes"} editable={ed && !r.cancelled} /></td>
-                    <td><BasketBtn id={r.id} kind="cut" sent={!!r.cut_sent_at} printed={!!r.cut_printed_at} ready={r.fabric_ready === "yes"} editable={ed && !r.cancelled} /></td>
+                    <td><BasketBtn id={r.id} kind="cut" sent={!!r.cut_sent_at} printed={!!r.cut_printed_at} ready={r.fabric_ready === "yes"} blocked={!r.cut_sent_at && !fabIn(r)} editable={ed && !r.cancelled} /></td>
                     <td className="num sub">{r.code ?? "—"}</td>
                     <td>{r.fabric_name ?? "—"}</td>
                     <td>{r.supplier_name ?? "—"}</td>
-                    <td>{r.fabric_available === "yes" ? <Tag tone="ok">متوفر</Tag> : r.fabric_available === "no" ? (["yes", "exist"].includes(r.fabric_received) ? <Tag tone="ok">وصل ✓</Tag> : <Tag tone="er">غير متوفر</Tag>) : "—"}</td>
+                    <td>{fabs.get(r.id) === "arrived" ? <Tag tone="ok">وصل ✓ متوفر</Tag> : fabs.get(r.id) === "ordered" ? <Tag tone="wn">انطلب · بالطريق</Tag> : fabs.get(r.id) === "todo" ? <Tag tone="er">غير متوفر · لسا ما انطلب</Tag> : r.fabric_available === "yes" ? <Tag tone="ok">متوفر</Tag> : r.fabric_available === "no" ? (["yes", "exist"].includes(r.fabric_received) ? <Tag tone="ok">وصل ✓ متوفر</Tag> : <Tag tone="er">غير متوفر</Tag>) : "—"}</td>
                     <td className="num">{r.fabric_available === "no" && !["yes", "exist"].includes(r.fabric_received) ? dshow(r.fabric_expected_date) : "—"}</td>
                     <td>{flag(r, "fabric_received")}</td>
                     <td>{flag(r, "loaded")}</td><td>{flag(r, "sold")}</td>

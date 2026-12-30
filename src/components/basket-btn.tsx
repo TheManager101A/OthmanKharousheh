@@ -5,12 +5,13 @@ import { useState, useTransition } from "react";
 import { toggleBasket } from "@/app/(app)/orders/actions";
 
 /** زر بنفس سطر الطلبية: إرسال لسلة النجار/القصيص (= جاهزة خشب/قماش) أو شيلها من السلة (= مش جاهزة). */
-export function BasketBtn({ id, kind, sent, printed, ready, editable }: { id: string; kind: "carp" | "cut"; sent: boolean; printed: boolean; ready?: boolean; editable: boolean }) {
+export function BasketBtn({ id, kind, sent, printed, ready, blocked, editable }: { id: string; kind: "carp" | "cut"; sent: boolean; printed: boolean; ready?: boolean; blocked?: boolean; editable: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
   const who = kind === "carp" ? "النجار" : "القصيص";
   const label = !sent ? `＋ أرسل لسلة ${who}` : ready ? "✓ جاهزة" : kind === "carp" ? `🪚 بالنجارة${printed ? " · انطبعت" : ""}` : `✂️ بالقص${printed ? " · انطبعت" : ""}`;
+  if (blocked) return <span className="bk-btn" style={{ cursor: "default" }} title="بعد ما يوصل القماش ويتسجّل استلامه بطلبيات القماش، بتقدر تبعتها لسلة القصيص">⏳ بانتظار القماش</span>;
   const go = () => {
     if (!editable) return;
     if (sent && !confirm(`شيل الطلبية من سلة ${who}؟ رح ترجع «مش جاهزة ${kind === "carp" ? "خشب" : "قماش"}».`)) return;
