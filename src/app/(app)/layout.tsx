@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SideNav } from "@/components/nav";
 import { LangSwitch } from "@/components/lang";
 import { ChatDock } from "@/components/chat-dock";
+import { LiveRefresh } from "@/components/live-refresh";
 import { AutoFilter } from "@/components/auto-filter";
 import { TableScroll } from "@/components/table-scroll";
 import { cookies } from "next/headers";
@@ -62,6 +63,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <label htmlFor="menu-tg" className="scrim" aria-hidden="true" />
         <main className="main">{children}</main>
       </div>
+      <LiveRefresh />
       <ChatDock initialUnread={Number(unread ?? 0)} />
       <AutoFilter />
       <TableScroll />
