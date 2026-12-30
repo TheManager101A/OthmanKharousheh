@@ -8,7 +8,7 @@ import type { FS } from "@/components/forms";
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const num = (fd: FormData, k: string) => Number(str(fd, k) || 0);
 const orNull = (v: string) => (v === "" ? null : v);
-const refresh = () => { revalidatePath("/finance", "layout"); revalidatePath("/customers", "layout"); revalidatePath("/orders", "layout"); revalidatePath("/dash"); };
+const refresh = () => { revalidatePath("/finance", "layout"); revalidatePath("/customers", "layout"); revalidatePath("/orders", "layout"); revalidatePath("/dash", "layout"); };
 
 export async function addExpense(_p: FS, fd: FormData): Promise<FS> {
   const me = await guard("fin", "e");

@@ -27,7 +27,7 @@ function flagValues(fd: FormData) {
 function refresh(id?: string) {
   revalidatePath("/orders", "layout");
   revalidatePath("/production", "layout");
-  revalidatePath("/dash");
+  revalidatePath("/dash", "layout");
   if (id) revalidatePath(`/orders/${id}`);
 }
 

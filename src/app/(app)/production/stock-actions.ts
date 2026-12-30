@@ -59,5 +59,5 @@ export async function requestPurchase(fd: FormData) {
   const q = Math.max(1, Number(m.min_qty) * 2 - Number(m.qty));
   await sb.from("kh_decisions").insert({ kind: "buy", title: `شراء ${m.name} ${q} ${m.unit} (${Math.round(q * Number(m.cost)).toLocaleString("en-US")} ₪)`, requested_by: me.name, material_id: m.id, qty: q });
   revalidatePath("/production", "layout");
-  revalidatePath("/dash");
+  revalidatePath("/dash", "layout");
 }

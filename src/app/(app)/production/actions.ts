@@ -67,7 +67,7 @@ export async function setTaskDone(id: string, kind: "carp" | "cut", done: boolea
   if (error) return { error: "ما قدرت أحفظ، جرّب مرة ثانية" };
   revalidatePath("/production", "layout");
   revalidatePath("/orders", "layout");
-  revalidatePath("/dash");
+  revalidatePath("/dash", "layout");
   return { ok: done ? (kind === "carp" ? "صارت جاهزة خشب" : "صارت جاهزة قماش") : "رجعت للمهام" };
 }
 
