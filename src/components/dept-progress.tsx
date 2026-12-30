@@ -1,16 +1,19 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setDept } from "@/app/(app)/orders/actions";
 
 /** Progress of one department on one order: −10 / +10 / done, saved immediately. Finishing departments flips the Excel ready columns. */
 export function DeptProgress({ orderId, dept, value, editable }: { orderId: string; dept: string; value: number; editable: boolean }) {
-  const [v, setV] = useState(value);
+  const router = useRouter();
+  const [over, setOver] = useState<number | null>(null);
+  const v = over ?? value;
   const [pending, start] = useTransition();
   const save = (n: number) => {
-    const nv = Math.max(0, Math.min(100, n)), prev = v;
-    setV(nv);
-    start(async () => { const r = await setDept(orderId, dept, nv); if (r.error) { setV(prev); alert(r.error); } });
+    const nv = Math.max(0, Math.min(100, n));
+    setOver(nv);
+    start(async () => { const r = await setDept(orderId, dept, nv); if (r.error) alert(r.error); router.refresh(); setOver(null); });
   };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, opacity: pending ? 0.6 : 1 }}>

@@ -17,7 +17,9 @@ export function LiveRefresh() {
   useEffect(() => {
     const busy = () => {
       const a = document.activeElement as HTMLElement | null;
-      if (a && (a.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName))) return true;
+      // بيستنى بس إذا المستخدم بيكتب نص (مش قوائم الاختيار ولا مربعات الصح)
+      const typing = a && (a.isContentEditable || a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "range", "color", "file"].includes((a as HTMLInputElement).type)));
+      if (typing) return true;
       if (document.querySelector("dialog[open], .modal, .draw-pad, canvas:hover")) return true;
       return document.hidden;
     };
@@ -27,7 +29,7 @@ export function LiveRefresh() {
         if (busy()) { due.current = true; return; }
         due.current = false;
         router.refresh();
-      }, 1200);
+      }, 600);
     };
     const resume = () => { if (due.current) run(); };
 
