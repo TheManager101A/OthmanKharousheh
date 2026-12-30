@@ -1,5 +1,9 @@
 "use client";
 
+import "@fontsource/cairo/arabic-400.css";
+import "@fontsource/cairo/arabic-700.css";
+import "@fontsource/cairo/latin-400.css";
+import "@fontsource/cairo/latin-700.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -30,8 +34,8 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
   const chosen = sel.map((id) => rows.find((r) => r.id === id)).filter(Boolean) as BasketRow[];
   const n = chosen.length;
   // الترتيب حسب العدد: طلبية أو ثنتين = عمود واحد بخط كبير، أكثر = عمودين، والخط بيصغر شوي مع العدد
-  const cols = "c1"; // كل طلبية مستطيل بعرض الورقة
-  const font = n <= 1 ? "f1" : n <= 2 ? "f2" : n <= 6 ? "f3" : "f4";
+  // 6 طلبيات بالصفحة كحد أقصى، وأكتر من هيك صفحة جديدة؛ ومساحة كل طلبية حسب تفاصيلها
+  const pages = Array.from({ length: Math.ceil(chosen.length / 6) }, (_, i) => chosen.slice(i * 6, i * 6 + 6));
   const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem" }).format(new Date());
   const title = kind === "carp" ? "طلبية النجار" : "طلبية القصيص";
   const mark = (printedNow: boolean) => start(async () => { await markPrinted(sel, kind, printedNow); setSel([]); router.refresh(); });
@@ -100,10 +104,11 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
       {n ? (
         <div className="pb-preview">
           <div className="screen-only sub" style={{ textAlign: "center", marginBottom: 10 }}>معاينة الطباعة — هيك رح تطلع الورقة ({n} {n === 1 ? "طلبية" : "طلبيات"})</div>
-          <div className="pb-paper">
-            <div className="pb-head"><b>{title}</b><span>{n} {n === 1 ? "طلبية" : "طلبيات"} · {today}</span></div>
-            <div className={`pb-grid ${cols} ${font}`}>
-              {chosen.map((r) => (
+          {pages.map((page, pi) => (
+          <div key={pi} className="pb-paper pb-page">
+            <div className="pb-head"><b>{title}</b><span>{n} {n === 1 ? "طلبية" : "طلبيات"} · {today}{pages.length > 1 ? ` · صفحة ${pi + 1} من ${pages.length}` : ""}</span></div>
+            <div className="pb-grid c1 pb-f16">
+              {page.map((r) => (
                 <div key={r.id} className="pb-card pb-rect">
                   <div className="pb-top">
                     <span><span className="pb-lbl">رقم الطلبية</span> <span className="pb-code num">{r.ref}</span></span>
@@ -113,8 +118,7 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
                   </div>
                   <div className="pb-row">
                     <div className="pb-main">
-                      <div className="pb-title">{r.statement}</div>
-                      <div className="pb-meta"><span>{r.cust_name ?? ""}{r.qty ? ` · ${r.qty} قطع` : ""}</span>{kind === "cut" && r.fabric_name ? <span>القماش: <b>{r.fabric_name}</b></span> : null}</div>
+                      <div className="pb-title">{r.statement}<span className="pb-sub">{r.cust_name ? ` · ${r.cust_name}` : ""}{r.qty ? ` · ${r.qty} قطع` : ""}{kind === "cut" && r.fabric_name ? ` · القماش: ${r.fabric_name}` : ""}</span></div>
                       <div className="rich" dangerouslySetInnerHTML={{ __html: r.details }} />
                     </div>
                     {r.drawing ? <img src={r.drawing} alt="" /> : null}
@@ -123,6 +127,7 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
               ))}
             </div>
           </div>
+          ))}
         </div>
       ) : null}
     </>

@@ -567,3 +567,20 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .pb-card.pb-rect .pb-row { display: flex; gap: 5mm; align-items: flex-start; }
 .pb-card.pb-rect .pb-main { flex: 1; min-width: 0; }
 .pb-card.pb-rect .pb-row img { width: 70mm; max-height: 45mm; margin-top: 0; flex-shrink: 0; }
+/* طباعة السلة: خط Cairo ثابت 16، و6 طلبيات بالصفحة */
+.pb-f16, .pb-page .pb-head { font-family: "Cairo", system-ui, sans-serif; }
+.pb-f16 { font-size: 16px !important; }
+.pb-f16 .pb-title { font-size: 17px; } .pb-f16 .pb-code { font-size: 18px; } .pb-f16 .rich { line-height: 1.55; }
+.pb-page + .pb-page { margin-top: 18px; }
+@media print { .pb-page { break-after: page; page-break-after: always; } .pb-page:last-child { break-after: auto; page-break-after: auto; } .pb-page + .pb-page { margin-top: 0; } }
+.pb-f16 .pb-card.pb-rect { padding: 1.8mm 3mm; margin-bottom: 2.5mm; border-radius: 2mm; }
+.pb-f16 .pb-card .pb-top { padding-bottom: .8mm; margin-bottom: .8mm; line-height: 1.3; }
+.pb-f16 .pb-title { margin-bottom: .5mm; line-height: 1.35; } .pb-f16 .pb-sub { font-weight: 400; font-size: 15px; color: #4a3b2e; }
+.pb-f16 .rich { line-height: 1.4; } .pb-f16 .rich p { margin: 0; }
+.pb-page .pb-head { margin-bottom: 2.5mm; }
+@media print { @page { size: A4; margin: 8mm; } }
+/* الورقة بتتقسم على عدد طلبياتها، واللي تفاصيلها أكتر بتاخد مساحة أكبر */
+.pb-page { display: flex; flex-direction: column; min-height: 276mm; }
+.pb-page .pb-grid { flex: 1; display: flex; flex-direction: column; columns: auto !important; }
+.pb-page .pb-card.pb-rect { flex: 1 0 auto; }
+@media print { .pb-page { height: 276mm; min-height: 0; overflow: hidden; } }
