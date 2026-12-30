@@ -3,14 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/forms";
 import { SHIP_SELECT, type Ship } from "@/components/shipments-list";
-import { requireModule } from "@/lib/auth";
+import { requireAnyModule } from "@/lib/auth";
 import { company } from "@/lib/data";
 import { dtshow, fmt, ono } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 
 /** Printable transport ticket: owner of the vehicle, phone, departure time, orders, and receipt signature. */
 export default async function ShipTicket({ params }: { params: Promise<{ id: string }> }) {
-  await requireModule("deliv");
+  await requireAnyModule("deliv", "inv2");
   const { id } = await params;
   const sb = await db();
   const [{ data }, co] = await Promise.all([sb.from("kh_shipments").select(SHIP_SELECT).eq("id", id).maybeSingle(), company()]);
@@ -36,7 +36,7 @@ export default async function ShipTicket({ params }: { params: Promise<{ id: str
   const box: React.CSSProperties = { background: "#F6F1E9", borderRadius: 10, padding: 10 };
   return (
     <>
-      <div className="acts noprint" style={{ marginBottom: 12 }}><PrintButton /><Link href={tr ? "/delivery" : "/delivery/customers"} className="btn">رجوع</Link></div>
+      <div className="acts noprint" style={{ marginBottom: 12 }}><PrintButton /><Link href={tr ? "/delivery" : "/inside/deliver"} className="btn">رجوع</Link></div>
       <div className="sheet">
         <div className="rowb" style={{ borderBottom: "3px solid #2a1f17", paddingBottom: 12, alignItems: "flex-start" }}>
           <div><b style={{ fontSize: 18 }}>{co.name}</b><div className="sub">{tr ? ((s as { to_inside?: boolean }).to_inside === false ? "نقل من المنجرة مباشرة للزبون" : "نقل من المنجرة إلى مخزن الداخل") : "توصيل من مخزن الداخل إلى الزبائن"}</div></div>

@@ -33,6 +33,15 @@ export const canAppr = (me: Me, m: Module) => me.perms[m] === "m";
 export const landing = (me: Me) => MODULES.find((m) => canView(me, m.key))?.href ?? "/login";
 
 /** Page guard. */
+/** يكفي يقدر يشوف وحدة من الأقسام. */
+export async function requireAnyModule(...ms: Module[]): Promise<Me> {
+  const me = await getMe();
+  if (!me) redirect("/login");
+  if (me.mustChangePassword) redirect("/change-password");
+  if (!ms.some((m) => canView(me, m))) redirect(landing(me));
+  return me;
+}
+
 export async function requireModule(m: Module): Promise<Me> {
   const me = await getMe();
   if (!me) redirect("/login");

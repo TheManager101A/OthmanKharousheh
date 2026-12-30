@@ -26,7 +26,7 @@ export default async function InsideSchedule({ searchParams }: { searchParams: P
   return (
     <>
       <PageHead title="مواعيد التسليم للزبائن" sub="مرتبة حسب موعد التسليم اللي انحط من بداية الطلبية. بتقدر تثبّت موعد التسليم المتفق مع الزبون، وبعدها تجهّز نقلة التوصيل.">
-        {ed ? <Link href="/delivery/customers" className="btn pri">🚚 تجهيز توصيل للزبائن</Link> : null}
+        {ed ? <Link href="/inside/deliver" className="btn pri">🚚 تجهيز توصيل للزبائن</Link> : null}
       </PageHead>
       <OrderSearch q={q} />
       {rows.length === 0 ? <Empty>لا بضاعة بانتظار التسليم</Empty> : groups.filter((g) => g[1].length).map(([label, list, tone]) => (

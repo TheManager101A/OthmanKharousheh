@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ShipmentForm } from "@/components/shipment-form";
 import { PageHead } from "@/components/ui";
-import { canEdit, requireModule } from "@/lib/auth";
+import { canEdit, requireAnyModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
 import { ono } from "@/lib/format";
 import { LOCATIONS } from "@/lib/meta";
@@ -11,12 +11,12 @@ import { db } from "@/lib/supabase/server";
 /** تعديل نقلة: قبل الطلوع كل شي، وبعد الطلوع السائقين والتكلفة والملاحظات. */
 export default async function EditShipment({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const me = await requireModule("deliv");
+  const me = await requireAnyModule("deliv", "inv2");
   const sb = await db();
   const { data: sh } = await sb.from("kh_shipments").select("id, no, kind, status, to_inside, note, kh_shipment_drivers(name, phone, cost, sort), kh_shipment_orders(order_id)").eq("id", id).maybeSingle();
   if (!sh) notFound();
   const kind = sh.kind === "delivery" ? "delivery" : "transfer";
-  const back = kind === "transfer" ? "/delivery" : "/delivery/customers";
+  const back = kind === "transfer" ? "/delivery" : "/inside/deliver";
   if (!(canEdit(me, "deliv") || canEdit(me, "inv") || canEdit(me, "inv2")) || sh.status === "received") {
     return <><PageHead title={`نقلة #${sh.no}`} /><div className="empty">{sh.status === "received" ? "النقلة استلمت — ما بتتعدّل" : "لا تملك صلاحية التعديل"} · <Link href={back}>رجوع</Link></div></>;
   }
