@@ -57,3 +57,27 @@ export async function saveDayTasks(_p: FS, fd: FormData): Promise<FS> {
   revalidatePath("/production", "layout");
   return { ok: "تم حفظ مهام اليوم" };
 }
+
+/** آخر اليوم: مهمة النجار/القصيص خلصت = جاهزة خشب/قماش (والثنتين = جاهزة تصنيع تلقائياً بقاعدة البيانات). */
+export async function setTaskDone(id: string, kind: "carp" | "cut", done: boolean): Promise<FS> {
+  await guard("prod", "e");
+  const sb = await db();
+  const sent = kind === "carp" ? "carp_sent_at" : "cut_sent_at";
+  const { error } = await sb.from("kh_orders").update({ [kind === "carp" ? "carp_done_at" : "cut_done_at"]: done ? new Date().toISOString() : null }).eq("id", id).not(sent, "is", null);
+  if (error) return { error: "ما قدرت أحفظ، جرّب مرة ثانية" };
+  revalidatePath("/production", "layout");
+  revalidatePath("/orders", "layout");
+  revalidatePath("/dash");
+  return { ok: done ? (kind === "carp" ? "صارت جاهزة خشب" : "صارت جاهزة قماش") : "رجعت للمهام" };
+}
+
+/** كم طلبية بيقدر يخلّص النجار والقصيص باليوم (0 = بدون حد، كلها على اليوم). */
+export async function savePlanCapacity(_p: FS, fd: FormData): Promise<FS> {
+  await guard("settings", "m");
+  const n = (k: string) => Math.max(0, Math.min(99, Math.round(Number(str(fd, k)) || 0)));
+  const sb = await db();
+  const { error } = await sb.from("kh_settings").upsert({ key: "workshop_plan", value: { carp: n("carp"), cut: n("cut") } });
+  if (error) return { error: "ما قدرت أحفظ" };
+  revalidatePath("/production/tasks");
+  return { ok: "انحفظ" };
+}

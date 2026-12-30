@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ActionForm, PrintButton, Submit } from "@/components/forms";
 import { Empty, PageHead, Tag } from "@/components/ui";
-import { canEdit, requireModule } from "@/lib/auth";
+import { canAppr, canEdit, requireModule } from "@/lib/auth";
+import { WorkshopPlan } from "@/components/workshop-plan";
 import { addDays, today } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import { saveDayTasks } from "../actions";
@@ -33,6 +34,8 @@ export default async function DayTasks({ searchParams }: { searchParams: Promise
           <PrintButton label="🖨 طباعة" />
         </div>
       </PageHead>
+      <WorkshopPlan canDone={ed} canSet={canAppr(me, "settings")} />
+      <h2 style={{ margin: "18px 0 0" }}>مهام الموظفين</h2>
       {(tasks ?? []).length ? <div className="fl noprint"><Tag tone="mu">{(tasks ?? []).length} موظف عليهم مهام</Tag><Tag tone="ok">{done} أنجزوا</Tag></div> : null}
       {(emps ?? []).length === 0 ? <Empty>أضف الموظفين أولاً من «الموظفون والرواتب»</Empty> : (
         <ActionForm action={saveDayTasks}>

@@ -74,7 +74,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
 
   return (
     <>
-      <PageHead title="سجل الطلبيات" sub="رقم الطلبية هو رقم طلبية الزبون. حط المؤشر على البيان بتطلعلك التفاصيل، وابعث الطلبية لسلة النجار أو القصيص من نفس السطر.">
+      <PageHead title="سجل الطلبيات" sub="رقم الطلبية هو رقم طلبية الزبون. حط المؤشر على البيان بتطلعلك التفاصيل، وابعث الطلبية لسلة النجار أو القصيص من نفس السطر (بتنزل بمهامهم اليومية).">
         {ed ? <Link href="/orders/new" className="btn pri">＋ طلبية جديدة</Link> : null}
       </PageHead>
 
@@ -122,8 +122,8 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                     <td className="wrap"><HoverCard card={card(r)}><Link href={`/orders/${r.id}`}><b>{r.statement ?? "—"}</b></Link>{r.notes ? <span title="فيها ملاحظات"> 📝</span> : null}</HoverCard>{r.on_hold ? <div><Tag tone="er">⏸ واقفة: {r.hold_reason}</Tag></div> : null}</td>
                     <td><UrgentCell id={r.id} value={r.urgent} editable={ed} /></td>
                     <td>{flag(r, "wood_ready")}</td><td>{flag(r, "fabric_ready")}</td><td>{flag(r, "mfg_ready")}</td>
-                    <td><BasketBtn id={r.id} kind="carp" sent={!!r.carp_sent_at} printed={!!r.carp_printed_at} editable={ed && !r.cancelled} /></td>
-                    <td><BasketBtn id={r.id} kind="cut" sent={!!r.cut_sent_at} printed={!!r.cut_printed_at} editable={ed && !r.cancelled} /></td>
+                    <td><BasketBtn id={r.id} kind="carp" sent={!!r.carp_sent_at} printed={!!r.carp_printed_at} ready={r.wood_ready === "yes"} editable={ed && !r.cancelled} /></td>
+                    <td><BasketBtn id={r.id} kind="cut" sent={!!r.cut_sent_at} printed={!!r.cut_printed_at} ready={r.fabric_ready === "yes"} editable={ed && !r.cancelled} /></td>
                     <td className="num sub">{r.code ?? "—"}</td>
                     <td>{r.fabric_name ?? "—"}</td>
                     <td>{r.supplier_name ?? "—"}</td>

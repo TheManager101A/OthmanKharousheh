@@ -271,16 +271,17 @@ export async function markPrinted(ids: string[], kind: "carp" | "cut", printed: 
   return { ok: printed ? "انتقلت للمطبوعة" : "رجعت لسلة الطباعة" };
 }
 
-/** إرسال طلبية لسلة النجار/القصيص أو إلغاؤها منها. قاعدة البيانات بتربطها: بالسلة = جاهزة خشب/قماش، شيلها = مش جاهزة. */
+/** إرسال طلبية لسلة النجار/القصيص (= دخلت نجارة/قص وبتنزل بمهامهم اليومية) أو شيلها منها (= مش جاهزة). الربط بقاعدة البيانات. */
 export async function toggleBasket(ids: string[], kind: "carp" | "cut", on: boolean): Promise<FS> {
   await guard("orders", "e");
   if (!ids.length) return fail("اختر طلبيات");
   const sb = await db();
   const col = kind === "carp" ? "carp_sent_at" : "cut_sent_at";
   const { error } = await sb.from("kh_orders").update({ [col]: on ? new Date().toISOString() : null }).in("id", ids);
-  if (error) return fail();
+  if (error) return fail(error.message.includes("FABRIC_NOT_ARRIVED") ? "قماش الطلبية لسا ما وصل — طلبية القصيص بتنبعت بس بعد وصول القماش" : undefined);
   refresh();
-  return { ok: on ? (kind === "carp" ? "انبعتت لسلة النجار — جاهزة خشب" : "انبعتت لسلة القصيص — جاهزة قماش") : "انشالت من السلة — رجعت مش جاهزة" };
+  revalidatePath("/production/tasks");
+  return { ok: on ? (kind === "carp" ? "دخلت نجارة — نزلت بمهام النجار وسلة طباعته" : "دخلت قص — نزلت بمهام القصيص وسلة طباعته") : "انشالت من السلة — رجعت مش جاهزة" };
 }
 
 export async function addItem(_p: FS, fd: FormData): Promise<FS> {

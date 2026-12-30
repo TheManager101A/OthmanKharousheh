@@ -532,3 +532,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .bk-card .bk-body img { max-width: 260px; max-height: 200px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .bk-card .bk-side { display: grid; gap: 6px; justify-items: end; }
 @media (max-width: 760px) { .bk-card .bk-body { grid-template-columns: 1fr; } .bk-card { grid-template-columns: auto 1fr; } .bk-card .bk-side { grid-column: 1 / -1; justify-items: start; grid-auto-flow: column; } }
+
+/* مهام النجار والقصيص */
+.wp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+@media (max-width: 900px) { .wp-grid { grid-template-columns: 1fr; } }
+.wp-col { gap: 10px; }
+.wp-day { display: grid; gap: 6px; }
+.wp-dh { display: flex; justify-content: space-between; align-items: center; background: var(--brs); border-radius: 8px; padding: 6px 10px; }
+.wp-done .wp-dh { background: var(--okb); }
+.wp-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--cd); }
