@@ -50,12 +50,16 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
   const rows = (data ?? []) as OrderRow[];
   if (isWh(me)) return <WhOrders rows={rows} q={sp.q} all={sp.all === "1"} />;
   // حالة القماش من طلبيات القماش: طلبية القصيص بتنبعت بس لما يكون القماش متوفر أو وصل
-  const fabs = await fabricStates(rows.map((r) => r.id));
+  const [fabs, { data: shipped }] = await Promise.all([
+    fabricStates(rows.map((r) => r.id)),
+    sb.from("kh_shipment_orders").select("order_id").in("order_id", rows.length ? rows.map((r) => r.id) : ["00000000-0000-0000-0000-000000000000"]),
+  ]);
+  const inShip = new Set((shipped ?? []).map((x) => x.order_id)); // الطلبية بنقلة: جاهزيتها مقفولة
   const fabIn = (r: OrderRow) => { const f = fabs.get(r.id); return f ? f === "arrived" : !(r.fabric_available === "no" && !["yes", "exist"].includes(r.fabric_received)); };
   const canLoad = ed || me.perms.inv === "e" || me.perms.inv === "m";
   const flag = (r: OrderRow, key: string) => {
     const c = FLAG_COLS.find((x) => x.key === key)!;
-    return <FlagCell id={r.id} field={key} kind={c.kind} value={String(r[key as keyof OrderRow])} editable={ed || (key === "loaded" && canLoad)} />;
+    return <FlagCell id={r.id} field={key} kind={c.kind} value={String(r[key as keyof OrderRow])} editable={["wood_ready", "fabric_ready", "mfg_ready"].includes(key) && inShip.has(r.id) ? false : ed || (key === "loaded" && canLoad)} />;
   };
   const sum = (k: keyof OrderRow) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
   const box = (t: string, h: string | null) => { const x = richText(h); return x ? <span className="hc-box"><b>{t}</b>{x.length > 400 ? x.slice(0, 400) + "…" : x}</span> : null; };
@@ -119,8 +123,8 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                     <td className="wrap"><HoverCard big card={card(r)}><Link href={`/orders/${r.id}`}><b>{r.statement ?? "—"}</b></Link>{r.notes ? <span title="فيها ملاحظات"> 📝</span> : null}</HoverCard>{r.on_hold ? <div><Tag tone="er">⏸ واقفة: {r.hold_reason}</Tag></div> : null}</td>
                     <td><UrgentCell id={r.id} value={r.urgent} editable={ed} /></td>
                     <td>{flag(r, "wood_ready")}</td><td>{flag(r, "fabric_ready")}</td><td>{flag(r, "mfg_ready")}</td>
-                    <td><BasketBtn id={r.id} kind="carp" sent={!!r.carp_sent_at} printed={!!r.carp_printed_at} ready={r.wood_ready === "yes"} editable={ed && !r.cancelled} /></td>
-                    <td><BasketBtn id={r.id} kind="cut" sent={!!r.cut_sent_at} printed={!!r.cut_printed_at} ready={r.fabric_ready === "yes"} blocked={!r.cut_sent_at && !fabIn(r)} editable={ed && !r.cancelled} /></td>
+                    <td><BasketBtn id={r.id} kind="carp" sent={!!r.carp_sent_at} printed={!!r.carp_printed_at} ready={r.wood_ready === "yes"} editable={ed && !r.cancelled && !inShip.has(r.id)} /></td>
+                    <td><BasketBtn id={r.id} kind="cut" sent={!!r.cut_sent_at} printed={!!r.cut_printed_at} ready={r.fabric_ready === "yes"} blocked={!r.cut_sent_at && !fabIn(r)} editable={ed && !r.cancelled && !inShip.has(r.id)} /></td>
                     <td className="num sub">{r.code ?? "—"}</td>
                     <td>{r.fabric_name ?? "—"}</td>
                     <td>{r.supplier_name ?? "—"}</td>

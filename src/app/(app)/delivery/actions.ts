@@ -41,6 +41,38 @@ export async function createShipment(_p: FS, fd: FormData): Promise<FS> {
   return { ok: "انعملت النقلة — اطبع التيكت من القائمة" };
 }
 
+/** تعديل النقلة: قبل ما تطلع كل شي (الطلبيات والوجهة والسائقين والتكلفة)، وبعد ما تطلع السائقين والتكلفة والملاحظات بس. */
+export async function updateShipment(_p: FS, fd: FormData): Promise<FS> {
+  const me = await getMe();
+  if (!me || !(canEdit(me, "deliv") || canEdit(me, "inv") || canEdit(me, "inv2"))) return { error: "لا تملك صلاحية" };
+  const id = str(fd, "id");
+  const sb = await db();
+  const { data: sh } = await sb.from("kh_shipments").select("id, kind, status").eq("id", id).maybeSingle();
+  if (!sh) return { error: "النقلة مش موجودة" };
+  if (sh.status === "received") return { error: "النقلة استلمت — ما بتتعدّل" };
+  let drivers: { name: string; phone: string; cost: number }[] = [];
+  try { drivers = (JSON.parse(str(fd, "drivers") || "[]") as { name: string; phone?: string; cost?: string }[]).map((d) => ({ name: (d.name ?? "").trim(), phone: (d.phone ?? "").trim(), cost: Math.max(0, Number(d.cost) || 0) })).filter((d) => d.name); } catch { /* */ }
+  if (!drivers.length) return { error: "اكتب اسم السائق" };
+  const orders = [...new Set(fd.getAll("order").map(String).filter(Boolean))];
+  if (sh.status === "plan" && !orders.length) return { error: "اختر طلبية واحدة على الأقل" };
+  // السائقين أول، وبعدها النقلة نفسها عشان قيد تكلفة النقل يتحدّث
+  await sb.from("kh_shipment_drivers").delete().eq("shipment_id", id);
+  await sb.from("kh_shipment_drivers").insert(drivers.map((d, i) => ({ shipment_id: id, name: d.name, phone: d.phone || null, cost: d.cost, sort: i })));
+  if (sh.status === "plan") {
+    const { data: cur } = await sb.from("kh_shipment_orders").select("order_id").eq("shipment_id", id);
+    const had = new Set((cur ?? []).map((x) => x.order_id));
+    const drop = [...had].filter((o) => !orders.includes(o)), add = orders.filter((o) => !had.has(o));
+    if (drop.length) await sb.from("kh_shipment_orders").delete().eq("shipment_id", id).in("order_id", drop);
+    if (add.length) { const { error } = await sb.from("kh_shipment_orders").insert(add.map((o) => ({ shipment_id: id, order_id: o, transport_price: 0 }))); if (error) return { error: "ما قدرت أضيف الطلبيات" }; }
+  }
+  const upd: Record<string, unknown> = { driver_name: drivers[0].name, driver_phone: drivers[0].phone || null, driver2_name: drivers[1]?.name ?? null, note: str(fd, "note") || null, total_cost: drivers.reduce((a, d) => a + d.cost, 0) };
+  if (sh.status === "plan" && sh.kind === "transfer") upd.to_inside = str(fd, "to_inside") !== "0";
+  const { error } = await sb.from("kh_shipments").update(upd).eq("id", id);
+  if (error) return { error: "ما قدرت أحفظ التعديل" };
+  refresh();
+  return { ok: "انحفظ تعديل النقلة" };
+}
+
 export async function shipStatus(fd: FormData) {
   const me = await getMe();
   if (!me) return;

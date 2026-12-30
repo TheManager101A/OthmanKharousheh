@@ -23,7 +23,7 @@ export default async function Transfers({ searchParams }: { searchParams: Promis
   const avail = ((ready ?? []) as OrderRow[]).filter((o) => !busy.has(o.id) && orderMatch(o, q));
   return (
     <>
-      <PageHead title="النقل من المنجرة لمخزن الداخل" sub="الطلبية الجاهزة بتتحوّل للنقل: اختر الطلبيات وسعر النقلة لكل وحدة، واكتب صاحب سيارة النقل ورقمه وموعد الطلوع، واطبع التيكت. لما تطلع اكبس «طلعت»، ومخزن الداخل بيأكد الاستلام." />
+      <PageHead title="النقل من المنجرة لمخزن الداخل" sub="الطلبية الجاهزة بتتحوّل للنقل: اختر الطلبيات واكتب السائقين وتكلفة النقلة واطبع التيكت. بتقدر تعدّل النقلة من «✎ تعديل». لما تطلع اكبس «طلعت»، ومخزن الداخل بيأكد الاستلام." />
       <OrderSearch q={q} />
       {canMove ? (
         <details className="card" open={avail.length > 0}><summary style={{ cursor: "pointer", fontWeight: 700 }}>🚚 الطلبيات الجاهزة للنقل ({avail.length}) — اختارها واعمل نقلة لمخزن الداخل</summary>

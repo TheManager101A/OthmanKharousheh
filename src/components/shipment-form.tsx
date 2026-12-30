@@ -1,36 +1,39 @@
 "use client";
 
 import { useState } from "react";
-import { createShipment } from "@/app/(app)/delivery/actions";
+import { createShipment, updateShipment } from "@/app/(app)/delivery/actions";
 import { ActionForm, Submit } from "@/components/forms";
 
 type O = { id: string; code: string | null; statement: string | null; cust_name: string | null; city: string | null; due: string | null; appt: string | null; where: string };
 
 /** Build a shipment (منجرة → مخزن الداخل، أو مخزن الداخل → الزبائن): driver name + phone and one cost for the whole trip — a company expense, no مقاصة. */
-export function ShipmentForm({ kind, orders }: { kind: "transfer" | "delivery"; orders: O[] }) {
-  const [sel, setSel] = useState<string[]>([]);
-  const [inside, setInside] = useState(true);
-  const [drivers, setDrivers] = useState(kind === "transfer" ? [{ name: "", phone: "", cost: "" }, { name: "", phone: "", cost: "" }] : [{ name: "", phone: "", cost: "" }]);
+export type ShipInit = { id: string; status: string; to_inside: boolean; note: string | null; drivers: { name: string; phone: string; cost: string }[]; orders: string[] };
+export function ShipmentForm({ kind, orders, init }: { kind: "transfer" | "delivery"; orders: O[]; init?: ShipInit }) {
+  const [sel, setSel] = useState<string[]>(init?.orders ?? []);
+  const [inside, setInside] = useState(init ? init.to_inside : true);
+  const [drivers, setDrivers] = useState(init?.drivers.length ? init.drivers : kind === "transfer" ? [{ name: "", phone: "", cost: "" }, { name: "", phone: "", cost: "" }] : [{ name: "", phone: "", cost: "" }]);
+  const lockOrders = !!init && init.status !== "plan"; // بعد ما تطلع النقلة: السائقين والتكلفة والملاحظات بس
   const setD = (i: number, p: Partial<{ name: string; phone: string; cost: string }>) => setDrivers(drivers.map((d, j) => (j === i ? { ...d, ...p } : d)));
-  if (!orders.length) return <div className="empty">{kind === "transfer" ? "لا طلبيات جاهزة بالمنجرة" : "لا طلبيات بمخزن الداخل"}</div>;
+  if (!orders.length && !init) return <div className="empty">{kind === "transfer" ? "لا طلبيات جاهزة بالمنجرة" : "لا طلبيات بمخزن الداخل"}</div>;
   return (
-    <ActionForm action={createShipment} resetOnOk>
+    <ActionForm action={init ? updateShipment : createShipment} resetOnOk={!init}>
       <input type="hidden" name="kind" value={kind} />
+      {init ? <input type="hidden" name="id" value={init.id} /> : null}
       {kind === "transfer" ? (
         <>
-          <div className="seg" role="radiogroup" style={{ alignSelf: "start" }}>
+          <div className="seg" role="radiogroup" style={{ alignSelf: "start", ...(lockOrders ? { pointerEvents: "none", opacity: 0.6 } : {}) }}>
             <button type="button" className={`seg-b${inside ? " on" : ""}`} onClick={() => setInside(true)}>🏬 لمخزن الداخل</button>
             <button type="button" className={`seg-b l-e${!inside ? " on" : ""}`} onClick={() => setInside(false)}>🏠 مباشرة للزبون (مش للداخل)</button>
           </div>
           <input type="hidden" name="to_inside" value={inside ? "1" : "0"} />
           {!inside ? <span className="sub" style={{ textAlign: "start" }}>الطلبيات ما بتنبعت لمخزن الداخل: أول ما تكبس «طلعت» بتتسلّم للزبون وبتنزل بالمبيعات مباشرة (وبتبلّش الكفالة).</span> : null}
           <div className="frm">
-            <label className="fld full">ملاحظات<input className="inp" name="note" placeholder="أي ملاحظة على النقلة" /></label>
+            <label className="fld full">ملاحظات<input className="inp" name="note" placeholder="أي ملاحظة على النقلة" defaultValue={init?.note ?? ""} /></label>
           </div>
         </>
       ) : (
         <div className="frm">
-          <label className="fld full">ملاحظات<input className="inp" name="note" /></label>
+          <label className="fld full">ملاحظات<input className="inp" name="note" defaultValue={init?.note ?? ""} /></label>
         </div>
       )}
       <input type="hidden" name="drivers" value={JSON.stringify(drivers)} />
@@ -52,7 +55,7 @@ export function ShipmentForm({ kind, orders }: { kind: "transfer" | "delivery"; 
           const on = sel.includes(o.id);
           return (
             <tr key={o.id} style={on ? { background: "#fbf3e2" } : undefined}>
-              <td><input type="checkbox" name="order" value={o.id} checked={on} onChange={() => setSel(on ? sel.filter((x) => x !== o.id) : [...sel, o.id])} /></td>
+              <td><input type="checkbox" name="order" value={o.id} checked={on} disabled={lockOrders} onChange={() => setSel(on ? sel.filter((x) => x !== o.id) : [...sel, o.id])} />{lockOrders && on ? <input type="hidden" name="order" value={o.id} /> : null}</td>
               <td><b className="num">{o.code}</b><div className="sub">{o.statement}</div></td>
               <td>{o.cust_name}</td>
               <td>{kind === "transfer" ? o.where : o.city ?? "—"}</td>
@@ -61,7 +64,7 @@ export function ShipmentForm({ kind, orders }: { kind: "transfer" | "delivery"; 
           );
         })}</tbody>
       </table></div>
-      <div className="acts"><span className="sub">محدّد: <b>{sel.length}</b></span><Submit>إنشاء النقلة</Submit></div>
+      <div className="acts"><span className="sub">محدّد: <b>{sel.length}</b></span><Submit>{init ? "حفظ التعديل" : "إنشاء النقلة"}</Submit></div>
     </ActionForm>
   );
 }

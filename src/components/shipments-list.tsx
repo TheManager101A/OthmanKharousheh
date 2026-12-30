@@ -34,6 +34,7 @@ export function ShipmentsList({ ships, canMove, canReceive }: { ships: Ship[]; c
             <span className="acts">
               <Tag tone={st[1]}>{st[0]}</Tag>
               <Link href={`/delivery/${s.id}`} className="btn sm">🖨 التيكت</Link>
+              {canMove && s.status !== "received" ? <Link href={`/delivery/${s.id}/edit`} className="btn sm">✎ تعديل</Link> : null}
               {canMove && s.status === "plan" ? <form action={shipStatus}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="status" value="road" /><button className="btn sm pri">🚚 طلعت</button></form> : null}
               {canReceive && s.status === "road" && s.to_inside !== false ? <form action={shipStatus}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="status" value="received" /><button className="btn sm gold">{s.kind === "transfer" ? "✓ تم الاستلام بمخزن الداخل" : "✓ تم التسليم للزبون"}</button></form> : null}
               {canMove && s.status === "plan" ? <form action={deleteShipment}><input type="hidden" name="id" value={s.id} /><ConfirmButton message="حذف النقلة؟">✕</ConfirmButton></form> : null}

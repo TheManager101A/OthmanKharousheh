@@ -24,6 +24,8 @@ function flagValues(fd: FormData) {
   return out;
 }
 
+const SHIP_LOCK = "الطلبية محطوطة بنقلة — ما بتتغيّر جاهزيتها. شيلها من النقلة أول (التوصيل ← تعديل النقلة)";
+
 function refresh(id?: string) {
   revalidatePath("/orders", "layout");
   revalidatePath("/production", "layout");
@@ -43,7 +45,7 @@ export async function setFlag(id: string, field: string, value: string): Promise
   if (!ok) return fail("صلاحيتك للعرض فقط");
   const sb = await db();
   const { error } = await sb.from("kh_orders").update({ [field]: value }).eq("id", id);
-  if (error) return fail();
+  if (error) return fail(error.message.includes("IN_SHIPMENT") ? SHIP_LOCK : undefined);
   refresh(id);
   return { ok: "تم" };
 }
@@ -278,6 +280,7 @@ export async function toggleBasket(ids: string[], kind: "carp" | "cut", on: bool
   const sb = await db();
   const col = kind === "carp" ? "carp_sent_at" : "cut_sent_at";
   const { error } = await sb.from("kh_orders").update({ [col]: on ? new Date().toISOString() : null }).in("id", ids);
+  if (error?.message.includes("IN_SHIPMENT")) return fail(SHIP_LOCK);
   if (error) return fail(error.message.includes("FABRIC_NOT_ARRIVED") ? "قماش الطلبية لسا ما وصل — طلبية القصيص بتنبعت بس بعد وصول القماش" : undefined);
   refresh();
   revalidatePath("/production/tasks");
