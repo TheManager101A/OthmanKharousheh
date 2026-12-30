@@ -8,7 +8,7 @@ import { HoverCard } from "@/components/hover-card";
 import { BasketBtn } from "@/components/basket-btn";
 import { OrderSearch } from "@/components/order-search";
 import type { OrderRow } from "@/lib/data";
-import { dshow, money, ono } from "@/lib/format";
+import { dshow, ono } from "@/lib/format";
 import { FLAG_COLS, STAGES } from "@/lib/meta";
 import { richText } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
@@ -57,20 +57,13 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
   const box = (t: string, h: string | null) => { const x = richText(h); return x ? <span className="hc-box"><b>{t}</b>{x.length > 400 ? x.slice(0, 400) + "…" : x}</span> : null; };
   const card = (r: OrderRow) => (
     <>
-      <span className="hc-h"><span className="num">{ono(r)}</span>{r.urgent ? <span style={{ color: "var(--er)" }}>⚠ مستعجلة</span> : null}</span>
-      <span style={{ fontWeight: 700 }}>{r.statement ?? "—"}</span>
-      <span className="hc-r"><span>الوسيط</span><span>{r.cust_name ?? "—"}</span></span>
-      <span className="hc-r"><span>الزبون</span><span>{[r.end_name, r.end_phone, r.end_city].filter(Boolean).join(" · ") || "—"}</span></span>
-      <span className="hc-r"><span>تاريخ الطلبية</span><span className="num">{dshow(r.order_date)}</span></span>
-      <span className="hc-r"><span>موعد التسليم</span><span className="num">{dshow(r.due_date)}{r.late ? " ⚠ متأخرة" : ""}</span></span>
-      {r.qty ? <span className="hc-r"><span>عدد القطع</span><span className="num">{r.qty}</span></span> : null}
-      {r.fabric_name ? <span className="hc-r"><span>القماش</span><span>{r.fabric_name}{r.supplier_name ? ` · ${r.supplier_name}` : ""}</span></span> : null}
-      <span className="hc-r"><span>سعر البيع</span><span className="num">{money(r.sale_price)}</span></span>
       <span className="hc-r"><span>رمز المصنع</span><span className="num">{r.code ?? "—"}</span></span>
-      {box("التفاصيل", r.details)}{box("طلبية النجار", r.carpenter_details)}{box("طلبية القصيص", r.cutter_details)}{box("ملاحظات", r.notes)}
-      {r.on_hold ? <span className="hc-box" style={{ color: "var(--er)" }}><b>واقفة</b>{r.hold_reason}</span> : null}
+      <span className="hc-r"><span>تاريخ الطلبية</span><span className="num">{dshow(r.order_date)}</span></span>
+      <span className="hc-r"><span>موعد التسليم</span><span className="num">{dshow(r.due_date)}</span></span>
+      {box("التفاصيل", r.details)}{box("طلبية النجار", r.carpenter_details)}{box("طلبية القصيص", r.cutter_details)}
     </>
   );
+
 
   return (
     <>
@@ -119,7 +112,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                   <tr key={r.id} style={r.cancelled ? { opacity: 0.5 } : undefined}>
                     <td><Link href={`/orders/${r.id}`} style={{ fontWeight: 700, color: "var(--br)" }} className="num">{ono(r)}</Link></td>
                     <td className="num">{dshow(r.order_date)}</td>
-                    <td className="wrap"><HoverCard card={card(r)}><Link href={`/orders/${r.id}`}><b>{r.statement ?? "—"}</b></Link>{r.notes ? <span title="فيها ملاحظات"> 📝</span> : null}</HoverCard>{r.on_hold ? <div><Tag tone="er">⏸ واقفة: {r.hold_reason}</Tag></div> : null}</td>
+                    <td className="wrap"><HoverCard big card={card(r)}><Link href={`/orders/${r.id}`}><b>{r.statement ?? "—"}</b></Link>{r.notes ? <span title="فيها ملاحظات"> 📝</span> : null}</HoverCard>{r.on_hold ? <div><Tag tone="er">⏸ واقفة: {r.hold_reason}</Tag></div> : null}</td>
                     <td><UrgentCell id={r.id} value={r.urgent} editable={ed} /></td>
                     <td>{flag(r, "wood_ready")}</td><td>{flag(r, "fabric_ready")}</td><td>{flag(r, "mfg_ready")}</td>
                     <td><BasketBtn id={r.id} kind="carp" sent={!!r.carp_sent_at} printed={!!r.carp_printed_at} ready={r.wood_ready === "yes"} editable={ed && !r.cancelled} /></td>

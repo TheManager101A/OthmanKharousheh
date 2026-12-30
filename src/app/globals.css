@@ -545,3 +545,4 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 /* أول صفحة بلوحة القيادة: شعار الشركة بالخلفية */
 .dash-home { min-height: calc(100vh - 170px); display: grid; place-items: center; }
 .dash-home img { width: min(420px, 60vw); opacity: .12; filter: grayscale(.2); user-select: none; pointer-events: none; }
+.hc-card.big { width: 420px; font-size: 15px; } .hc-card.big .hc-box b { font-size: 14px; } .hc-card.big .hc-r > span:first-child { min-width: 110px; }
