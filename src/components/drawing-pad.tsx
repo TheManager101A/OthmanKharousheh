@@ -127,13 +127,18 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
     return best;
   };
   const strokeLine = (g: CanvasRenderingContext2D, a: Pt, b: Pt, w = size, col = color) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); };
+  /** طول الخط مكتوب بنص الخط نفسه وعلى اتجاهه، عشان ما يتداخل مع تفاصيل خط ثاني. */
   const label = (g: CanvasRenderingContext2D, a: Pt, b: Pt, txt: string, col = color) => {
     const L = dist(a, b); if (L < 10) return;
-    g.font = "bold 15px system-ui, sans-serif"; const w = g.measureText(txt).width;
-    const nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L, off = 14 + Math.abs(nx) * (w / 2);
-    const tx = (a.x + b.x) / 2 + nx * off, ty = (a.y + b.y) / 2 + ny * off;
-    g.fillStyle = "rgba(255,255,255,.92)"; g.fillRect(tx - w / 2 - 4, ty - 11, w + 8, 20);
-    g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, tx, ty);
+    let ang = Math.atan2(b.y - a.y, b.x - a.x);
+    if (ang > Math.PI / 2 || ang <= -Math.PI / 2) ang += Math.PI; // النص ما بينقلب
+    const fs = Math.max(11, Math.min(15, L / 5));
+    g.save(); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2); g.rotate(ang);
+    g.font = `bold ${fs}px system-ui, sans-serif`;
+    const w = Math.min(g.measureText(txt).width, L - 6);
+    g.fillStyle = "#fff"; g.fillRect(-w / 2 - 4, -fs / 2 - 2, w + 8, fs + 4);
+    g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 0, 1, L - 6);
+    g.restore();
   };
   const clearOv = () => { if (ov.current) octx().clearRect(0, 0, CW, CH); };
   const marker = (o: CanvasRenderingContext2D, p: Pt) => { o.strokeStyle = "#2f7d5b"; o.lineWidth = 2; o.strokeRect(p.x - 7, p.y - 7, 14, 14); };
