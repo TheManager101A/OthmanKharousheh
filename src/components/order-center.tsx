@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { ono } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { bulkNote, bulkUpdate, moveStage, setField } from "@/app/(app)/orders/actions";
 import { PRIORITY, STAGES, stageOf } from "@/lib/meta";
 
 export type CenterRow = {
-  id: string; code: string | null; cust_name: string | null; region: string; stage: string; priority: string; urgent: boolean;
+  id: string; code: string | null; dealer_ref: string | null; cust_name: string | null; region: string; stage: string; priority: string; urgent: boolean;
   wood: boolean; fabricReady: boolean; mfg: boolean; fab: "todo" | "ordered" | "arrived" | null;
   due_date: string | null; late: boolean; remaining: number; sale_price: number; progress: number; depts: Record<string, number>; statement: string | null;
 };
@@ -43,7 +44,7 @@ export function OrderCenter({ rows, today, weekEnd, monthEnd, canEdit }: {
     if (f.pr && o.priority !== f.pr) return false;
     if (f.per === "w" && (!o.due_date || o.due_date > weekEnd)) return false;
     if (f.per === "m" && (!o.due_date || o.due_date > monthEnd)) return false;
-    if (f.q && !`${o.code} ${o.cust_name} ${o.statement}`.includes(f.q)) return false;
+    if (f.q && !`${o.code} ${o.dealer_ref ?? ""} ${o.cust_name} ${o.statement}`.includes(f.q)) return false;
     return true;
   }), [rows, f, weekEnd, monthEnd]);
 
@@ -56,7 +57,7 @@ export function OrderCenter({ rows, today, weekEnd, monthEnd, canEdit }: {
   const exportCsv = (ids: string[]) => {
     const l = rows.filter((o) => ids.includes(o.id));
     const head = ["Order", "Customer", "Stage", "Priority", "Due", "Progress", "Total", "Remaining"];
-    const csv = "\ufeff" + [head, ...l.map((o) => [o.code, o.cust_name, stageOf(o.stage).label, PRIORITY[o.priority]?.label, o.due_date ?? "", o.progress + "%", Math.round(o.sale_price), Math.round(o.remaining)])]
+    const csv = "\ufeff" + [head, ...l.map((o) => [ono(o), o.cust_name, stageOf(o.stage).label, PRIORITY[o.priority]?.label, o.due_date ?? "", o.progress + "%", Math.round(o.sale_price), Math.round(o.remaining)])]
       .map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -115,7 +116,7 @@ export function OrderCenter({ rows, today, weekEnd, monthEnd, canEdit }: {
             {list.map((o) => (
               <tr key={o.id} style={sel.includes(o.id) ? { background: "#fbf3e2" } : undefined}>
                 {canEdit ? <td><input type="checkbox" checked={sel.includes(o.id)} onChange={() => setSel(sel.includes(o.id) ? sel.filter((x) => x !== o.id) : [...sel, o.id])} /></td> : null}
-                <td style={{ cursor: "pointer" }} onClick={() => setQuick(o.id)}><b className="num">{o.code}</b><div className="sub">{o.cust_name ?? "—"}</div></td>
+                <td style={{ cursor: "pointer" }} onClick={() => setQuick(o.id)}><b className="num">{ono(o)}</b><div className="sub">{o.cust_name ?? "—"}</div></td>
                 <td>{o.statement}{o.urgent ? <> <Tag tone="er">مستعجلة</Tag></> : null}</td>
                 <td><Tag tone={stageOf(o.stage).tone}>{stageOf(o.stage).label}</Tag></td>
                 <td className={`num${o.late ? " late" : ""}`}>{dsh(o.due_date)}{o.late ? " ⚠" : ""}</td>
@@ -131,7 +132,7 @@ export function OrderCenter({ rows, today, weekEnd, monthEnd, canEdit }: {
 
       {q && canEdit ? (
         <div className="card" style={{ borderColor: "var(--br)" }}>
-          <div className="hd"><h2>إجراء سريع — <span className="num">{q.code}</span></h2><button type="button" className="btn sm" onClick={() => setQuick(null)}>✕</button></div>
+          <div className="hd"><h2>إجراء سريع — <span className="num">{ono(q)}</span></h2><button type="button" className="btn sm" onClick={() => setQuick(null)}>✕</button></div>
           <div className="frm">
             <label className="fld">المرحلة<select className="sel" value={q.stage} onChange={(e) => run(moveStage([q.id], e.target.value))}>{STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
             <label className="fld">تأجيل التسليم إلى<input className="inp" type="date" defaultValue={q.due_date ?? ""} onChange={(e) => e.target.value && run(setField(q.id, "due_date", e.target.value))} /></label>

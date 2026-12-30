@@ -2,7 +2,7 @@ import Link from "next/link";
 import { OrderSearch } from "@/components/order-search";
 import { Empty, PageHead, StageTag, Tag } from "@/components/ui";
 import type { OrderRow } from "@/lib/data";
-import { dshow } from "@/lib/format";
+import { dshow, ono } from "@/lib/format";
 import { LOCATIONS } from "@/lib/meta";
 
 /** قائمة الطلبيات لأمين المخزن: بيانات الطلبية بس، بدون أسعار ولا تفاصيل نجار/قصيص. */
@@ -21,7 +21,7 @@ export function WhOrders({ rows, q, all }: { rows: OrderRow[]; q?: string; all?:
             <thead><tr><th>الطلبية</th><th>البيان</th><th>عدد القطع</th><th>الزبون</th><th>المرحلة</th><th>مكانها</th><th>موعد التسليم</th><th>موعد التوصيل</th></tr></thead>
             <tbody>{rows.map((o) => (
               <tr key={o.id} className="clk">
-                <td><Link href={`/orders/${o.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{o.code}</Link></td>
+                <td><Link href={`/orders/${o.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{ono(o)}</Link></td>
                 <td>{o.statement}{o.urgent ? <> <Tag tone="er">مستعجلة</Tag></> : null}</td>
                 <td className="num">{o.qty}</td>
                 <td>{o.end_name ?? "—"}{o.end_city ? <div className="sub">{o.end_city}</div> : null}</td>

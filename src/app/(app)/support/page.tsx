@@ -3,7 +3,7 @@ import { TICKET_SELECT, TicketsTable, type TicketRow } from "@/components/ticket
 import { PageHead } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
 import { staffDirectory } from "@/lib/data";
-import { today } from "@/lib/format";
+import { today, ono } from "@/lib/format";
 import { roleLabel, SUPPORT_VIEWS } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 
@@ -33,7 +33,7 @@ export default async function Support({ searchParams }: { searchParams: Promise<
       {isNew ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <TicketForm
-            orders={(o.data ?? []).map((x) => ({ id: x.id, label: `${x.code} — ${x.statement ?? ""}`, delivered_at: x.delivered_at, warranty_until: x.warranty_until, end_name: x.end_name, end_phone: x.end_phone }))}
+            orders={(o.data ?? []).map((x) => ({ id: x.id, label: `${ono(x)} — ${x.statement ?? ""}`, delivered_at: x.delivered_at, warranty_until: x.warranty_until, end_name: x.end_name, end_phone: x.end_phone }))}
             staff={staff.map((s) => ({ id: s.id, label: `${s.full_name} — ${roleLabel(s.role)}` }))} meId={me.id} todayStr={today()} initOrder={sp.order}
           />
         </div>

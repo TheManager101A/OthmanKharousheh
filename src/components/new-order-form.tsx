@@ -217,7 +217,7 @@ function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, 
               <datalist id="kh-custs">{customers.map((c) => <option key={c.id} value={c.name}>{c.phone ?? ""}</option>)}</datalist>
             </label>
             <label className="fld">هاتف الوسيط<input className="inp" name="phone" dir="ltr" value={dealer.phone} onChange={(e) => setDealer({ ...dealer, phone: e.target.value })} /></label>
-            <label className="fld full">رقم الطلبية حسب المصدر<input className="inp" name="dealer_ref" dir="ltr" defaultValue={d?.dealer_ref ?? ""} placeholder="رقم الطلبية عند المصدر (التاجر أو المعرض)" /></label>
+            <label className="fld full">رقم طلبية الزبون *<input className="inp" name="dealer_ref" dir="ltr" required defaultValue={d?.dealer_ref ?? ""} placeholder="رقم الطلبية عند التاجر — هو الرقم المعتمد بكل المعاملات" /></label>
           </div>
         </div>
         <div className="card">
@@ -236,7 +236,7 @@ function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, 
       </div>
 
       <div className="card">
-        <div className="hd"><h2>3 · الطلبية</h2><span className="sub">رمز الطلبية: <b className="num">{edit ? init!.code : nextCode}</b></span></div>
+        <div className="hd"><h2>3 · الطلبية</h2><span className="sub">رمز المصنع (للقماش والموردين): <b className="num">{edit ? init!.code : nextCode}</b></span></div>
         <div className="frm">
           <label className="fld">تاريخ الطلبية<input className="inp" type="date" name="order_date" defaultValue={d?.order_date ?? todayStr} required /></label>
           <label className="fld" style={{ gridColumn: "span 2" }}>البيان الرئيسي<input className="inp" name="statement" value={statement} onChange={(e) => setStatement(e.target.value)} placeholder="مثال: طقم كنب مخمل رمادي" required /></label>

@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { NewOrderForm, type OrderInit } from "@/components/new-order-form";
 import { PageHead } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
-import { addDays, today } from "@/lib/format";
+import { addDays, today, ono } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import { orderFormInit } from "@/lib/data";
 
@@ -26,7 +26,7 @@ export default async function EditOrder({ params }: { params: Promise<{ id: stri
   const t = today();
   return (
     <>
-      <PageHead title={me.role === "gm" && !o.approved && !o.cancelled ? `ترجمة وإكمال الطلبية ${o.code ?? ""}` : `تعديل الطلبية ${o.code ?? ""}`} sub="أي تعديل بيتسجّل بسجل الطلبية باسمك وسببه. إذا تغيّرت تفاصيل النجار أو القصيص، بترجع الطلبية لسلة الطباعة الخاصة فيهم." />
+      <PageHead title={me.role === "gm" && !o.approved && !o.cancelled ? `ترجمة وإكمال الطلبية ${ono(o)}` : `تعديل الطلبية ${ono(o)}`} sub="أي تعديل بيتسجّل بسجل الطلبية باسمك وسببه. إذا تغيّرت تفاصيل النجار أو القصيص، بترجع الطلبية لسلة الطباعة الخاصة فيهم." />
       <NewOrderForm customers={c.data ?? []} suppliers={[...(s.data ?? []), ...extra]} todayStr={t} dueDefault={addDays(t, 21)} nextCode={o.code ?? ""} init={o as unknown as OrderInit} isGm={me.role === "gm"} />
     </>
   );

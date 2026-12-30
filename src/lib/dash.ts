@@ -31,7 +31,7 @@ export const dashOrders = cache(async () => {
 export const toCenter = (l: OrderRow[], fab: Map<string, CenterRow["fab"]> = new Map()): CenterRow[] => l.map((x) => ({
   wood: x.wood_ready === "yes", fabricReady: x.fabric_ready === "yes", mfg: x.mfg_ready === "yes",
   fab: fab.get(x.id) ?? (["yes", "exist"].includes(x.fabric_received) ? "arrived" : null),
-  id: x.id, code: x.code, cust_name: x.cust_name, region: x.region, stage: x.stage, priority: x.priority, urgent: x.urgent,
+  id: x.id, code: x.code, dealer_ref: x.dealer_ref, cust_name: x.cust_name, region: x.region, stage: x.stage, priority: x.priority, urgent: x.urgent,
   due_date: x.due_date, late: x.late, remaining: Number(x.remaining), sale_price: Number(x.sale_price), progress: x.progress, depts: x.depts ?? {}, statement: x.statement,
 }));
 

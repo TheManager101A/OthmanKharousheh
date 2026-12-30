@@ -8,7 +8,7 @@ import { ChequeTag, Money, StageTag, Tag, TicketTag } from "@/components/ui";
 import { canAppr, canEdit, canView, isWh, requireModule } from "@/lib/auth";
 import { WhOrderView } from "@/components/wh-order-view";
 import type { OrderRow } from "@/lib/data";
-import { dshow, dtshow, today } from "@/lib/format";
+import { dshow, dtshow, today, ono } from "@/lib/format";
 import { FLAG_COLS, LOCATIONS, MAIN_FLAGS, PAY_METHODS, STAGES } from "@/lib/meta";
 import { cleanRich } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
@@ -49,11 +49,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
   return (
     <>
-      {sp.created ? <div className="msg-ok">✓ أُنشئت الطلبية {o.code}.{o.approved ? " طلبية النجار والقصيص نزلت بسلة الطباعة الخاصة فيهم." : " راحت للمدير للموافقة."}</div> : null}
+      {sp.created ? <div className="msg-ok">✓ أُنشئت الطلبية {ono(o)}.{o.approved ? " طلبية النجار والقصيص نزلت بسلة الطباعة الخاصة فيهم." : " راحت للمدير للموافقة."}</div> : null}
       {sp.edited ? <div className="msg-ok">✓ تم حفظ التعديل وتسجيله مع سببه{isGm ? "." : "، وراح إشعار للمدير للموافقة."}</div> : null}
       <div className="ph">
         <div>
-          <h1 className="num" style={{ textAlign: "start" }}>{o.code}</h1>
+          <h1 className="num" style={{ textAlign: "start" }}>{ono(o)}{o.dealer_ref && o.code ? <small className="sub" style={{ fontSize: 13, marginInlineStart: 8 }}>رمز المصنع {o.code}</small> : null}</h1>
           <p>{o.statement} · الوسيط: {o.cust_name ?? "—"}{o.dealer_ref ? ` · رقم الطلبية حسب المصدر: ${o.dealer_ref}` : ""}</p>
         </div>
         <div className="acts">

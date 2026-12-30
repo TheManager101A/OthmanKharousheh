@@ -1,4 +1,5 @@
 import { filterShips, orderMatch, withOrders } from "@/lib/ships";
+import { ono } from "@/lib/format";
 import { OrderSearch } from "@/components/order-search";
 import { ShipmentForm } from "@/components/shipment-form";
 import { SHIP_SELECT, ShipmentsList, type Ship } from "@/components/shipments-list";
@@ -26,7 +27,7 @@ export default async function Transfers({ searchParams }: { searchParams: Promis
       <OrderSearch q={q} />
       {canMove ? (
         <details className="card" open={avail.length > 0}><summary style={{ cursor: "pointer", fontWeight: 700 }}>🚚 الطلبيات الجاهزة للنقل ({avail.length}) — اختارها واعمل نقلة لمخزن الداخل</summary>
-          <ShipmentForm kind="transfer" orders={avail.map((o) => ({ id: o.id, code: o.code, statement: o.statement, cust_name: o.cust_name, city: o.cust_city, due: o.due_date, appt: o.delivery_appt, where: LOCATIONS[o.location]?.label ?? "" }))} />
+          <ShipmentForm kind="transfer" orders={avail.map((o) => ({ id: o.id, code: ono(o), statement: o.statement, cust_name: o.cust_name, city: o.cust_city, due: o.due_date, appt: o.delivery_appt, where: LOCATIONS[o.location]?.label ?? "" }))} />
         </details>
       ) : null}
       <ShipmentsList ships={list} canMove={canMove} canReceive={canEdit(me, "inv2")} />

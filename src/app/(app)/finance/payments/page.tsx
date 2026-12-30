@@ -3,7 +3,7 @@ import { AutoSelect } from "@/components/forms";
 import { PaymentForm } from "@/components/payment-form";
 import { ChequeTag, Empty, Money, Opts, PageHead, SubNav } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
-import { dshow, today } from "@/lib/format";
+import { dshow, today, ono } from "@/lib/format";
 import { monthRange } from "@/lib/finance";
 import { PAY_METHODS } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
@@ -26,7 +26,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
       sb.from("kh_customers").select("id, name, phone").order("name").limit(3000),
       (() => { let q = sb.from("kh_orders_v").select("id, code, cust_name, statement, remaining").gt("remaining", 0).eq("cancelled", false).order("no", { ascending: false }).limit(800); if (sp.customer) q = q.eq("customer_id", sp.customer); return q; })(),
     ]);
-    const list = (orders.data ?? []).map((o) => ({ id: o.id, label: `${o.code} — ${sp.customer ? o.statement ?? "" : o.cust_name ?? ""} — متبقي ${Math.round(Number(o.remaining))} ₪` }));
+    const list = (orders.data ?? []).map((o) => ({ id: o.id, label: `${ono(o)} — ${sp.customer ? o.statement ?? "" : o.cust_name ?? ""} — متبقي ${Math.round(Number(o.remaining))} ₪` }));
     return (
       <>
         <PageHead title="سند قبض جديد" sub="اختار الزبون عشان تظهر طلبياته غير المسدّدة، أو تسجّل دفعة على حسابه بدون طلبية." />
@@ -45,7 +45,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
   }
 
   const r = monthRange(sp.m);
-  let q = sb.from("kh_payments").select("id, paid_on, amount, method, cheque_status, note, kh_customers(id, name), kh_orders(id, code)").gte("paid_on", r.from).lte("paid_on", r.to).order("paid_on", { ascending: false }).order("created_at", { ascending: false });
+  let q = sb.from("kh_payments").select("id, paid_on, amount, method, cheque_status, note, kh_customers(id, name), kh_orders(id, code, dealer_ref)").gte("paid_on", r.from).lte("paid_on", r.to).order("paid_on", { ascending: false }).order("created_at", { ascending: false });
   if (sp.method) q = q.eq("method", sp.method);
   const { data } = await q;
   const rows = data ?? [];
@@ -65,7 +65,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
               const c = p.kh_customers as unknown as { id: string; name: string } | null, o = p.kh_orders as unknown as { id: string; code: string } | null;
               return (
                 <tr key={p.id} className="clk">
-                  <td className="num">{dshow(p.paid_on)}</td><td>{c?.name ?? "—"}</td><td className="num">{o?.code ?? "على الحساب"}</td>
+                  <td className="num">{dshow(p.paid_on)}</td><td>{c?.name ?? "—"}</td><td className="num">{o ? ono(o) : "على الحساب"}</td>
                   <td>{PAY_METHODS[p.method]} {p.cheque_status ? <ChequeTag s={p.cheque_status} /> : null}</td>
                   <td><b><Money v={p.amount} /></b></td><td className="sub">{p.note ?? ""}</td>
                   <td><Link href={`/finance/payments/${p.id}`} className="btn sm">عرض</Link></td>

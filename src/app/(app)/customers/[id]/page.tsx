@@ -6,7 +6,7 @@ import { PaymentForm } from "@/components/payment-form";
 import { ChequeTag, Empty, Kpi, Money, StageTag, Tag, TicketTag } from "@/components/ui";
 import { canAppr, canEdit, canView, requireModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
-import { dshow, today } from "@/lib/format";
+import { dshow, today, ono } from "@/lib/format";
 import { LOCATIONS, PAY_METHODS } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 import { deleteCustomer, updateCustomer } from "../actions";
@@ -35,7 +35,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const ed = canEdit(me, "customers");
   const canPay = canEdit(me, "orders") || canEdit(me, "fin");
   const t = today();
-  const openOrders = orders.filter((x) => x.remaining > 0).map((x) => ({ id: x.id, label: `${x.code} — ${x.statement ?? ""} — باقي ${Math.round(x.remaining)} ₪` }));
+  const openOrders = orders.filter((x) => x.remaining > 0).map((x) => ({ id: x.id, label: `${ono(x)} — ${x.statement ?? ""} — باقي ${Math.round(x.remaining)} ₪` }));
 
   return (
     <>
@@ -64,7 +64,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             <thead><tr><th>الطلبية</th><th>البيان</th><th>المرحلة / المكان</th><th>سعر الطلبية</th><th>النقل</th><th>المدفوع</th><th>طريقة الدفع</th><th>منها شيكات معلّقة</th><th>الباقي</th><th>الكفالة</th></tr></thead>
             <tbody>{orders.map((x) => (
               <tr key={x.id}>
-                <td><Link href={`/orders/${x.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{x.code}</Link><div className="sub num">{dshow(x.order_date)}</div></td>
+                <td><Link href={`/orders/${x.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{ono(x)}</Link><div className="sub num">{dshow(x.order_date)}</div></td>
                 <td>{x.statement}</td>
                 <td><StageTag stage={x.stage} /><div style={{ marginTop: 3 }}><Tag tone={LOCATIONS[x.location]?.tone ?? "mu"}>{LOCATIONS[x.location]?.label}</Tag></div></td>
                 <td><Money v={x.sale_price} /></td>
@@ -87,7 +87,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             <div className="tw"><table>
               <thead><tr><th>التاريخ</th><th>الطلبية</th><th>الطريقة</th><th>تفاصيل الشيك</th><th>المبلغ</th></tr></thead>
               <tbody>{pays.map((x) => (
-                <tr key={x.id}><td className="num">{dshow(x.paid_on)}</td><td className="num">{orders.find((r) => r.id === x.order_id)?.code ?? "على الحساب"}</td>
+                <tr key={x.id}><td className="num">{dshow(x.paid_on)}</td><td className="num">{orders.find((r) => r.id === x.order_id)?.dealer_ref ?? orders.find((r) => r.id === x.order_id)?.code ?? "على الحساب"}</td>
                   <td>{PAY_METHODS[x.method]}{x.note ? <div className="sub">{x.note}</div> : null}</td>
                   <td>{x.method === "cheque" ? <>{x.cheque_no ? <span className="num">#{x.cheque_no}</span> : null} {x.cheque_bank ?? ""} {x.cheque_due ? <span className="sub num">استحقاق {dshow(x.cheque_due)}</span> : null} <ChequeTag s={x.cheque_status ?? "pending"} /></> : "—"}</td>
                   <td><b><Money v={x.amount} /></b></td></tr>

@@ -7,8 +7,8 @@ export default async function OrdersLayout({ children }: { children: React.React
     { href: "/orders", label: "سجل الطلبيات", exact: true },
     { href: "/orders/board", label: "لوحة المراحل" },
     { href: "/orders/fabric", label: "🧵 طلبيات القماش" },
-    { href: "/orders/carpenter", label: "🪚 طلبيات النجار" },
-    { href: "/orders/cutter", label: "✂️ طلبيات القصيص" },
+    { href: "/orders/carpenter", label: "🪚 سلة النجار" },
+    { href: "/orders/cutter", label: "✂️ سلة القصيص" },
     ...(canEdit(me, "orders") ? [{ href: "/orders/new", label: "＋ طلبية جديدة" }] : []),
   ];
   return (<><ModuleTop title="الطلبيات ودورة الحياة" tabs={tabs} /><div className="page">{children}</div></>);

@@ -164,6 +164,7 @@ async function saveLines(sb: Awaited<ReturnType<typeof db>>, orderId: string, l:
 
 export async function createOrder(_p: FS, fd: FormData): Promise<FS> {
   const me = await guard("orders", "e");
+  if (!str(fd, "dealer_ref")) return { error: "اكتب رقم طلبية الزبون — هو الرقم المعتمد بكل المعاملات", field: "dealer_ref" };
   if (!str(fd, "statement")) return fail("اكتب البيان الرئيسي");
   if (!(num(fd, "sale_price") >= 0)) return fail("سعر البيع غير صحيح");
   const lines = parseLines(fd);
@@ -268,6 +269,18 @@ export async function markPrinted(ids: string[], kind: "carp" | "cut", printed: 
   if (error) return fail();
   refresh();
   return { ok: printed ? "انتقلت للمطبوعة" : "رجعت لسلة الطباعة" };
+}
+
+/** إرسال طلبية لسلة النجار/القصيص أو إلغاؤها منها. قاعدة البيانات بتربطها: بالسلة = جاهزة خشب/قماش، شيلها = مش جاهزة. */
+export async function toggleBasket(ids: string[], kind: "carp" | "cut", on: boolean): Promise<FS> {
+  await guard("orders", "e");
+  if (!ids.length) return fail("اختر طلبيات");
+  const sb = await db();
+  const col = kind === "carp" ? "carp_sent_at" : "cut_sent_at";
+  const { error } = await sb.from("kh_orders").update({ [col]: on ? new Date().toISOString() : null }).in("id", ids);
+  if (error) return fail();
+  refresh();
+  return { ok: on ? (kind === "carp" ? "انبعتت لسلة النجار — جاهزة خشب" : "انبعتت لسلة القصيص — جاهزة قماش") : "انشالت من السلة — رجعت مش جاهزة" };
 }
 
 export async function addItem(_p: FS, fd: FormData): Promise<FS> {

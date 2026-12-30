@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/forms";
 import { requireModule } from "@/lib/auth";
 import { company, type OrderRow } from "@/lib/data";
-import { fmt } from "@/lib/format";
+import { fmt, ono } from "@/lib/format";
 import { VAL_LABEL } from "@/lib/meta";
 import { cleanRich } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
@@ -49,7 +49,7 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
         </div>
         <div style={{ textAlign: "end" }}>
           <b style={{ color: "#8A6528", fontSize: 19 }}>{L("فاتورة", "Invoice", "חשבונית")}</b>{copy ? <div className="sub">{copy}</div> : null}
-          <div className="num"><b>{o.code}</b> · #{o.no}</div>
+          <div className="num"><b>{ono(o)}</b></div>
           <div className="sub">{L("تاريخ الطلبية", "Order date", "תאריך הזמנה")}: <span className="num">{o.order_date}</span></div>
         </div>
       </div>
@@ -100,7 +100,7 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
 
       {o.notes && me.role === "gm" ? <div style={{ marginTop: 12 }}><span className="sub">{L("ملاحظات", "Notes", "הערות")}: </span>{o.notes}</div> : null}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 34, gap: 16, flexWrap: "wrap" }}>
-        {qr ? <div style={{ width: 80, height: 80, border: "1.5px solid #2a1f17", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 12, textAlign: "center" }}>QR<br />{o.code}</div> : <span />}
+        {qr ? <div style={{ width: 80, height: 80, border: "1.5px solid #2a1f17", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 12, textAlign: "center" }}>QR<br />{ono(o)}</div> : <span />}
         <div style={{ display: "flex", flexDirection: "column", gap: 22, fontSize: 13 }}>
           <span>{L("توقيع الزبون", "Customer signature", "חתימת לקוח")}: ______________</span>
           {stamp ? <span>{L("ختم وتوقيع الشركة", "Company stamp & signature", "חותמת וחתימה")}: ______________</span> : null}

@@ -501,3 +501,34 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .sk-t { height: 320px; }
 .sk-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 @keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* بطاقة التفاصيل عند المؤشر */
+.hc-anchor { display: inline; }
+.hc-card { position: fixed; z-index: 900; width: 360px; max-height: 70vh; overflow: auto; background: var(--cd); border: 1px solid var(--bd); border-radius: 12px; box-shadow: 0 12px 32px rgba(42, 31, 23, .18); padding: 12px 14px; font-size: 13px; line-height: 1.6; color: var(--tx); text-align: start; white-space: normal; pointer-events: none; display: grid; gap: 6px; }
+.hc-card.wide { width: 440px; }
+.hc-card .hc-h { font-weight: 800; font-size: 14px; border-bottom: 1px solid var(--line); padding-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+.hc-card .hc-r { display: flex; gap: 6px; } .hc-card .hc-r > span:first-child { color: var(--mu); min-width: 84px; }
+.hc-card .hc-box { background: var(--bg); border-radius: 8px; padding: 6px 8px; }
+.hc-card .hc-box b { display: block; color: var(--mu); font-size: 12px; }
+
+/* أزرار إرسال للسلة بسجل الطلبيات */
+.bk-btn { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--bd); background: var(--cd); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; color: var(--mu); }
+.bk-btn:hover { border-color: var(--br); color: var(--br); }
+.bk-btn.on { background: var(--okb); border-color: var(--ok); color: var(--ok); }
+.bk-btn.pr { background: var(--inb); border-color: var(--in); color: var(--in); }
+.bk-btn:disabled { opacity: .5; cursor: default; }
+
+/* سلة الطباعة: مربعات كبيرة تحت بعض */
+.bk-list { display: grid; gap: 12px; }
+.bk-card { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; background: var(--cd); border: 2px solid var(--bd); border-radius: 14px; padding: 14px 16px; cursor: pointer; }
+.bk-card.on { border-color: var(--br); background: #fbf3e2; }
+.bk-card .bk-chk input { width: 22px; height: 22px; accent-color: var(--br); }
+.bk-card .bk-no { font-size: 22px; font-weight: 800; color: var(--br); }
+.bk-card .bk-st { font-size: 17px; font-weight: 700; margin: 2px 0 6px; }
+.bk-card .bk-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--mu); font-size: 13px; }
+.bk-card .bk-meta b { color: var(--tx); }
+.bk-card .bk-body { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin-top: 10px; }
+.bk-card .bk-body .rich { font-size: 15px; line-height: 1.8; background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.bk-card .bk-body img { max-width: 260px; max-height: 200px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.bk-card .bk-side { display: grid; gap: 6px; justify-items: end; }
+@media (max-width: 760px) { .bk-card .bk-body { grid-template-columns: 1fr; } .bk-card { grid-template-columns: auto 1fr; } .bk-card .bk-side { grid-column: 1 / -1; justify-items: start; grid-auto-flow: column; } }

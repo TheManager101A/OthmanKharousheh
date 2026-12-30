@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Empty, Money, PageHead, Tag } from "@/components/ui";
 import { requireModule } from "@/lib/auth";
-import { dshow, today } from "@/lib/format";
+import { dshow, today, ono } from "@/lib/format";
 import { monthName, salesList, sumSales } from "@/lib/sales";
 
 export default async function Sales({ searchParams }: { searchParams: Promise<{ m?: string; customer?: string; q?: string }> }) {
@@ -11,7 +11,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
   const m = sp.m === "all" ? "all" : /^\d{4}-\d{2}$/.test(sp.m ?? "") ? sp.m! : today().slice(0, 7);
   const q = (sp.q ?? "").trim();
   const rows = all.filter((r) => (m === "all" || r.day.startsWith(m)) && (!sp.customer || r.customer_id === sp.customer)
-    && (!q || `${r.code ?? ""} ${r.statement ?? ""} ${r.cust_name ?? ""}`.includes(q)));
+    && (!q || `${r.code ?? ""} ${r.dealer_ref ?? ""} ${r.statement ?? ""} ${r.cust_name ?? ""}`.includes(q)));
   const months = [...new Set(all.map((r) => r.day.slice(0, 7)))];
   if (m !== "all" && !months.includes(m)) months.unshift(m);
   months.sort().reverse();
@@ -35,7 +35,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
             <thead><tr><th>الطلبية</th><th>البيان</th><th>الزبون</th><th>تاريخ التسليم</th><th>سعر البيع</th><th>النقل</th><th>المدفوع</th><th>المتبقي</th><th></th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.id}>
-                <td><Link href={`/orders/${r.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{r.code ?? "—"}</Link></td>
+                <td><Link href={`/orders/${r.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{ono(r)}</Link></td>
                 <td>{r.statement}</td>
                 <td>{r.customer_id ? <Link href={`/customers/${r.customer_id}`}>{r.cust_name}</Link> : r.cust_name ?? "—"}</td>
                 <td className="num">{dshow(r.day)}</td>

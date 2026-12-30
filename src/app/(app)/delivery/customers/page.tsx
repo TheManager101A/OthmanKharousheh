@@ -1,4 +1,5 @@
 import { filterShips, orderMatch, withOrders } from "@/lib/ships";
+import { ono } from "@/lib/format";
 import { OrderSearch } from "@/components/order-search";
 import { ShipmentForm } from "@/components/shipment-form";
 import { SHIP_SELECT, ShipmentsList, type Ship } from "@/components/shipments-list";
@@ -25,7 +26,7 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
       <OrderSearch q={q} />
       {can ? (
         <details className="card" open={avail.length > 0}><summary style={{ cursor: "pointer", fontWeight: 700 }}>＋ توصيل جديد للزبائن ({avail.length} طلبية بمخزن الداخل)</summary>
-          <ShipmentForm kind="delivery" orders={avail.map((o) => ({ id: o.id, code: o.code, statement: o.statement, cust_name: o.ship_name, city: o.ship_city, due: o.due_date, appt: o.delivery_appt, where: "" }))} />
+          <ShipmentForm kind="delivery" orders={avail.map((o) => ({ id: o.id, code: ono(o), statement: o.statement, cust_name: o.ship_name, city: o.ship_city, due: o.due_date, appt: o.delivery_appt, where: "" }))} />
         </details>
       ) : null}
       <ShipmentsList ships={list} canMove={can} canReceive={can} />

@@ -3,7 +3,7 @@ import { ActionForm, Submit } from "@/components/forms";
 import { ModalButton } from "@/components/modal";
 import { Empty, PageHead, StageTag, SubNav, Tag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
-import { dshow, today } from "@/lib/format";
+import { dshow, today, ono } from "@/lib/format";
 import { LOCATIONS } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 import { addSupportNote } from "../actions";
@@ -42,7 +42,7 @@ export default async function SupportBoard({ searchParams }: { searchParams: Pro
             <thead><tr><th>الطلبية</th><th>الزبون</th><th>البيان</th><th>المرحلة</th><th>مكانها</th><th>موعد التسليم</th><th>الكفالة</th><th></th></tr></thead>
             <tbody>{rows.map((o) => (
               <tr key={o.id}>
-                <td><b className="num">{o.code}</b>{o.dealer_ref ? <div className="sub num">رقم المصدر: {o.dealer_ref}</div> : null}</td>
+                <td><b className="num">{ono(o)}</b></td>
                 <td>{o.end_name ?? "—"}{o.end_phone ? <div className="sub num"><a href={`tel:${o.end_phone}`}>{o.end_phone}</a></div> : null}{o.end_city ? <div className="sub">{o.end_city}</div> : null}</td>
                 <td>{o.statement}</td>
                 <td><StageTag stage={o.stage} />{o.on_hold && o.hold_reason ? <div className="sub">{o.hold_reason}</div> : null}{o.late ? <div><Tag tone="er">متأخرة</Tag></div> : null}</td>
@@ -52,7 +52,7 @@ export default async function SupportBoard({ searchParams }: { searchParams: Pro
                 <td style={{ whiteSpace: "nowrap" }}>
                   <span className="acts">
                     {ed ? (
-                      <ModalButton label="📝 ملاحظة للمدير" title={`ملاحظة على الطلبية ${o.code}`}>
+                      <ModalButton label="📝 ملاحظة للمدير" title={`ملاحظة على الطلبية ${ono(o)}`}>
                         <span className="sub" style={{ textAlign: "start" }}>{o.statement}{o.end_name ? ` — ${o.end_name}` : ""}</span>
                         <ActionForm action={addSupportNote} resetOnOk>
                           <input type="hidden" name="order_id" value={o.id} />

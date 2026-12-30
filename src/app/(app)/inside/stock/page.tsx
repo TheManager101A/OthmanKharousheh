@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Empty, Money, PageHead } from "@/components/ui";
 import { requireModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
-import { dshow, dtshow } from "@/lib/format";
+import { dshow, dtshow, ono } from "@/lib/format";
 import { richText } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
 import { orderMatch } from "@/lib/ships";
@@ -21,7 +21,7 @@ export default async function InsideStock({ searchParams }: { searchParams: Prom
       {rows.length === 0 ? <Empty>{q ? "ما في طلبية بهالرقم بالمخزن" : "المخزن فاضي"}</Empty> : (
         <div className="grid g2">{rows.map((o) => (
           <div key={o.id} className="card">
-            <div className="hd"><Link href={`/orders/${o.id}`}><b className="num" style={{ color: "var(--br)", fontSize: 16 }}>{o.code}</b></Link><span className="sub">استُلمت {dtshow(o.inside_received_at)}</span></div>
+            <div className="hd"><Link href={`/orders/${o.id}`}><b className="num" style={{ color: "var(--br)", fontSize: 16 }}>{ono(o)}</b></Link><span className="sub">استُلمت {dtshow(o.inside_received_at)}</span></div>
             <b>{o.statement}</b>
             <div className="frm">
               <div className="fld">الزبون<b style={{ color: "var(--tx)" }}>{o.ship_name}</b></div>

@@ -3,7 +3,7 @@ import { ActionForm, Submit } from "@/components/forms";
 import { StageTag, Tag } from "@/components/ui";
 import { sendOrderNote } from "@/app/(app)/orders/actions";
 import type { OrderRow } from "@/lib/data";
-import { dshow } from "@/lib/format";
+import { dshow, ono } from "@/lib/format";
 import { LOCATIONS } from "@/lib/meta";
 
 /** صفحة الطلبية لأمين المخزن: بيانات بس، بدون أسعار وتفاصيل نجار/قصيص وسجل ملاحظات، مع خانة ملاحظة للدعم والمدير. */
@@ -11,7 +11,7 @@ export function WhOrderView({ o, options }: { o: OrderRow; options: { name: stri
   const F = ({ l, v }: { l: string; v: React.ReactNode }) => <div className="fld">{l}<b style={{ color: "var(--tx)", fontWeight: 600 }}>{v ?? "—"}</b></div>;
   return (
     <>
-      <div className="ph"><div><Link href="/orders" className="sub">→ الطلبيات</Link><h1 className="num" style={{ textAlign: "start" }}>{o.code}</h1><p>{o.statement}</p></div>
+      <div className="ph"><div><Link href="/orders" className="sub">→ الطلبيات</Link><h1 className="num" style={{ textAlign: "start" }}>{ono(o)}</h1><p>{o.statement}</p></div>
         <div className="acts"><StageTag stage={o.stage} /><Tag tone={LOCATIONS[o.location]?.tone ?? "mu"}>{LOCATIONS[o.location]?.label ?? "—"}</Tag></div></div>
       <div className="grid g2">
         <div className="card"><h2>الطلبية</h2>

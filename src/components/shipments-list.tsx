@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { ConfirmButton } from "@/components/forms";
 import { Empty, Money, Tag } from "@/components/ui";
-import { dtshow } from "@/lib/format";
+import { dtshow, ono } from "@/lib/format";
 import { deleteShipment, shipStatus } from "@/app/(app)/delivery/actions";
 
 export type Ship = {
   id: string; no: number; kind: string; total_cost?: number; kh_shipment_drivers?: { name: string; phone: string | null; cost: number; sort: number }[]; to_inside?: boolean; driver2_name?: string | null; driver_name: string; driver_phone: string | null; vehicle: string | null; depart_at: string | null;
   status: string; received_at: string | null; received_by: string | null; note: string | null;
-  kh_shipment_orders: { order_id: string; transport_price: number; kh_orders: { code: string | null; statement: string | null; customer_name: string | null; end_name: string | null; end_phone: string | null; end_city: string | null; end_address: string | null; end_location: string | null; delivery_notes?: string | null; kh_customers: { name: string; phone: string | null; city: string | null } | null } | null }[];
+  kh_shipment_orders: { order_id: string; transport_price: number; kh_orders: { code: string | null; dealer_ref?: string | null; statement: string | null; customer_name: string | null; end_name: string | null; end_phone: string | null; end_city: string | null; end_address: string | null; end_location: string | null; delivery_notes?: string | null; kh_customers: { name: string; phone: string | null; city: string | null } | null } | null }[];
 };
 export const SHIP_SELECT = "*, kh_shipment_orders(order_id, transport_price), kh_shipment_drivers(name, phone, cost, sort)";
 
@@ -43,7 +43,7 @@ export function ShipmentsList({ ships, canMove, canReceive }: { ships: Ship[]; c
           <div className="tw"><table>
             <thead><tr><th>الطلبية</th><th>البيان</th><th>العميل</th><th>الهاتف</th>{per ? <th>سعر النقلة</th> : null}</tr></thead>
             <tbody>{s.kh_shipment_orders.map((x) => (
-              <tr key={x.order_id}><td><Link href={`/orders/${x.order_id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{x.kh_orders?.code}</Link></td><td>{x.kh_orders?.statement}</td>
+              <tr key={x.order_id}><td><Link href={`/orders/${x.order_id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{ono(x.kh_orders)}</Link></td><td>{x.kh_orders?.statement}</td>
                 <td>{x.kh_orders?.end_name ?? x.kh_orders?.kh_customers?.name ?? x.kh_orders?.customer_name}</td><td className="num">{x.kh_orders?.end_phone ?? x.kh_orders?.kh_customers?.phone ?? "—"}</td>{per ? <td><Money v={x.transport_price} /></td> : null}</tr>
             ))}</tbody>
             <tfoot><tr style={{ fontWeight: 700 }}><td colSpan={per ? 4 : 3}>{drv.length ? drv.map((d) => `${d.name}: ${Number(d.cost).toLocaleString("en-US")} ₪`).join(" · ") : "تكلفة النقل"}</td><td><Money v={total} /></td></tr></tfoot>

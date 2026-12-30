@@ -4,7 +4,7 @@ import { PrintButton } from "@/components/forms";
 import { requireModule } from "@/lib/auth";
 import { company } from "@/lib/data";
 import { monthRange } from "@/lib/finance";
-import { dshow, fmt, today } from "@/lib/format";
+import { dshow, fmt, today, ono } from "@/lib/format";
 import { PAY_METHODS } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 
@@ -19,21 +19,21 @@ export default async function Statement({ params, searchParams }: { params: Prom
   const { data: c } = await sb.from("kh_customers").select("*").eq("id", id).maybeSingle();
   if (!c) notFound();
   const [{ data: orders }, { data: pays }, co] = await Promise.all([
-    sb.from("kh_orders").select("id, code, statement, order_date, sale_price, cancelled").eq("customer_id", id).eq("cancelled", false),
+    sb.from("kh_orders").select("id, code, dealer_ref, statement, order_date, sale_price, cancelled").eq("customer_id", id).eq("cancelled", false),
     sb.from("kh_payments").select("*").eq("customer_id", id),
     company(),
   ]);
   const ids = (orders ?? []).map((o) => o.id);
   const { data: ships } = ids.length ? await sb.from("kh_shipment_orders").select("order_id, transport_price, kh_shipments(no, kind, depart_at, created_at)").in("order_id", ids) : { data: [] };
   const lines: Line[] = [];
-  (orders ?? []).forEach((o) => lines.push({ d: o.order_date, t: `طلبية — ${o.statement ?? ""}`, ref: o.code ?? "", order: Number(o.sale_price), transport: 0, credit: 0 }));
+  (orders ?? []).forEach((o) => lines.push({ d: o.order_date, t: `طلبية — ${o.statement ?? ""}`, ref: ono(o), order: Number(o.sale_price), transport: 0, credit: 0 }));
   (ships ?? []).forEach((s) => {
     const sh = s.kh_shipments as unknown as { no: number; kind: string; depart_at: string | null; created_at: string } | null;
     const o = (orders ?? []).find((x) => x.id === s.order_id);
     if (!sh || !Number(s.transport_price)) return;
-    lines.push({ d: (sh.depart_at ?? sh.created_at).slice(0, 10), t: `إرسالية #${sh.no} — نقل ${sh.kind === "transfer" ? "لمخزن الداخل" : "للزبون"}`, ref: o?.code ?? "", order: 0, transport: Number(s.transport_price), credit: 0 });
+    lines.push({ d: (sh.depart_at ?? sh.created_at).slice(0, 10), t: `إرسالية #${sh.no} — نقل ${sh.kind === "transfer" ? "لمخزن الداخل" : "للزبون"}`, ref: o ? ono(o) : "", order: 0, transport: Number(s.transport_price), credit: 0 });
   });
-  (pays ?? []).filter((p) => p.cheque_status !== "bounced").forEach((p) => lines.push({ d: p.paid_on, t: `دفعة ${PAY_METHODS[p.method]}${p.cheque_no ? ` #${p.cheque_no}` : ""}${p.cheque_status === "pending" || p.cheque_status === "deposited" ? " (شيك لم يُصرف)" : ""}`, ref: (orders ?? []).find((x) => x.id === p.order_id)?.code ?? "", order: 0, transport: 0, credit: Number(p.amount) }));
+  (pays ?? []).filter((p) => p.cheque_status !== "bounced").forEach((p) => lines.push({ d: p.paid_on, t: `دفعة ${PAY_METHODS[p.method]}${p.cheque_no ? ` #${p.cheque_no}` : ""}${p.cheque_status === "pending" || p.cheque_status === "deposited" ? " (شيك لم يُصرف)" : ""}`, ref: (orders ?? []).find((x) => x.id === p.order_id)?.dealer_ref ?? "", order: 0, transport: 0, credit: Number(p.amount) }));
   lines.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : b.order + b.transport - (a.order + a.transport)));
   const before = lines.filter((l) => l.d < r.from), inMonth = lines.filter((l) => l.d >= r.from && l.d <= r.to);
   const opening = before.reduce((a, l) => a + l.order + l.transport - l.credit, 0);

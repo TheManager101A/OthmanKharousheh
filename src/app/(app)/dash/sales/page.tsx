@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Empty, Kpi, Money, PageHead } from "@/components/ui";
 import { requireModule } from "@/lib/auth";
 import { dashOrders } from "@/lib/dash";
-import { dshow, fmt, today } from "@/lib/format";
+import { dshow, fmt, today, ono } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 
 export default async function MonthSales() {
@@ -28,7 +28,7 @@ export default async function MonthSales() {
           <div className="tw"><table>
             <thead><tr><th>الطلبية</th><th>الوسيط</th><th>البيان</th><th>تاريخ البيع</th><th>سعر البيع</th><th>المدفوع</th><th>المتبقي</th></tr></thead>
             <tbody>{l.map((o) => (
-              <tr key={o.id}><td><Link href={`/orders/${o.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{o.code}</Link></td><td>{o.cust_name}</td><td>{o.statement}</td><td className="num">{dshow(o.sale_date)}</td>
+              <tr key={o.id}><td><Link href={`/orders/${o.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{ono(o)}</Link></td><td>{o.cust_name}</td><td>{o.statement}</td><td className="num">{dshow(o.sale_date)}</td>
                 <td><Money v={o.sale_price} /></td><td><Money v={o.paid} /></td><td><Money v={o.remaining} className={Number(o.remaining) > 0 ? "late" : ""} /></td></tr>
             ))}</tbody>
           </table></div>

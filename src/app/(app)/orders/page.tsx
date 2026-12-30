@@ -4,9 +4,11 @@ import { Empty, Money, PageHead, StageTag, Tag } from "@/components/ui";
 import { canEdit, isWh, requireModule } from "@/lib/auth";
 import { WhOrders } from "@/components/wh-orders";
 import { HScroll } from "@/components/hscroll";
+import { HoverCard } from "@/components/hover-card";
+import { BasketBtn } from "@/components/basket-btn";
 import { OrderSearch } from "@/components/order-search";
 import type { OrderRow } from "@/lib/data";
-import { dshow } from "@/lib/format";
+import { dshow, money, ono } from "@/lib/format";
 import { FLAG_COLS, STAGES } from "@/lib/meta";
 import { richText } from "@/lib/rich";
 import { db } from "@/lib/supabase/server";
@@ -52,15 +54,31 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
     return <FlagCell id={r.id} field={key} kind={c.kind} value={String(r[key as keyof OrderRow])} editable={ed || (key === "loaded" && canLoad)} />;
   };
   const sum = (k: keyof OrderRow) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
-  const clip = (h: string | null) => { const s = richText(h); return s ? (s.length > 70 ? s.slice(0, 70) + "…" : s) : "—"; };
+  const box = (t: string, h: string | null) => { const x = richText(h); return x ? <span className="hc-box"><b>{t}</b>{x.length > 400 ? x.slice(0, 400) + "…" : x}</span> : null; };
+  const card = (r: OrderRow) => (
+    <>
+      <span className="hc-h"><span className="num">{ono(r)}</span>{r.urgent ? <span style={{ color: "var(--er)" }}>⚠ مستعجلة</span> : null}</span>
+      <span style={{ fontWeight: 700 }}>{r.statement ?? "—"}</span>
+      <span className="hc-r"><span>الوسيط</span><span>{r.cust_name ?? "—"}</span></span>
+      <span className="hc-r"><span>الزبون</span><span>{[r.end_name, r.end_phone, r.end_city].filter(Boolean).join(" · ") || "—"}</span></span>
+      <span className="hc-r"><span>تاريخ الطلبية</span><span className="num">{dshow(r.order_date)}</span></span>
+      <span className="hc-r"><span>موعد التسليم</span><span className="num">{dshow(r.due_date)}{r.late ? " ⚠ متأخرة" : ""}</span></span>
+      {r.qty ? <span className="hc-r"><span>عدد القطع</span><span className="num">{r.qty}</span></span> : null}
+      {r.fabric_name ? <span className="hc-r"><span>القماش</span><span>{r.fabric_name}{r.supplier_name ? ` · ${r.supplier_name}` : ""}</span></span> : null}
+      <span className="hc-r"><span>سعر البيع</span><span className="num">{money(r.sale_price)}</span></span>
+      <span className="hc-r"><span>رمز المصنع</span><span className="num">{r.code ?? "—"}</span></span>
+      {box("التفاصيل", r.details)}{box("طلبية النجار", r.carpenter_details)}{box("طلبية القصيص", r.cutter_details)}{box("ملاحظات", r.notes)}
+      {r.on_hold ? <span className="hc-box" style={{ color: "var(--er)" }}><b>واقفة</b>{r.hold_reason}</span> : null}
+    </>
+  );
 
   return (
     <>
-      <PageHead title="سجل الطلبيات" sub="كل طلبية بتفاصيلها المدخلة. غيّر الحالة من الخلية الملوّنة مباشرة، واضغط رقم الطلبية لفتحها أو تعديلها أو طباعة فاتورتها.">
+      <PageHead title="سجل الطلبيات" sub="رقم الطلبية هو رقم طلبية الزبون. حط المؤشر على البيان بتطلعلك التفاصيل، وابعث الطلبية لسلة النجار أو القصيص من نفس السطر.">
         {ed ? <Link href="/orders/new" className="btn pri">＋ طلبية جديدة</Link> : null}
       </PageHead>
 
-      <OrderSearch q={sp.q} hidden={{ stage: sp.stage, from: sp.from, to: sp.to, late: sp.late, all: sp.all }} placeholder="اكتب رقم الطلبية أو البيان أو اسم الزبون أو تلفونه أو القماش…" />
+      <OrderSearch q={sp.q} hidden={{ stage: sp.stage, from: sp.from, to: sp.to, late: sp.late, all: sp.all }} placeholder="اكتب رقم الطلبية أو البيان أو الوسيط أو القماش…" />
       <form className="card" method="get">
         <div className="fl">
           {sp.q ? <input type="hidden" name="q" value={sp.q} /> : null}
@@ -84,31 +102,29 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
       </form>
 
       <div className="osheet-wrap">
-        <div className="rowb osheet-head"><b>{rows.length} طلبية</b><span className="sub">حرّك الجدول لليسار من الشريط تحت — رمز الطلبية بيضل ظاهر</span></div>
+        <div className="rowb osheet-head"><b>{rows.length} طلبية</b><span className="sub">حرّك الجدول لليسار من الشريط تحت — رقم الطلبية بيضل ظاهر</span></div>
         {rows.length === 0 ? <Empty>لا توجد طلبيات {ed ? <Link href="/orders/new" style={{ color: "var(--br)", fontWeight: 700 }}>— أضف أول طلبية</Link> : null}</Empty> : (
           <HScroll className="osheet">
             <table className="xl">
               <thead><tr>
-                <th>رمز الطلبية</th><th>تاريخ الطلبية</th><th>الوسيط</th><th>رقم الطلبية حسب المصدر</th><th>الزبون</th><th>البيان</th><th>مستعجلة</th>
+                <th>رقم الطلبية</th><th>تاريخ الطلبية</th><th>البيان</th><th>مستعجلة</th>
                 <th>جاهزة الخشب</th><th>جاهزة القماش</th><th>جاهزة التصنيع</th>
-                <th>طلبية النجار</th><th>طلبية القصيص</th>
-                <th>نوع القماش</th><th>مورد القماش</th><th>القماش متوفر؟</th><th>موعد وصول القماش</th><th>استلام القماش</th>
+                <th>سلة النجار</th><th>سلة القصيص</th>
+                <th>رمز المصنع</th><th>نوع القماش</th><th>مورد القماش</th><th>القماش متوفر؟</th><th>موعد وصول القماش</th><th>استلام القماش</th>
                 <th>تحميل الطلبية</th><th>بيع الطلبية</th><th>تاريخ التحميل</th><th>تاريخ البيع</th><th>موعد التسليم</th>
-                <th>سعر البيع</th><th>المدفوع</th><th>المتبقي</th><th>المرحلة</th><th></th>
+                <th>الوسيط</th><th>سعر البيع</th><th>المدفوع</th><th>المتبقي</th><th>المرحلة</th><th></th>
               </tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} style={r.cancelled ? { opacity: 0.5 } : undefined}>
-                    <td><Link href={`/orders/${r.id}`} style={{ fontWeight: 700, color: "var(--br)" }} className="num">{r.code ?? "—"}</Link></td>
+                    <td><Link href={`/orders/${r.id}`} style={{ fontWeight: 700, color: "var(--br)" }} className="num">{ono(r)}</Link></td>
                     <td className="num">{dshow(r.order_date)}</td>
-                    <td>{r.cust_name ?? "—"}</td>
-                    <td className="num">{r.dealer_ref ?? "—"}</td>
-                    <td>{r.end_name ?? "—"}{r.end_phone ? <div className="sub num">{r.end_phone}</div> : null}</td>
-                    <td className="wrap"><Link href={`/orders/${r.id}`}><b>{r.statement ?? "—"}</b></Link>{r.on_hold ? <div><Tag tone="er">⏸ واقفة: {r.hold_reason}</Tag></div> : null}</td>
+                    <td className="wrap"><HoverCard card={card(r)}><Link href={`/orders/${r.id}`}><b>{r.statement ?? "—"}</b></Link>{r.notes ? <span title="فيها ملاحظات"> 📝</span> : null}</HoverCard>{r.on_hold ? <div><Tag tone="er">⏸ واقفة: {r.hold_reason}</Tag></div> : null}</td>
                     <td><UrgentCell id={r.id} value={r.urgent} editable={ed} /></td>
                     <td>{flag(r, "wood_ready")}</td><td>{flag(r, "fabric_ready")}</td><td>{flag(r, "mfg_ready")}</td>
-                    <td className="wrap sub" title={richText(r.carpenter_details)}>{clip(r.carpenter_details)}{r.carpenter_details ? <div>{r.carp_printed_at ? <Tag tone="ok">طُبعت</Tag> : <Tag tone="wn">بانتظار الطباعة</Tag>}</div> : null}</td>
-                    <td className="wrap sub" title={richText(r.cutter_details)}>{clip(r.cutter_details)}{r.cutter_details ? <div>{r.cut_printed_at ? <Tag tone="ok">طُبعت</Tag> : <Tag tone="wn">بانتظار الطباعة</Tag>}</div> : null}</td>
+                    <td><BasketBtn id={r.id} kind="carp" sent={!!r.carp_sent_at} printed={!!r.carp_printed_at} editable={ed && !r.cancelled} /></td>
+                    <td><BasketBtn id={r.id} kind="cut" sent={!!r.cut_sent_at} printed={!!r.cut_printed_at} editable={ed && !r.cancelled} /></td>
+                    <td className="num sub">{r.code ?? "—"}</td>
                     <td>{r.fabric_name ?? "—"}</td>
                     <td>{r.supplier_name ?? "—"}</td>
                     <td>{r.fabric_available === "yes" ? <Tag tone="ok">متوفر</Tag> : r.fabric_available === "no" ? (["yes", "exist"].includes(r.fabric_received) ? <Tag tone="ok">وصل ✓</Tag> : <Tag tone="er">غير متوفر</Tag>) : "—"}</td>
@@ -118,6 +134,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                     <td className="num">{dshow(r.load_date)}</td>
                     <td className="num">{dshow(r.sale_date)}</td>
                     <td className={`num${r.late ? " late" : ""}`}>{dshow(r.due_date)}{r.late ? " ⚠" : ""}</td>
+                    <td>{r.cust_name ?? "—"}</td>
                     <td><Money v={r.sale_price} /></td>
                     <td><Money v={r.paid} /></td>
                     <td><Money v={r.remaining} className={r.remaining > 0 ? "late" : ""} /></td>
@@ -128,9 +145,10 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
               </tbody>
               <tfoot>
                 <tr style={{ background: "#f7f1e6", fontWeight: 700 }}>
-                  <td>المجموع</td><td></td><td>{new Set(rows.map((r) => r.cust_name).filter(Boolean)).size} عميل</td><td colSpan={6}></td>
-                  <td>{rows.filter((r) => r.mfg_ready === "yes").length} جاهزة</td><td colSpan={7}></td>
+                  <td>المجموع</td><td colSpan={5}></td>
+                  <td>{rows.filter((r) => r.mfg_ready === "yes").length} جاهزة</td><td colSpan={8}></td>
                   <td>{rows.filter((r) => r.loaded === "yes").length}</td><td>{rows.filter((r) => r.sold === "yes").length}</td><td colSpan={3}></td>
+                  <td>{new Set(rows.map((r) => r.cust_name).filter(Boolean)).size} وسيط</td>
                   <td><Money v={sum("sale_price")} /></td>
                   <td><Money v={sum("paid")} /></td><td><Money v={sum("remaining")} /></td><td colSpan={2}></td>
                 </tr>

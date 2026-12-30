@@ -3,7 +3,7 @@ import { db } from "@/lib/supabase/server";
 
 /** بيع = طلبية طلعت ووصلت الزبون (أو متعلّمة «بيع الطلبية» من نظام الإكسل). */
 export type Sale = {
-  id: string; code: string | null; statement: string | null; customer_id: string | null; cust_name: string | null;
+  id: string; code: string | null; dealer_ref: string | null; statement: string | null; customer_id: string | null; cust_name: string | null;
   day: string; price: number; transport: number; paid: number; remaining: number; cost: number; profit: number;
 };
 
@@ -17,7 +17,7 @@ export async function salesList(): Promise<Sale[]> {
     const price = Number(o.sale_price) || 0;
     const cost = (Number(o.wood_cost) || 0) + (Number(o.fabric_cost) || 0);
     return {
-      id: o.id, code: o.code, statement: o.statement, customer_id: o.customer_id, cust_name: o.cust_name ?? o.customer_name,
+      id: o.id, code: o.code, dealer_ref: o.dealer_ref, statement: o.statement, customer_id: o.customer_id, cust_name: o.cust_name ?? o.customer_name,
       day, price, transport: Number(o.transport_total) || 0, paid: Number(o.paid) || 0, remaining: Number(o.remaining) || 0, cost, profit: price - cost,
     };
   }).sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));

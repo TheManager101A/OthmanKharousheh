@@ -4,7 +4,7 @@ import { ConfirmButton, PrintButton } from "@/components/forms";
 import { ChequeTag, InfoList, Money, PageHead } from "@/components/ui";
 import { canAppr, canEdit, requireModule } from "@/lib/auth";
 import { company, staffDirectory } from "@/lib/data";
-import { dshow, dtshow, fmt } from "@/lib/format";
+import { dshow, dtshow, fmt, ono } from "@/lib/format";
 import { PAY_METHODS } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 import { deletePayment } from "../../actions";
@@ -14,7 +14,7 @@ export default async function PaymentView({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const sb = await db();
   const [{ data: p }, co, staff] = await Promise.all([
-    sb.from("kh_payments").select("*, kh_customers(id, name, phone), kh_orders(id, code, statement)").eq("id", id).maybeSingle(),
+    sb.from("kh_payments").select("*, kh_customers(id, name, phone), kh_orders(id, code, dealer_ref, statement)").eq("id", id).maybeSingle(),
     company(), staffDirectory(),
   ]);
   if (!p) notFound();
@@ -38,7 +38,7 @@ export default async function PaymentView({ params }: { params: Promise<{ id: st
           ["المبلغ", <Money key="a" v={p.amount} />],
           ["التاريخ", <span key="d" className="num">{dshow(p.paid_on)}</span>],
           ["الزبون", c ? <Link key="c" href={`/customers/${c.id}`}>{c.name}</Link> : null],
-          ["الطلبية", o ? <Link key="o" href={`/orders/${o.id}`}>{o.code} — {o.statement ?? ""}</Link> : "دفعة على الحساب"],
+          ["الطلبية", o ? <Link key="o" href={`/orders/${o.id}`}>{ono(o)} — {o.statement ?? ""}</Link> : "دفعة على الحساب"],
           ["طريقة الدفع", PAY_METHODS[p.method] ?? p.method],
           ...(isCheque ? [
             ["رقم الشيك", p.cheque_no], ["البنك", p.cheque_bank], ["تاريخ الاستحقاق", dshow(p.cheque_due)],
@@ -60,7 +60,7 @@ export default async function PaymentView({ params }: { params: Promise<{ id: st
         <table style={{ marginTop: 16 }}><tbody>
           <tr><td>استلمنا من السيد/ة</td><td><b>{c?.name ?? "—"}</b></td></tr>
           <tr><td>مبلغ وقدره</td><td><b className="num">{fmt(p.amount)} ₪</b></td></tr>
-          <tr><td>وذلك عن</td><td>{o ? `الطلبية ${o.code} — ${o.statement ?? ""}` : "دفعة على الحساب"}</td></tr>
+          <tr><td>وذلك عن</td><td>{o ? `الطلبية ${ono(o)} — ${o.statement ?? ""}` : "دفعة على الحساب"}</td></tr>
           <tr><td>طريقة الدفع</td><td>{PAY_METHODS[p.method]}{isCheque ? ` — شيك رقم ${p.cheque_no ?? "—"}، ${p.cheque_bank ?? ""}، يستحق ${dshow(p.cheque_due)}` : ""}</td></tr>
           {p.note ? <tr><td>ملاحظة</td><td>{p.note}</td></tr> : null}
         </tbody></table>

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/forms";
 import { requireModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
-import { today } from "@/lib/format";
+import { today, ono } from "@/lib/format";
 import { DEPT_STEPS, DEPTS, PRIORITY, typeLabel } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 
@@ -27,7 +27,7 @@ export default async function WorkTickets({ params, searchParams }: { params: Pr
         <div key={d.key} className="sheet" style={{ breakAfter: "page", marginBottom: 16 }}>
           <div className="rowb" style={{ borderBottom: "3px solid #2a1f17", paddingBottom: 12, alignItems: "flex-start" }}>
             <div><b style={{ fontSize: 13, color: "#8A6528" }}>تذكرة عمل</b><div style={{ fontSize: 26, fontWeight: 700 }}>{d.label}</div></div>
-            <div style={{ textAlign: "end" }}><b className="num" style={{ fontSize: 20 }}>{o.code}</b><div className="sub">طُبعت: <span className="num">{today()}</span></div></div>
+            <div style={{ textAlign: "end" }}><b className="num" style={{ fontSize: 20 }}>{ono(o)}</b><div className="sub">طُبعت: <span className="num">{today()}</span></div></div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, margin: "14px 0" }}>
             <div style={box}><div className="sub">الزبون</div><b>{o.cust_name ?? "—"}</b></div>
@@ -52,7 +52,7 @@ export default async function WorkTickets({ params, searchParams }: { params: Pr
           </div>
           <div style={{ marginTop: 14 }}><div className="sub">ملاحظات</div><div style={{ border: "1px solid #E4D9C7", borderRadius: 8, minHeight: 70, padding: 8 }}>{o.notes}</div></div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 36, gap: 14, flexWrap: "wrap" }}>
-            <div style={{ width: 76, height: 76, border: "1.5px solid #2a1f17", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, textAlign: "center" }}>{o.code}<br />{d.key}</div>
+            <div style={{ width: 76, height: 76, border: "1.5px solid #2a1f17", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, textAlign: "center" }}>{ono(o)}<br />{d.key}</div>
             <div style={{ display: "flex", gap: 30, flexWrap: "wrap" }}><span>توقيع العامل: ____________</span><span>توقيع المشرف: ____________</span></div>
           </div>
         </div>

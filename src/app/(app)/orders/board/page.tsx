@@ -4,7 +4,7 @@ import { StageMover } from "@/components/stage-mover";
 import { Empty, Money, PageHead, Tag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
-import { dshow } from "@/lib/format";
+import { dshow, ono } from "@/lib/format";
 import { STAGES } from "@/lib/meta";
 import { db } from "@/lib/supabase/server";
 
@@ -39,7 +39,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
           <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))" }}>
             {list.map((o) => (
               <div key={o.id} style={{ background: "#fff", border: "1px solid var(--bd)", borderRadius: 12, padding: 12, display: "flex", flexDirection: "column", gap: 6 }}>
-                <div className="rowb"><Link href={`/orders/${o.id}`}><b className="num" style={{ color: "var(--br)" }}>{o.code}</b></Link>{o.urgent ? <Tag tone="er">مستعجلة</Tag> : null}</div>
+                <div className="rowb"><Link href={`/orders/${o.id}`}><b className="num" style={{ color: "var(--br)" }}>{ono(o)}</b></Link>{o.urgent ? <Tag tone="er">مستعجلة</Tag> : null}</div>
                 <b style={{ fontSize: 14 }}>{o.statement}</b>
                 <span className="sub">{o.cust_name ?? "—"}{o.cust_phone ? ` · ${o.cust_phone}` : ""}</span>
                 <div className="rowb"><span className={`sub num${o.late ? " late" : ""}`}>{o.due_date ? `التسليم ${dshow(o.due_date)}` : "بدون موعد"}</span><Money v={o.sale_price} className="sub" /></div>

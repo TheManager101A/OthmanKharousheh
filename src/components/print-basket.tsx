@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { markPrinted } from "@/app/(app)/orders/actions";
+import { markPrinted, toggleBasket } from "@/app/(app)/orders/actions";
+import { HoverCard } from "@/components/hover-card";
 
 export type BasketRow = {
   id: string; code: string | null; no: number; cust_name: string | null; cust_phone: string | null; statement: string | null;
   details: string; drawing: string | null; fabric_name: string | null; order_date: string; due_date: string | null; urgent: boolean; printed_at: string | null;
+  ref: string; notes: string; qty: number | null;
 };
 
 const dsh = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}` : "—");
@@ -33,6 +35,11 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
   const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem" }).format(new Date());
   const title = kind === "carp" ? "طلبية النجار" : "طلبية القصيص";
   const mark = (printedNow: boolean) => start(async () => { await markPrinted(sel, kind, printedNow); setSel([]); router.refresh(); });
+  const ready = kind === "carp" ? "خشب" : "قماش";
+  const remove = (ids: string[]) => {
+    if (!ids.length || !confirm(`شيل ${ids.length === 1 ? "الطلبية" : `${ids.length} طلبيات`} من السلة؟ رح ترجع «مش جاهزة ${ready}».`)) return;
+    start(async () => { await toggleBasket(ids, kind, false); setSel((c) => c.filter((x) => !ids.includes(x))); router.refresh(); });
+  };
 
   return (
     <>
@@ -51,24 +58,38 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
             <button type="button" className="btn sm" onClick={() => setSel(sel.length === list.length ? [] : list.map((r) => r.id))}>{sel.length === list.length && list.length ? "إلغاء التحديد" : "تحديد الكل"}</button>
             <button type="button" className="btn pri" disabled={!sel.length} onClick={() => window.print()}>🖨 طباعة المحدّد ({sel.length})</button>
             {canEdit && tab === "wait" ? <button type="button" className="btn gold" disabled={!sel.length || pending} onClick={() => mark(true)}>✓ تم طباعتها</button> : null}
-            {canEdit && tab === "done" ? <button type="button" className="btn" disabled={!sel.length || pending} onClick={() => mark(false)}>↺ إرجاع لسلة الطباعة</button> : null}
+            {canEdit && tab === "done" ? <button type="button" className="btn" disabled={!sel.length || pending} onClick={() => mark(false)}>↺ إرجاع لبانتظار الطباعة</button> : null}
+            {canEdit ? <button type="button" className="btn" style={{ color: "var(--er)" }} disabled={!sel.length || pending} onClick={() => remove(sel)}>✕ شيل من السلة</button> : null}
           </div>
         </div>
-        {list.length === 0 ? <div className="empty">{tab === "wait" ? `لا يوجد ${title} بانتظار الطباعة ✓` : "لا يوجد"}</div> : (
-          <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
+        {list.length === 0 ? <div className="empty">{tab === "wait" ? `السلة فاضية — ابعت الطلبيات من سجل الطلبيات بزر «أرسل لسلة ${kind === "carp" ? "النجار" : "القصيص"}»` : "لا يوجد"}</div> : (
+          <div className="bk-list">
             {list.map((r) => {
               const on = sel.includes(r.id);
               return (
-                <label key={r.id} className="card" style={{ cursor: "pointer", gap: 6, borderColor: on ? "var(--br)" : undefined, background: on ? "#fbf3e2" : undefined }}>
-                  <div className="rowb">
-                    <span className="chk"><input type="checkbox" checked={on} onChange={() => setSel(on ? sel.filter((x) => x !== r.id) : [...sel, r.id])} /><b className="num">{r.code}</b></span>
-                    {r.urgent ? <span className="tag t-er">مستعجلة</span> : null}
+                <label key={r.id} className={`bk-card${on ? " on" : ""}`}>
+                  <span className="bk-chk"><input type="checkbox" checked={on} onChange={() => setSel(on ? sel.filter((x) => x !== r.id) : [...sel, r.id])} /></span>
+                  <div>
+                    <div className="bk-no num">{r.ref}</div>
+                    <div className="bk-st">{r.statement}</div>
+                    <div className="bk-meta">
+                      <span>الوسيط: <b>{r.cust_name ?? "—"}</b></span>
+                      <span>التسليم: <b className="num">{dsh(r.due_date)}</b></span>
+                      {r.qty ? <span>عدد القطع: <b className="num">{r.qty}</b></span> : null}
+                      {kind === "cut" && r.fabric_name ? <span>القماش: <b>{r.fabric_name}</b></span> : null}
+                      {r.printed_at ? <span>طُبعت: <b className="num">{dsh(r.printed_at.slice(0, 10))}</b></span> : null}
+                    </div>
+                    <div className="bk-body">
+                      {r.details ? <div className="rich" dangerouslySetInnerHTML={{ __html: r.details }} /> : <div className="sub">ما في تفاصيل مكتوبة</div>}
+                      {r.drawing ? <img src={r.drawing} alt="رسمة الطلبية" /> : null}
+                    </div>
                   </div>
-                  <b>{r.statement}</b>
-                  <span className="sub">{r.cust_name} · التسليم {dsh(r.due_date)}{r.printed_at ? ` · طُبعت ${dsh(r.printed_at.slice(0, 10))}` : ""}</span>
-                  <div className="rich" style={{ fontSize: 13, background: "var(--bg)", borderRadius: 8, padding: 8, maxHeight: 140, overflow: "auto" }} dangerouslySetInnerHTML={{ __html: r.details }} />
-                  {r.drawing ? <img src={r.drawing} alt="" className="drawing" /> : null}
-                  <Link href={`/orders/${r.id}`} className="sub" style={{ color: "var(--br)" }} onClick={(e) => e.stopPropagation()}>فتح الطلبية ←</Link>
+                  <div className="bk-side">
+                    {r.urgent ? <span className="tag t-er">⚠ مستعجلة</span> : null}
+                    {r.notes ? <HoverCard wide card={<><span className="hc-h">ملاحظات الطلبية</span><span style={{ whiteSpace: "pre-wrap" }}>{r.notes}</span></>}><span className="tag t-wn">📝 فيها ملاحظات</span></HoverCard> : null}
+                    <Link href={`/orders/${r.id}`} className="btn sm" onClick={(e) => e.stopPropagation()}>فتح الطلبية</Link>
+                    {canEdit ? <button type="button" className="btn sm" style={{ color: "var(--er)" }} disabled={pending} onClick={(e) => { e.preventDefault(); remove([r.id]); }}>✕ شيل من السلة</button> : null}
+                  </div>
                 </label>
               );
             })}
@@ -84,8 +105,8 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
             <div className={`pb-grid ${cols} ${font}`}>
               {chosen.map((r) => (
                 <div key={r.id} className="pb-card">
-                  <div className="pb-top"><span className="pb-code num">{r.code}</span>{r.urgent ? <span className="pb-urgent">⚠ مستعجلة</span> : null}</div>
-                  <div className="pb-meta"><span>{r.cust_name ?? ""}</span><span className="num">التسليم: {dsh(r.due_date)}</span></div>
+                  <div className="pb-top"><span className="pb-code num">{r.ref}</span>{r.urgent ? <span className="pb-urgent">⚠ مستعجلة</span> : null}</div>
+                  <div className="pb-meta"><span>{r.cust_name ?? ""}{r.qty ? ` · ${r.qty} قطع` : ""}</span><span className="num">التسليم: {dsh(r.due_date)}</span></div>
                   <div className="pb-title">{r.statement}</div>
                   {kind === "cut" && r.fabric_name ? <div className="pb-meta">القماش: <b>{r.fabric_name}</b></div> : null}
                   <div className="rich" dangerouslySetInnerHTML={{ __html: r.details }} />

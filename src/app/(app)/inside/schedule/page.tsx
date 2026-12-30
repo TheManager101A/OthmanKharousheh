@@ -3,7 +3,7 @@ import { setAppointment } from "@/app/(app)/delivery/actions";
 import { Empty, Money, PageHead, Tag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
-import { addDays, dshow, today } from "@/lib/format";
+import { addDays, dshow, today, ono } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import { orderMatch } from "@/lib/ships";
 import { OrderSearch } from "@/components/order-search";
@@ -36,7 +36,7 @@ export default async function InsideSchedule({ searchParams }: { searchParams: P
             <thead><tr><th>الطلبية</th><th>العميل</th><th>الهاتف / العنوان</th><th>موعد الطلبية الأصلي</th><th>موعد التسليم المتفق</th><th>الباقي</th><th>الحالة</th></tr></thead>
             <tbody>{list.map((o) => (
               <tr key={o.id}>
-                <td><Link href={`/orders/${o.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{o.code}</Link><div className="sub">{o.statement}</div></td>
+                <td><Link href={`/orders/${o.id}`} className="num" style={{ fontWeight: 700, color: "var(--br)" }}>{ono(o)}</Link><div className="sub">{o.statement}</div></td>
                 <td>{o.ship_name}</td>
                 <td><span className="num">{o.ship_phone ? <a href={`tel:${o.ship_phone}`}>{o.ship_phone}</a> : "—"}</span><div className="sub">{[o.ship_city, o.ship_address].filter(Boolean).join(" · ")}</div>{o.delivery_notes ? <div className="sub" style={{ color: "var(--wn)", fontWeight: 600 }}>🚚 {o.delivery_notes}</div> : null}</td>
                 <td className="num">{dshow(o.due_date)}</td>

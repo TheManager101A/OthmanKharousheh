@@ -4,7 +4,7 @@ import { InvoiceLinesForm } from "@/components/fin-forms";
 import { Empty, Money, PageHead, StageTag, SubNav, Tag } from "@/components/ui";
 import { canEdit, requireModule } from "@/lib/auth";
 import { nextOrderCode, type OrderRow } from "@/lib/data";
-import { addDays, dshow, today } from "@/lib/format";
+import { addDays, dshow, today, ono } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 
 const VIEWS: [string, string][] = [["all", "فواتير الطلبيات"], ["open", "طلبيات غير مسدّدة"], ["paid", "طلبيات مسدّدة"], ["sales", "فواتير مبيعات (أصناف)"]];
@@ -108,7 +108,7 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
             <thead><tr><th>الفاتورة</th><th>الزبون</th><th>البيان</th><th>التاريخ</th><th>المرحلة</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th></th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.id}>
-                <td className="num"><Link href={`/orders/${r.id}`} style={{ fontWeight: 700, color: "var(--br)" }}>{r.code}</Link></td>
+                <td className="num"><Link href={`/orders/${r.id}`} style={{ fontWeight: 700, color: "var(--br)" }}>{ono(r)}</Link></td>
                 <td>{r.customer_id ? <Link href={`/customers/${r.customer_id}`}>{r.cust_name}</Link> : r.cust_name ?? "—"}</td>
                 <td>{r.statement}</td>
                 <td className="num">{dshow(r.sale_date ?? r.order_date)}</td><td><StageTag stage={r.stage} /></td>

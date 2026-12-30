@@ -19,3 +19,6 @@ export function dtshow(iso: string | null | undefined): string {
 }
 export const monthOf = (d: string) => d.slice(0, 7);
 
+
+/** رقم الطلبية المعتمد بكل المعاملات: رقم طلبية الزبون/التاجر، ورمز المصنع (KH) بس لما ما في رقم. */
+export const ono = (o: { dealer_ref?: string | null; code?: string | null } | null | undefined) => (o?.dealer_ref?.trim() || o?.code || "—");

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Empty, PageHead, StageTag, Tag } from "@/components/ui";
 import { requireModule } from "@/lib/auth";
 import type { OrderRow } from "@/lib/data";
-import { dshow } from "@/lib/format";
+import { dshow, ono } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import { orderMatch } from "@/lib/ships";
 import { OrderSearch } from "@/components/order-search";
@@ -48,7 +48,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
               {l.length === 0 ? <Empty>لا طلبيات</Empty> : l.map((o) => (
                 <div key={o.id} style={{ border: "1px solid var(--bd)", borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", gap: 7, background: "#fff" }}>
                   <div className="rowb">
-                    <Link href={`/orders/${o.id}`}><b className="num" style={{ fontSize: 13, color: "var(--br)" }}>{o.code}</b><div className="sub">{o.statement} · {o.cust_name}</div></Link>
+                    <Link href={`/orders/${o.id}`}><b className="num" style={{ fontSize: 13, color: "var(--br)" }}>{ono(o)}</b><div className="sub">{o.statement} · {o.cust_name}</div></Link>
                     {o.urgent ? <Tag tone="er">مستعجلة</Tag> : null}
                   </div>
                   <span className={`sub num${o.late ? " late" : ""}`} style={{ textAlign: "start" }}>التسليم {dshow(o.due_date)}</span>
