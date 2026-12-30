@@ -512,3 +512,15 @@ export async function decideEdit(fd: FormData) {
   await sb.rpc("kh_decide_edit", { p_edit: str(fd, "edit"), p_ok: str(fd, "ok") === "1", p_note: str(fd, "note") || null });
   refresh(str(fd, "id")); revalidatePath("/", "layout");
 }
+
+/** هل رقم طلبية الزبون مسجّل لطلبية ثانية؟ */
+export async function checkDealerRef(ref: string, exclude?: string): Promise<{ id: string; code: string | null; statement: string | null; cancelled: boolean; order_date: string | null }[]> {
+  await guard("orders", "v");
+  const t = ref.trim();
+  if (!t) return [];
+  const sb = await db();
+  let q = sb.from("kh_orders_v").select("id, code, statement, cancelled, order_date").ilike("dealer_ref", t.replace(/[%_]/g, "\\$&")).limit(5);
+  if (exclude) q = q.neq("id", exclude);
+  const { data } = await q;
+  return (data ?? []) as { id: string; code: string | null; statement: string | null; cancelled: boolean; order_date: string | null }[];
+}

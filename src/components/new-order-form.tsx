@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { createOrder, updateOrder } from "@/app/(app)/orders/actions";
+import { checkDealerRef, createOrder, updateOrder } from "@/app/(app)/orders/actions";
 import { PendingProvider, Submit, type FS } from "@/components/forms";
 import { DrawingPad } from "@/components/drawing-pad";
 import { RichEditor } from "@/components/rich-editor";
@@ -146,6 +146,15 @@ export function NewOrderForm(props: Props) {
 function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, init, seed, isGm = false, formRef, onSubmitted, onFailed }: Props & { seed?: Partial<OrderInit>; formRef: React.RefObject<HTMLFormElement | null>; onSubmitted: () => void; onFailed: () => void }) {
   const edit = !!init;
   const d = (seed ?? init) as OrderInit | undefined;
+  // تنبيه إذا رقم طلبية الزبون مسجّل لطلبية ثانية
+  const [dupes, setDupes] = useState<Awaited<ReturnType<typeof checkDealerRef>>>([]);
+  const refTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkRef = (v: string, now = false) => {
+    if (refTimer.current) clearTimeout(refTimer.current);
+    const run = async () => setDupes(v.trim() ? await checkDealerRef(v, init?.id) : []);
+    if (now) run(); else refTimer.current = setTimeout(run, 500);
+  };
+  useEffect(() => { if (d?.dealer_ref) checkRef(d.dealer_ref, true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // المدير بيترجم طلبية لسا ما انوافق عليها
   const translating = edit && isGm && !init?.approved && !init?.cancelled;
   const [state, run, pending] = useActionState(edit ? updateOrder : createOrder, {} as FS);
@@ -217,7 +226,12 @@ function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, 
               <datalist id="kh-custs">{customers.map((c) => <option key={c.id} value={c.name}>{c.phone ?? ""}</option>)}</datalist>
             </label>
             <label className="fld">هاتف الوسيط<input className="inp" name="phone" dir="ltr" value={dealer.phone} onChange={(e) => setDealer({ ...dealer, phone: e.target.value })} /></label>
-            <label className="fld full">رقم طلبية الزبون *<input className="inp" name="dealer_ref" dir="ltr" required defaultValue={d?.dealer_ref ?? ""} placeholder="رقم الطلبية عند التاجر — هو الرقم المعتمد بكل المعاملات" /></label>
+            <label className="fld full">رقم طلبية الزبون *<input className="inp" name="dealer_ref" dir="ltr" required defaultValue={d?.dealer_ref ?? ""} placeholder="رقم الطلبية عند التاجر — هو الرقم المعتمد بكل المعاملات" onChange={(e) => checkRef(e.target.value)} onBlur={(e) => checkRef(e.target.value, true)} />
+              {dupes.length ? (
+                <span className="dup-warn">⚠ هاد الرقم مسجّل لطلبية ثانية: {dupes.map((x) => (
+                  <a key={x.id} href={`/orders/${x.id}`} target="_blank" rel="noopener">انقر هنا لعرض الطلبية السابقة ({x.code}{x.statement ? ` — ${x.statement}` : ""}{x.cancelled ? " · ملغية" : ""})</a>
+                ))}</span>
+              ) : null}</label>
           </div>
         </div>
         <div className="card">
