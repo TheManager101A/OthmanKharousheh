@@ -96,3 +96,23 @@ export async function setAppointment(fd: FormData) {
   await sb.rpc("kh_set_appt", { p_order: str(fd, "id"), p_appt: str(fd, "appt") || null });
   refresh();
 }
+
+/** إرجاع طلبية من نقلة توصيل (أمين مخزن الداخل أو المدير العام). */
+export async function returnOrder(orderId: string, shipId: string, reason: string, dest: string, details: string): Promise<FS> {
+  const me = await getMe();
+  if (!me || !(canEdit(me, "inv2") || me.role === "gm")) return { error: "الإرجاع لأمين مخزن الداخل أو المدير العام" };
+  const sb = await db();
+  const { error } = await sb.rpc("kh_return_order", { p_order: orderId, p_ship: shipId, p_reason: reason, p_dest: dest, p_details: details.slice(0, 2000) });
+  if (error) return { error: error.message.includes("forbidden") ? "لا تملك صلاحية" : "ما قدرت أسجّل الإرجاع" };
+  refresh();
+  return { ok: "انسجّل الإرجاع" };
+}
+
+/** المرتجع للمنجرة وصل المنجرة. */
+export async function returnArrived(fd: FormData) {
+  const me = await getMe();
+  if (!me) return;
+  const sb = await db();
+  await sb.rpc("kh_return_arrived", { p_order: str(fd, "id") });
+  refresh();
+}
