@@ -37,6 +37,14 @@ function snapDir(a: Pt, b: Pt, ref: Seg | null, tol = 6): { p: Pt; tag: string }
   return { p: { x: a.x + L * Math.cos(c), y: a.y + L * Math.sin(c) }, tag: t };
 }
 
+/** متعامد دائماً: على الخط اللي بلّش من طرفه، أو أفقي/عمودي إذا ما في خط. */
+function orthoDir(a: Pt, b: Pt, ref: Seg | null): { p: Pt; tag: string } {
+  const r = ref ? Math.atan2(ref.b.y - ref.a.y, ref.b.x - ref.a.x) : 0;
+  const ux = Math.cos(r), uy = Math.sin(r), vx = -uy, vy = ux, dx = b.x - a.x, dy = b.y - a.y;
+  if (ref) { const t = dx * vx + dy * vy; return { p: { x: a.x + vx * t, y: a.y + vy * t }, tag: "متعامد ⟂" }; }
+  return Math.abs(dx) >= Math.abs(dy) ? { p: { x: b.x, y: a.y }, tag: "أفقي" } : { p: { x: a.x, y: b.y }, tag: "عمودي" };
+}
+
 /** تمييز الكتابة اليدوية (عربي وأرقام) من خدمة جوجل للكتابة اليدوية؛ وإذا ما في إنترنت بنميّز الأرقام محلياً. */
 async function recognizeInk(strokes: { p: Pt[]; t: number[] }[], w: number, h: number): Promise<string> {
   try {
@@ -67,6 +75,7 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
   const [mode, setMode] = useState<Mode>("pen");
   const [fix, setFix] = useState(true);
   const [pxm, setPxm] = useState(PXM);
+  const [ortho, setOrtho] = useState(true);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const drag = useRef<null | { kind: "free" | "pan"; pts: Pt[]; times: number[]; sx?: number; sy?: number; sl?: number; st?: number }>(null);
@@ -132,7 +141,7 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
   /** نهاية خط الأوتوكاد: من نقطة البداية باتجاه الماوس، وبطول الرقم المكتوب إذا في. */
   const lineEnd = (): { b: Pt; tag: string } | null => {
     const s = lineStart.current; if (!s) return null;
-    const sn = snapDir(s.p, mouse.current, s.ref);
+    const sn = ortho ? orthoDir(s.p, mouse.current, s.ref) : { p: mouse.current, tag: "" };
     let b = sn.p;
     const n = Number(typed);
     if (typed && n > 0) { const L = dist(s.p, b) || 1, want = (n / 100) * pxm; b = { x: s.p.x + ((b.x - s.p.x) / L) * want, y: s.p.y + ((b.y - s.p.y) / L) * want }; }
@@ -243,7 +252,7 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
     if (!confirm(data ? "إغلاق مربع الرسم؟ الرسمة رح تنمسح من الطلبية." : "إغلاق مربع الرسم؟")) return;
     setData(""); setOpen(false); history.current = []; segs.current = []; lineStart.current = null;
   };
-  const hint = mode === "line" ? "اضغط نقطة البداية (أو طرف خط موجود — بيصير مربع أخضر)، وجّه الماوس واكتب الطول بالسنتيمتر واكبس Enter، أو اضغط مكان النهاية. Esc أو الزر اليمين للإنهاء."
+  const hint = mode === "line" ? "اضغط نقطة البداية (أو طرف خط موجود — بيصير مربع أخضر)، وجّه الماوس (مع «⟂ متعامد» الخط دائماً متعامد) واكتب الطول بالسنتيمتر واكبس Enter، أو اضغط مكان النهاية. Esc أو الزر اليمين للإنهاء."
     : mode === "write" ? "اكتب بخط إيدك (عربي أو أرقام) وبعد ثانية بتتحوّل لكتابة واضحة."
     : mode === "pan" ? "اسحب لتتحرك بمساحة الرسم (وبأي أداة: اسحب بعجلة الماوس المكبوسة)."
     : "";
@@ -259,6 +268,7 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
         {COLORS.map((c) => <button key={c} type="button" className="rt-c" style={{ background: c, outline: mode !== "eraser" && color === c ? "2px solid var(--br)" : undefined }} onClick={() => { setColor(c); if (mode === "eraser") setMode("pen"); }} />)}
         <select className="rt-s" value={size} onChange={(e) => setSize(Number(e.target.value))}><option value={2}>رفيع</option><option value={3}>عادي</option><option value={6}>عريض</option></select>
         {mode === "pen" ? <label className="rt-b" style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><input type="checkbox" checked={fix} onChange={(e) => setFix(e.target.checked)} />تصحيح الخطوط</label> : null}
+        {mode === "line" ? <label className="rt-b" style={{ display: "inline-flex", gap: 4, alignItems: "center", ...(ortho ? { background: "var(--okb)", fontWeight: 700 } : {}) }} title="الخط الجديد دائماً متعامد على الخط اللي بلّش من طرفه (أو أفقي/عمودي). شيل الصح لترسم بأي اتجاه."><input type="checkbox" checked={ortho} onChange={(e) => setOrtho(e.target.checked)} />⟂ متعامد</label> : null}
         {mode === "line" ? <label className="rt-b" style={{ display: "inline-flex", gap: 4, alignItems: "center" }} title="مقياس الرسم">1 متر =<input className="num" type="number" min={20} max={3000} value={pxm} onChange={(e) => setPxm(Math.max(20, Number(e.target.value) || PXM))} style={{ width: 60, border: "1px solid var(--line)", borderRadius: 6 }} />نقطة</label> : null}
         <button type="button" className="rt-b" onClick={undo}>↶ تراجع</button>
         <button type="button" className="rt-b" onClick={clear}>مسح الكل</button>
