@@ -8,7 +8,7 @@ const CW = 2400, CH = 1400, MAXW = 2400;
 const COLORS = ["#1e1611", "#a33a3a", "#2f5f8a", "#2f7d5b", "#b8893f"];
 const PXM = 150; // مقياس الرسم الافتراضي: 1 متر = 150 نقطة
 type Pt = { x: number; y: number };
-type Mode = "pen" | "line" | "write" | "pan" | "eraser";
+type Mode = "pen" | "line" | "write" | "text" | "pan" | "eraser";
 type Seg = { a: Pt; b: Pt };
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
 const AR_DIGITS: Record<string, string> = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
@@ -78,6 +78,8 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
   const [ortho, setOrtho] = useState(true);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
+  const [txtAt, setTxtAt] = useState<Pt | null>(null); // مكان خانة النص المفتوحة
+  const txtDone = useRef(false);
   const drag = useRef<null | { kind: "free" | "pan"; pts: Pt[]; times: number[]; sx?: number; sy?: number; sl?: number; st?: number }>(null);
   const lineStart = useRef<{ p: Pt; ref: Seg | null } | null>(null);
   const mouse = useRef<Pt>({ x: 0, y: 0 });
@@ -210,8 +212,21 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
     save();
   };
 
+  /** تثبيت النص المكتوب بخانة النص على الرسمة. */
+  const commitText = (val: string) => {
+    const at = txtAt; if (!at || txtDone.current) return;
+    txtDone.current = true; setTxtAt(null);
+    const t = val.trim(); if (!t) return;
+    pushHist(); const g = ctx();
+    const fs = size * 5 + 8, rtl = /[\u0600-\u06FF]/.test(t);
+    g.font = `bold ${fs}px system-ui, sans-serif`; g.fillStyle = color; g.textBaseline = "top";
+    g.direction = rtl ? "rtl" : "ltr"; g.textAlign = rtl ? "right" : "left";
+    g.fillText(t, rtl ? at.x + g.measureText(t).width + 4 : at.x + 4, at.y + 2);
+    g.direction = "ltr"; save();
+  };
   const down = (e: React.PointerEvent) => {
     const p = pos(e); mouse.current = p;
+    if (mode === "text" && e.button === 0) { e.preventDefault(); txtDone.current = false; setTxtAt(p); return; }
     if (mode === "pan" || e.button === 1) {
       e.preventDefault();
       drag.current = { kind: "pan", pts: [], times: [], sx: e.clientX, sy: e.clientY, sl: box.current!.scrollLeft, st: box.current!.scrollTop };
@@ -259,11 +274,12 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
   };
   const hint = mode === "line" ? "اضغط نقطة البداية (أو طرف خط موجود — بيصير مربع أخضر)، وجّه الماوس (مع «⟂ متعامد» الخط دائماً متعامد) واكتب الطول بالسنتيمتر واكبس Enter، أو اضغط مكان النهاية. Esc أو الزر اليمين للإنهاء."
     : mode === "write" ? "اكتب بخط إيدك (عربي أو أرقام) وبعد ثانية بتتحوّل لكتابة واضحة."
+    : mode === "text" ? "اضغط المكان اللي بدك فيه النص واكتب بالكيبورد، و Enter للتثبيت."
     : mode === "pan" ? "اسحب لتتحرك بمساحة الرسم (وبأي أداة: اسحب بعجلة الماوس المكبوسة)."
     : "";
 
   if (!open) return <button type="button" className="btn sm" onClick={() => setOpen(true)}>✏️ رسم حر</button>;
-  const TOOLS: [Mode, string][] = [["pen", "✏️ قلم"], ["line", "📐 خط بطول"], ["write", "✍️ كتابة"], ["pan", "✋ تحريك"], ["eraser", "ممحاة"]];
+  const TOOLS: [Mode, string][] = [["pen", "✏️ قلم"], ["line", "📐 خط بطول"], ["write", "✍️ كتابة"], ["text", "T نص"], ["pan", "✋ تحريك"], ["eraser", "ممحاة"]];
   return (
     <div className="pad">
       <div className="rt-bar">
@@ -284,9 +300,15 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
       ) : null}
       <div ref={box} className="pad-box" dir="ltr" onContextMenu={(e) => e.preventDefault()}>
         <div style={{ position: "relative", width: CW, height: CH }}>
-          <canvas ref={cv} width={CW} height={CH} className="pad-cv2" style={{ cursor: mode === "pan" ? "grab" : "crosshair" }}
+          <canvas ref={cv} width={CW} height={CH} className="pad-cv2" style={{ cursor: mode === "pan" ? "grab" : mode === "text" ? "text" : "crosshair" }}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={() => { if (drag.current?.kind === "free") up(); }} />
           <canvas ref={ov} width={CW} height={CH} className="pad-ov" />
+          {txtAt ? (
+            <input key={`${txtAt.x},${txtAt.y}`} autoFocus className="pad-txt" dir="auto" placeholder="اكتب…"
+              style={{ left: txtAt.x, top: txtAt.y, color, fontSize: size * 5 + 8 }}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitText(e.currentTarget.value); } else if (e.key === "Escape") { e.preventDefault(); txtDone.current = true; setTxtAt(null); } }}
+              onBlur={(e) => commitText(e.currentTarget.value)} />
+          ) : null}
         </div>
       </div>
       <input type="hidden" name={name} value={data} />

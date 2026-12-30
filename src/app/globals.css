@@ -558,3 +558,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   background-image: linear-gradient(#f3eee6 1px, transparent 1px), linear-gradient(90deg, #f3eee6 1px, transparent 1px); background-size: 30px 30px; }
 .pad-ov { position: absolute; inset: 0; width: 2400px; height: 1400px; pointer-events: none; }
 .pad-hint { font-size: 12.5px; color: var(--mu); padding: 6px 12px; background: var(--bg); border-top: 1px solid var(--line); }
+.pad-txt { position: absolute; z-index: 2; min-width: 160px; border: 1.5px dashed var(--br); background: rgba(255,255,255,.95); font-weight: 700; padding: 0 4px; line-height: 1.2; outline: none; font-family: system-ui, sans-serif; }
+/* طباعة السلة: كل طلبية مستطيل بعرض الورقة */
+.pb-card.pb-rect { padding: 3mm 4mm; margin-bottom: 4mm; }
+.pb-card.pb-rect .pb-top { gap: 6mm; justify-content: flex-start; flex-wrap: wrap; }
+.pb-card.pb-rect .pb-top .pb-urgent { margin-inline-start: auto; }
+.pb-card .pb-lbl { font-size: .8em; color: #6b5a48; }
+.pb-card.pb-rect .pb-row { display: flex; gap: 5mm; align-items: flex-start; }
+.pb-card.pb-rect .pb-main { flex: 1; min-width: 0; }
+.pb-card.pb-rect .pb-row img { width: 70mm; max-height: 45mm; margin-top: 0; flex-shrink: 0; }

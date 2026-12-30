@@ -30,7 +30,7 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
   const chosen = sel.map((id) => rows.find((r) => r.id === id)).filter(Boolean) as BasketRow[];
   const n = chosen.length;
   // الترتيب حسب العدد: طلبية أو ثنتين = عمود واحد بخط كبير، أكثر = عمودين، والخط بيصغر شوي مع العدد
-  const cols = n <= 2 ? "c1" : "c2";
+  const cols = "c1"; // كل طلبية مستطيل بعرض الورقة
   const font = n <= 1 ? "f1" : n <= 2 ? "f2" : n <= 6 ? "f3" : "f4";
   const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem" }).format(new Date());
   const title = kind === "carp" ? "طلبية النجار" : "طلبية القصيص";
@@ -70,7 +70,7 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
                 <label key={r.id} className={`bk-card${on ? " on" : ""}`}>
                   <span className="bk-chk"><input type="checkbox" checked={on} onChange={() => setSel(on ? sel.filter((x) => x !== r.id) : [...sel, r.id])} /></span>
                   <div>
-                    <div className="bk-no num">{r.ref}</div>
+                    <div className="bk-no num">{r.ref} <span className="sub" style={{ fontSize: 13, fontWeight: 600 }}>رمز المصنع {r.code ?? "—"}</span></div>
                     <div className="bk-st">{r.statement}</div>
                     <div className="bk-meta">
                       <span>الوسيط: <b>{r.cust_name ?? "—"}</b></span>
@@ -104,13 +104,21 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
             <div className="pb-head"><b>{title}</b><span>{n} {n === 1 ? "طلبية" : "طلبيات"} · {today}</span></div>
             <div className={`pb-grid ${cols} ${font}`}>
               {chosen.map((r) => (
-                <div key={r.id} className="pb-card">
-                  <div className="pb-top"><span className="pb-code num">{r.ref}</span>{r.urgent ? <span className="pb-urgent">⚠ مستعجلة</span> : null}</div>
-                  <div className="pb-meta"><span>{r.cust_name ?? ""}{r.qty ? ` · ${r.qty} قطع` : ""}</span><span className="num">التسليم: {dsh(r.due_date)}</span></div>
-                  <div className="pb-title">{r.statement}</div>
-                  {kind === "cut" && r.fabric_name ? <div className="pb-meta">القماش: <b>{r.fabric_name}</b></div> : null}
-                  <div className="rich" dangerouslySetInnerHTML={{ __html: r.details }} />
-                  {r.drawing ? <img src={r.drawing} alt="" /> : null}
+                <div key={r.id} className="pb-card pb-rect">
+                  <div className="pb-top">
+                    <span><span className="pb-lbl">رقم الطلبية</span> <span className="pb-code num">{r.ref}</span></span>
+                    <span><span className="pb-lbl">رمز المصنع</span> <b className="num">{r.code ?? "—"}</b></span>
+                    <span className="num">التسليم: <b>{dsh(r.due_date)}</b></span>
+                    {r.urgent ? <span className="pb-urgent">⚠ مستعجلة</span> : null}
+                  </div>
+                  <div className="pb-row">
+                    <div className="pb-main">
+                      <div className="pb-title">{r.statement}</div>
+                      <div className="pb-meta"><span>{r.cust_name ?? ""}{r.qty ? ` · ${r.qty} قطع` : ""}</span>{kind === "cut" && r.fabric_name ? <span>القماش: <b>{r.fabric_name}</b></span> : null}</div>
+                      <div className="rich" dangerouslySetInnerHTML={{ __html: r.details }} />
+                    </div>
+                    {r.drawing ? <img src={r.drawing} alt="" /> : null}
+                  </div>
                 </div>
               ))}
             </div>
