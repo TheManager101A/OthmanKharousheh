@@ -586,3 +586,4 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 @media print { .pb-page { height: 276mm; min-height: 0; overflow: hidden; } }
 .dup-warn { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: var(--wnb, #f8ebd0); color: #7a5410; font-size: 13px; font-weight: 600; }
 .dup-warn a { color: var(--br); text-decoration: underline; }
+.fab-grp { font-weight: 700; color: var(--br); background: var(--brs); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; }

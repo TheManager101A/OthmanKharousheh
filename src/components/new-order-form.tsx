@@ -303,6 +303,9 @@ function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, 
         <div className="hd"><h2>4 · القماش</h2><a href="/finance/suppliers?v=new" target="_blank" className="btn sm">＋ مورد جديد</a></div>
         {fabrics.map((f, i) => (
           <div key={i} className="fab-row">
+            {f.supplier_id && (i === 0 || fabrics[i - 1].supplier_id !== f.supplier_id) && fabrics.filter((x) => x.supplier_id === f.supplier_id).length > 1 ? (
+              <div className="fab-grp">🧵 {suppliers.find((x) => x.id === f.supplier_id)?.name} · {fabrics.filter((x) => x.supplier_id === f.supplier_id).length} أنواع قماش</div>
+            ) : null}
             <div className="frm">
               <label className="fld">نوع القماش<input className="inp" value={f.fabric_name} onChange={(e) => setFab(i, { fabric_name: e.target.value })} placeholder="مثال: مخمل رمادي 502" /></label>
               <label className="fld">المورد<select className="sel" value={f.supplier_id} onChange={(e) => setFab(i, { supplier_id: e.target.value })}><option value="">—</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
@@ -319,7 +322,17 @@ function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, 
                 <label className="chk" style={{ alignSelf: "end", paddingBottom: 9 }}><input type="checkbox" checked={f.received} onChange={(e) => setFab(i, { received: e.target.checked })} /> وصل القماش</label>
               </>) : null}
             </div>
-            <button type="button" className="btn sm dng" onClick={() => setFabrics(fabrics.filter((_, j) => j !== i))}>✕ حذف هالقماش</button>
+            <div className="fl" style={{ gap: 6 }}>
+              {f.supplier_id ? (
+                <button type="button" className="btn sm" onClick={() => {
+                  // قماش ثاني من نفس المورد: بيتحط تحته بنفس المورد وحالة الطلب ومواعيدها
+                  let k = i; while (k + 1 < fabrics.length && fabrics[k + 1].supplier_id === f.supplier_id) k++;
+                  const n = { ...emptyFabric(), supplier_id: f.supplier_id, available: f.available, order_date: f.order_date, expected_date: f.expected_date };
+                  setFabrics([...fabrics.slice(0, k + 1), n, ...fabrics.slice(k + 1)]);
+                }}>＋ نوع قماش ثاني من نفس المورد</button>
+              ) : null}
+              <button type="button" className="btn sm dng" onClick={() => setFabrics(fabrics.filter((_, j) => j !== i))}>✕ حذف هالقماش</button>
+            </div>
           </div>
         ))}
         <button type="button" className="btn sm" style={{ alignSelf: "start" }} onClick={() => setFabrics([...fabrics, emptyFabric()])}>＋ إضافة قماش</button>
