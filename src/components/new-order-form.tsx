@@ -257,8 +257,6 @@ function OrderFormInner({ customers, suppliers, todayStr, dueDefault, nextCode, 
         </div>
         {edit ? (
           <div className="frm">
-            <Flag name="wood_ready" label="جاهزة الخشب" value={d?.wood_ready} />
-            <Flag name="fabric_ready" label="جاهزة القماش" value={d?.fabric_ready} />
             <Flag name="mfg_ready" label="جاهزة التصنيع" value={d?.mfg_ready} />
             <Flag name="loaded" label="تحميل الطلبية" value={d?.loaded} onChange={setLoaded} />
             <Flag name="sold" label="بيع الطلبية" value={d?.sold} onChange={setSold} />
