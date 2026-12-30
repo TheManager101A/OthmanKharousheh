@@ -89,7 +89,7 @@ export async function WorkshopPlan({ canSet }: { canDone?: boolean; canSet: bool
   return (
     <section style={{ display: "grid", gap: 12 }}>
       <div className="rowb">
-        <div><h2 style={{ margin: 0 }}>طلبيات النجار والقصيص</h2><div className="sub">الطلبيات اللي بعتتها للسلة بتنزل هون مرتبة: المستعجلة أول وبعدها الأقرب موعد تسليم. اللي بيخلص بيتعلّم من سجل الطلبيات بخانة «جاهزة الخشب» أو «جاهزة القماش»، وبيطلع هون «خلصت اليوم» لحاله. والثنتين = جاهزة تصنيع. اللي ما خلص بيضل لليوم اللي بعده.</div></div>
+        <div><h2 style={{ margin: 0 }}>طلبيات النجار والقصيص</h2><div className="sub">الطلبيات اللي بعتتها للسلة بتنزل هون مرتبة: المستعجلة أول وبعدها الأقرب موعد تسليم. اللي بيخلص بيتعلّم من سجل الطلبيات بخانة «جاهزة الخشب» أو «جاهزة القماش»، وبيطلع هون «خلصت اليوم» لحاله. اللي ما خلص بيضل لليوم اللي بعده.</div></div>
         {canSet ? (
           <ActionForm action={savePlanCapacity} className="fl noprint">
             <label className="fld" style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>النجار باليوم<input className="inp num" type="number" name="carp" min={0} max={99} defaultValue={cap.carp ?? 0} style={{ width: 70 }} /></label>
