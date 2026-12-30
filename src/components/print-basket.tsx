@@ -106,7 +106,7 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
           <div className="screen-only sub" style={{ textAlign: "center", marginBottom: 10 }}>معاينة الطباعة — هيك رح تطلع الورقة ({n} {n === 1 ? "طلبية" : "طلبيات"})</div>
           {pages.map((page, pi) => (
           <div key={pi} className="pb-paper pb-page">
-            <div className="pb-head"><b>{title}</b><span>{n} {n === 1 ? "طلبية" : "طلبيات"} · {today}{pages.length > 1 ? ` · صفحة ${pi + 1} من ${pages.length}` : ""}</span></div>
+            <div className="pb-head"><b>{title}</b><span>{today}{pages.length > 1 ? ` · صفحة ${pi + 1} من ${pages.length}` : ""}</span></div>
             <div className="pb-grid c1 pb-f16">
               {page.map((r) => (
                 <div key={r.id} className="pb-card pb-rect">
