@@ -10,6 +10,7 @@ export default async function InsideLayout({ children }: { children: React.React
         { href: "/inside/stock", label: "البضاعة بمخزن الداخل" },
         { href: "/inside/schedule", label: "مواعيد التسليم للزبائن" },
         { href: "/inside/deliver", label: "🏬 → 🏠 التوصيل للزبائن" },
+        { href: "/inside/report", label: "📋 تقرير التوصيل" },
       ]} />
       <div className="page">{children}</div>
     </>

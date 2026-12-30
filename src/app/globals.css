@@ -588,3 +588,9 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .dup-warn a { color: var(--br); text-decoration: underline; }
 .fab-grp { font-weight: 700; color: var(--br); background: var(--brs); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; }
 .wa-btn { background: #25d366 !important; color: #fff !important; border-color: #1fb457 !important; display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+/* صفحة تنسيق التوصيل */
+.co-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; align-items: start; }
+@media (max-width: 900px) { .co-grid { grid-template-columns: 1fr; } }
+.co-r { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.co-r span { color: var(--mu); } .co-r b { text-align: end; }
+.co-box { background: var(--bg); border-radius: 10px; padding: 8px 10px; margin-top: 8px; white-space: pre-wrap; } .co-box b { display: block; color: var(--mu); font-size: 12.5px; }

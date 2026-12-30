@@ -117,3 +117,34 @@ export async function returnArrived(fd: FormData) {
   await sb.rpc("kh_return_arrived", { p_order: str(fd, "id") });
   refresh();
 }
+
+const COORD_ERR: Record<string, string> = {
+  BAD_DATE: "ما بتقدر تختار تاريخ قبل اليوم", NO_DRIVER: "اكتب اسم السائق", BAD_PHONE: "هاتف السائق لازم يكون 10 أرقام بالزبط (مثلاً 0501234567)",
+  BAD_TIME: "وقت النهاية لازم يكون بعد وقت البداية", BAD_PRICE: "سعر النقل غير صحيح", NOT_READY: "الطلبية مش بمخزن الداخل", ALREADY_OUT: "الطلبية طالعة بنقلة توصيل", forbidden: "لا تملك صلاحية",
+};
+const coordField: Record<string, string> = { BAD_DATE: "appt_date", NO_DRIVER: "driver_name", BAD_PHONE: "driver_phone", BAD_TIME: "time_to", BAD_PRICE: "price" };
+
+/** تنسيق توصيل طلبية للزبون (أمين مخزن الداخل أو المدير العام). */
+export async function saveCoord(_p: FS, fd: FormData): Promise<FS> {
+  const me = await getMe();
+  if (!me || !(canEdit(me, "inv2") || me.role === "gm")) return { error: "لا تملك صلاحية" };
+  const sb = await db();
+  const { error } = await sb.rpc("kh_coord_save", {
+    p_order: str(fd, "order_id"), p_date: str(fd, "appt_date") || null, p_from: str(fd, "time_from") || null, p_to: str(fd, "time_to") || null,
+    p_driver: str(fd, "driver_name"), p_phone: str(fd, "driver_phone"), p_price: Number(str(fd, "price") || "0"), p_notes: str(fd, "notes").slice(0, 1000),
+  });
+  if (error) { const k = Object.keys(COORD_ERR).find((x) => error.message.includes(x)); return { error: k ? COORD_ERR[k] : "ما قدرت أحفظ التنسيق", field: k ? coordField[k] : undefined }; }
+  refresh();
+  return { ok: "انحفظ التنسيق وانبعت للمدير" };
+}
+
+/** تم تسليم طلبية للزبون. */
+export async function orderDelivered(orderId: string): Promise<FS> {
+  const me = await getMe();
+  if (!me) return { error: "انتهت الجلسة" };
+  const sb = await db();
+  const { error } = await sb.rpc("kh_order_delivered", { p_order: orderId });
+  if (error) return { error: error.message.includes("forbidden") ? "لا تملك صلاحية" : error.message.includes("NOT_IN_DELIVERY") ? "الطلبية مش بنقلة توصيل" : "ما قدرت أسجّل التسليم" };
+  refresh();
+  return { ok: "تم التسليم" };
+}
