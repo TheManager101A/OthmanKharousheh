@@ -126,7 +126,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
                     <td>{r.supplier_name ?? "—"}</td>
                     <td>{fabs.get(r.id) === "arrived" ? <Tag tone="ok">وصل ✓ متوفر</Tag> : fabs.get(r.id) === "ordered" ? <Tag tone="wn">انطلب · بالطريق</Tag> : fabs.get(r.id) === "todo" ? <Tag tone="er">غير متوفر · لسا ما انطلب</Tag> : r.fabric_available === "yes" ? <Tag tone="ok">متوفر</Tag> : r.fabric_available === "no" ? (["yes", "exist"].includes(r.fabric_received) ? <Tag tone="ok">وصل ✓ متوفر</Tag> : <Tag tone="er">غير متوفر</Tag>) : "—"}</td>
                     <td className="num">{r.fabric_available === "no" && !["yes", "exist"].includes(r.fabric_received) ? dshow(r.fabric_expected_date) : "—"}</td>
-                    <td>{flag(r, "fabric_received")}</td>
+                    <td>{fabs.has(r.id) ? (fabs.get(r.id) === "arrived" ? <Tag tone="ok">نعم</Tag> : <Tag tone="er" >لا</Tag>) : flag(r, "fabric_received")}</td>
                     <td>{flag(r, "loaded")}</td><td>{flag(r, "sold")}</td>
                     <td className="num">{dshow(r.load_date)}</td>
                     <td className="num">{dshow(r.sale_date)}</td>

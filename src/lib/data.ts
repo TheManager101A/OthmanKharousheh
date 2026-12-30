@@ -77,7 +77,7 @@ export async function orderFormInit(id: string) {
 }
 
 export type FabricLine = {
-  id: string; order_id: string; supplier_id: string | null; supplier_name: string | null; fabric_name: string; qty: string | null; cost: number;
+  id: string; order_id: string; supplier_id: string | null; supplier_name: string | null; supplier_phone: string | null; dealer_ref: string | null; fabric_name: string; qty: string | null; cost: number;
   order_date: string | null; expected_date: string | null; received: boolean;
   code: string | null; statement: string | null; cust_name: string | null; due_date: string | null; late: boolean; cutter_details: string | null;
 };
@@ -85,13 +85,13 @@ export type FabricLine = {
 export async function fabricLines(): Promise<FabricLine[]> {
   const sb = await db();
   const { data } = await sb.from("kh_order_fabrics")
-    .select("id, order_id, supplier_id, fabric_name, qty, cost, order_date, expected_date, received, kh_suppliers(name), kh_orders!inner(code, statement, due_date, cancelled, sold, cutter_details, customer_name, kh_customers(name))")
+    .select("id, order_id, supplier_id, fabric_name, qty, cost, order_date, expected_date, received, kh_suppliers(name, phone), kh_orders!inner(code, dealer_ref, statement, due_date, cancelled, sold, cutter_details, customer_name, kh_customers(name))")
     .eq("available", "no").eq("kh_orders.cancelled", false).eq("kh_orders.approved", true).order("expected_date", { ascending: true, nullsFirst: false }).limit(2000);
   const t = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
   return (data ?? []).map((r) => {
-    const o = r.kh_orders as unknown as { code: string | null; statement: string | null; due_date: string | null; sold: string; cutter_details: string | null; customer_name: string | null; kh_customers: { name: string } | null };
+    const o = r.kh_orders as unknown as { code: string | null; dealer_ref: string | null; statement: string | null; due_date: string | null; sold: string; cutter_details: string | null; customer_name: string | null; kh_customers: { name: string } | null };
     return {
-      id: r.id, order_id: r.order_id, supplier_id: r.supplier_id, supplier_name: (r.kh_suppliers as unknown as { name: string } | null)?.name ?? null,
+      id: r.id, order_id: r.order_id, supplier_id: r.supplier_id, supplier_name: (r.kh_suppliers as unknown as { name: string } | null)?.name ?? null, supplier_phone: (r.kh_suppliers as unknown as { phone: string | null } | null)?.phone ?? null, dealer_ref: o.dealer_ref,
       fabric_name: r.fabric_name, qty: r.qty, cost: Number(r.cost) || 0, order_date: r.order_date, expected_date: r.expected_date, received: r.received,
       code: o.code, statement: o.statement, cust_name: o.kh_customers?.name ?? o.customer_name, due_date: o.due_date,
       late: !!o.due_date && o.due_date < t && o.sold !== "yes", cutter_details: o.cutter_details,
