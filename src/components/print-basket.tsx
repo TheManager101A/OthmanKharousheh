@@ -60,8 +60,7 @@ export function PrintBasket({ rows, kind, canEdit }: { rows: BasketRow[]; kind: 
             <span style={{ flex: 1 }} />
             <span className="sub">محدّد للطباعة: <b>{sel.length}</b>{sel.length ? ` — ${n <= 2 ? "عمود واحد بخط كبير" : "عمودين"}، كل طلبية كاملة` : " — اختار الطلبيات اللي بدك تطبعها"}</span>
             <button type="button" className="btn sm" onClick={() => setSel(sel.length === list.length ? [] : list.map((r) => r.id))}>{sel.length === list.length && list.length ? "إلغاء التحديد" : "تحديد الكل"}</button>
-            <button type="button" className="btn pri" disabled={!sel.length} onClick={() => window.print()}>🖨 طباعة المحدّد ({sel.length})</button>
-            {canEdit && tab === "wait" ? <button type="button" className="btn gold" disabled={!sel.length || pending} onClick={() => mark(true)}>✓ تم طباعتها</button> : null}
+            <button type="button" className="btn pri" disabled={!sel.length || pending} onClick={() => { window.print(); if (canEdit && tab === "wait") mark(true); }}>🖨 طباعة المحدّد ({sel.length})</button>
             {canEdit && tab === "done" ? <button type="button" className="btn" disabled={!sel.length || pending} onClick={() => mark(false)}>↺ إرجاع لبانتظار الطباعة</button> : null}
             {canEdit ? <button type="button" className="btn" style={{ color: "var(--er)" }} disabled={!sel.length || pending} onClick={() => remove(sel)}>✕ شيل من السلة</button> : null}
           </div>
