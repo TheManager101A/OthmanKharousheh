@@ -55,7 +55,7 @@ export default async function OrdersSheet({ searchParams }: { searchParams: SP }
   const canLoad = ed || me.perms.inv === "e" || me.perms.inv === "m";
   const flag = (r: OrderRow, key: string) => {
     const c = FLAG_COLS.find((x) => x.key === key)!;
-    return <FlagCell id={r.id} field={key} kind={c.kind} value={String(r[key as keyof OrderRow])} editable={key === "wood_ready" || key === "fabric_ready" ? false : ed || (key === "loaded" && canLoad)} />;
+    return <FlagCell id={r.id} field={key} kind={c.kind} value={String(r[key as keyof OrderRow])} editable={key === "wood_ready" ? ed && !!r.carp_sent_at && !!r.carp_printed_at : key === "fabric_ready" ? ed && !!r.cut_sent_at && !!r.cut_printed_at : ed || (key === "loaded" && canLoad)} />;
   };
   const sum = (k: keyof OrderRow) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
   const box = (t: string, h: string | null) => { const x = richText(h); return x ? <span className="hc-box"><b>{t}</b>{x.length > 400 ? x.slice(0, 400) + "…" : x}</span> : null; };

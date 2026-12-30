@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/forms";
 import { HoverCard } from "@/components/hover-card";
-import { TaskDoneBtn } from "@/components/task-done-btn";
 import { Tag } from "@/components/ui";
 import { savePlanCapacity } from "@/app/(app)/production/actions";
 import { addDays, dshow, ono, today } from "@/lib/format";
@@ -10,7 +9,7 @@ import { db } from "@/lib/supabase/server";
 
 type Row = {
   id: string; code: string | null; dealer_ref: string | null; statement: string | null; cust_name: string | null; due_date: string | null; urgent: boolean; qty: number | null;
-  fabric_name: string | null; notes: string | null; carp_sent_at: string | null; cut_sent_at: string | null; carp_printed_at: string | null; cut_printed_at: string | null;
+  fabric_name: string | null; notes: string | null; wood_ready: string; fabric_ready: string; carp_sent_at: string | null; cut_sent_at: string | null; carp_printed_at: string | null; cut_printed_at: string | null;
 };
 const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const jday = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(iso));
@@ -23,10 +22,10 @@ function workDays(n: number): string[] {
 }
 
 /** مهام النجار والقصيص: الطلبيات اللي انبعتت لسلتهم، مرتبة حسب الاستعجال وموعد التسليم وموزعة على الأيام. */
-export async function WorkshopPlan({ canDone, canSet }: { canDone: boolean; canSet: boolean }) {
+export async function WorkshopPlan({ canSet }: { canDone?: boolean; canSet: boolean }) {
   const sb = await db();
   const [{ data: v }, { data: st }] = await Promise.all([
-    sb.from("kh_orders_v").select("id, code, dealer_ref, statement, cust_name, due_date, urgent, qty, fabric_name, notes, carp_sent_at, cut_sent_at, carp_printed_at, cut_printed_at")
+    sb.from("kh_orders_v").select("id, code, dealer_ref, statement, cust_name, due_date, urgent, qty, fabric_name, notes, wood_ready, fabric_ready, carp_sent_at, cut_sent_at, carp_printed_at, cut_printed_at")
       .or("carp_sent_at.not.is.null,cut_sent_at.not.is.null").eq("cancelled", false).limit(2000),
     sb.from("kh_settings").select("value").eq("key", "workshop_plan").maybeSingle(),
   ]);
@@ -39,10 +38,11 @@ export async function WorkshopPlan({ canDone, canSet }: { canDone: boolean; canS
 
   const section = (kind: "carp" | "cut") => {
     const sentKey = kind === "carp" ? "carp_sent_at" : "cut_sent_at";
-    const doneOf = (r: Row) => done.get(r.id)?.[kind === "carp" ? "carp_done_at" : "cut_done_at"] ?? null;
+    const isReady = (r: Row) => (kind === "carp" ? r.wood_ready : r.fabric_ready) === "yes";
+    const doneOf = (r: Row) => (isReady(r) ? done.get(r.id)?.[kind === "carp" ? "carp_done_at" : "cut_done_at"] ?? "x" : null);
     const mine = rows.filter((r) => r[sentKey]);
     const todo = mine.filter((r) => !doneOf(r)).sort((a, b) => Number(b.urgent) - Number(a.urgent) || (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || String(a[sentKey]).localeCompare(String(b[sentKey])));
-    const finishedToday = mine.filter((r) => { const d = doneOf(r); return d && jday(d) === t; });
+    const finishedToday = mine.filter((r) => { const d = doneOf(r); return d && d !== "x" && jday(d) === t; });
     const per = Math.max(0, Number(kind === "carp" ? cap.carp : cap.cut) || 0);
     const days = workDays(per ? Math.max(1, Math.ceil(todo.length / per)) : 1);
     const groups = days.map((d, i) => ({ d, i, list: per ? todo.slice(i * per, (i + 1) * per) : todo }));
@@ -62,7 +62,7 @@ export async function WorkshopPlan({ canDone, canSet }: { canDone: boolean; canS
               {r.notes ? <Tag tone="wn">📝 ملاحظات</Tag> : null}
             </div>
           </div>
-          <TaskDoneBtn id={r.id} kind={kind} done={isDone} editable={canDone} />
+          {isDone ? <Tag tone="ok">{kind === "carp" ? "✓ جاهزة خشب" : "✓ جاهزة قماش"}</Tag> : <Tag tone="mu">قيد الشغل</Tag>}
         </div>
       );
     };
@@ -89,7 +89,7 @@ export async function WorkshopPlan({ canDone, canSet }: { canDone: boolean; canS
   return (
     <section style={{ display: "grid", gap: 12 }}>
       <div className="rowb">
-        <div><h2 style={{ margin: 0 }}>طلبيات النجار والقصيص</h2><div className="sub">الطلبيات اللي بعتتها للسلة بتنزل هون مرتبة: المستعجلة أول وبعدها الأقرب موعد تسليم. آخر اليوم علّم اللي خلص: النجار = جاهزة خشب، القصيص = جاهزة قماش، والثنتين = جاهزة تصنيع. اللي ما خلص بيضل لليوم اللي بعده.</div></div>
+        <div><h2 style={{ margin: 0 }}>طلبيات النجار والقصيص</h2><div className="sub">الطلبيات اللي بعتتها للسلة بتنزل هون مرتبة: المستعجلة أول وبعدها الأقرب موعد تسليم. اللي بيخلص بيتعلّم من سجل الطلبيات بخانة «جاهزة الخشب» أو «جاهزة القماش» (بعد ما تنطبع)، وبيطلع هون «خلصت اليوم» لحاله. والثنتين = جاهزة تصنيع. اللي ما خلص بيضل لليوم اللي بعده.</div></div>
         {canSet ? (
           <ActionForm action={savePlanCapacity} className="fl noprint">
             <label className="fld" style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>النجار باليوم<input className="inp num" type="number" name="carp" min={0} max={99} defaultValue={cap.carp ?? 0} style={{ width: 70 }} /></label>

@@ -69,6 +69,7 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
   const history = useRef<{ img: ImageData; segs: Seg[] }[]>([]);
   const segs = useRef<Seg[]>([]);
   const [open, setOpen] = useState(!!initial);
+  const [shown, setShown] = useState(true); // ✕ بيسكّر اللوحة بس، والرسمة بتضل محفوظة
   const [data, setData] = useState(initial ?? "");
   const [color, setColor] = useState(COLORS[0]);
   const [size, setSize] = useState(3);
@@ -268,10 +269,7 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
   };
   const undo = () => { const h = history.current.pop(); if (h) { ctx().putImageData(h.img, 0, 0); segs.current = h.segs; endLine(); save(); } };
   const clear = () => { pushHist(); const g = ctx(); g.fillStyle = "#fff"; g.fillRect(0, 0, CW, CH); segs.current = []; endLine(); setData(""); };
-  const closePad = () => {
-    if (!confirm(data ? "إغلاق مربع الرسم؟ الرسمة رح تنمسح من الطلبية." : "إغلاق مربع الرسم؟")) return;
-    setData(""); setOpen(false); history.current = []; segs.current = []; lineStart.current = null;
-  };
+  const closePad = () => { endLine(); setTxtAt(null); setShown(false); };
   const hint = mode === "line" ? "اضغط نقطة البداية (أو طرف خط موجود — بيصير مربع أخضر)، وجّه الماوس (مع «⟂ متعامد» الخط دائماً متعامد) واكتب الطول بالسنتيمتر واكبس Enter، أو اضغط مكان النهاية. Esc أو الزر اليمين للإنهاء."
     : mode === "write" ? "اكتب بخط إيدك (عربي أو أرقام) وبعد ثانية بتتحوّل لكتابة واضحة."
     : mode === "text" ? "اضغط المكان اللي بدك فيه النص واكتب بالكيبورد، و Enter للتثبيت."
@@ -279,9 +277,17 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
     : "";
 
   if (!open) return <button type="button" className="btn sm" onClick={() => setOpen(true)}>✏️ رسم حر</button>;
+  const reopen = (
+    <span className="fl" style={{ gap: 8 }}>
+      <button type="button" className="btn sm" onClick={() => setShown(true)}>✏️ رسم حر{data ? " — فيه رسمة" : ""}</button>
+      {data ? <img src={data} alt="الرسمة" style={{ height: 48, border: "1px solid var(--line)", borderRadius: 6, background: "#fff" }} /> : null}
+    </span>
+  );
   const TOOLS: [Mode, string][] = [["pen", "✏️ قلم"], ["line", "📐 خط بطول"], ["write", "✍️ كتابة"], ["text", "T نص"], ["pan", "✋ تحريك"], ["eraser", "ممحاة"]];
   return (
-    <div className="pad">
+    <>
+    {!shown ? reopen : null}
+    <div className="pad" style={shown ? undefined : { display: "none" }}>
       <div className="rt-bar">
         <b style={{ fontSize: 12.5 }}>✏️ رسم حر</b><span className="rt-sep" />
         {TOOLS.map(([m, l]) => <button key={m} type="button" className="rt-b" style={mode === m ? { background: "var(--brs)", fontWeight: 700 } : undefined} onClick={() => setMode(m)}>{l}</button>)}
@@ -293,7 +299,7 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
         {mode === "line" ? <label className="rt-b" style={{ display: "inline-flex", gap: 4, alignItems: "center" }} title="مقياس الرسم">1 متر =<input className="num" type="number" min={20} max={3000} value={pxm} onChange={(e) => setPxm(Math.max(20, Number(e.target.value) || PXM))} style={{ width: 60, border: "1px solid var(--line)", borderRadius: 6 }} />نقطة</label> : null}
         <button type="button" className="rt-b" onClick={undo}>↶ تراجع</button>
         <button type="button" className="rt-b" onClick={clear}>مسح الكل</button>
-        <button type="button" className="rt-b" onClick={closePad} title="إغلاق مربع الرسم" style={{ marginInlineStart: "auto", color: "var(--er)", fontWeight: 700 }}>✕</button>
+        <button type="button" className="rt-b" onClick={closePad} title="تسكير اللوحة (الرسمة بتضل محفوظة)" style={{ marginInlineStart: "auto", color: "var(--er)", fontWeight: 700 }}>✕</button>
       </div>
       {hint || busy || typed ? (
         <div className="pad-hint">{busy ? "⏳ بحوّل الكتابة…" : hint}{typed ? <b className="num" style={{ marginInlineStart: 10 }}>الطول: {typed} سم ↵</b> : null}</div>
@@ -311,7 +317,8 @@ export function DrawingPad({ name, initial }: { name: string; initial?: string |
           ) : null}
         </div>
       </div>
-      <input type="hidden" name={name} value={data} />
     </div>
+    <input type="hidden" name={name} value={data} />
+    </>
   );
 }
